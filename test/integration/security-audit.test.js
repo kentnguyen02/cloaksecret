@@ -794,7 +794,7 @@ test('browser E2E: the composer page loads and the tab click switches the visibl
 
     browser = spawn(edge, [
       '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
-      '--remote-debugging-port=0', `--user-data-dir=${profile}`, svc.baseUrl,
+      '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
     ], { stdio: 'ignore', windowsHide: true });
 
     const portFile = path.join(profile, 'DevToolsActivePort');
@@ -805,13 +805,16 @@ test('browser E2E: the composer page loads and the tab click switches the visibl
     }
     assert.ok(port, 'Edge opened a CDP port');
 
-    let tabs = null;
-    for (let i = 0; i < 100 && !tabs; i++) {
-      try { tabs = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); }
-      catch { await sleep(100); }
+    // Attach before navigation so a completed startup page cannot satisfy readiness.
+    let page;
+    for (let i = 0; i < 100 && !page; i++) {
+      try {
+        const tabs = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+        page = tabs.find((x) => x.type === 'page' && x.url === 'about:blank');
+      } catch { /* DevTools is still starting */ }
+      if (!page) await sleep(100);
     }
-    const page = (tabs || []).find((x) => x.type === 'page' && x.url.includes('127.0.0.1'));
-    assert.ok(page, 'the composer page is a browser target');
+    assert.ok(page, 'Edge opened the blank test tab');
 
     ws = new WebSocket(page.webSocketDebuggerUrl);
     await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
@@ -830,20 +833,28 @@ test('browser E2E: the composer page loads and the tab click switches the visibl
     });
     const evaluate = async (expression) => {
       const r = await cdp('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
-      if (r.exceptionDetails) throw new Error(r.exceptionDetails.text);
+      if (r.exceptionDetails) {
+        const { text, exception, lineNumber } = r.exceptionDetails;
+        throw new Error(`${text} ${exception?.className || 'Error'} at line ${lineNumber}`);
+      }
       return r.result.value;
     };
     await cdp('Runtime.enable');
 
-    const loaded = await (async () => {
-      for (let i = 0; i < 60; i++) {
-        const state = await evaluate('document.readyState');
-        if (state === 'complete') return true;
-        await sleep(100);
-      }
-      return false;
-    })();
-    assert.ok(loaded, 'the real page reached readyState complete');
+    const nav = await cdp('Page.navigate', { url: `${svc.baseUrl}/` });
+    assert.ok(!nav.errorText, nav.errorText);
+    let state;
+    for (let i = 0; i < 100; i++) {
+      state = await evaluate(`({
+        expectedPage: location.href === ${JSON.stringify(svc.baseUrl + '/')},
+        complete: document.readyState === 'complete',
+        home: !!document.getElementById('tab-home'),
+        composer: document.title === 'Cloak Composer'
+      })`);
+      if (state.expectedPage && state.complete && state.home) break;
+      await sleep(100);
+    }
+    assert.deepEqual(state, { expectedPage: true, complete: true, home: true, composer: true });
 
     const shell = await evaluate(`({
       title: document.title,
