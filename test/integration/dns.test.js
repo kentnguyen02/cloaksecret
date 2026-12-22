@@ -27,10 +27,10 @@ const PROVIDER_DEF = {
   },
 };
 
-async function startWithCustomProvider(t, { dnsLookup, overrides = null } = {}) {
+async function startWithCustomProvider(t, { dnsLookup, overrides = null, upstreamDial } = {}) {
   const dataDir = makeTempDir('cloak-s9-');
   fs.writeFileSync(path.join(dataDir, 'providers.json'), JSON.stringify({ providers: PROVIDER_DEF }));
-  const svc = await startTestService({ dataDir, dnsLookup, upstreamOverrides: overrides });
+  const svc = await startTestService({ dataDir, dnsLookup, upstreamOverrides: overrides, upstreamDial });
   t.after(() => svc.close());
   const cred = await adminCreate(svc, 'sk-s9-probe-0123456789abcdef', { provider: 's9vendor' });
   return { svc, cred };
@@ -99,19 +99,30 @@ test('S9: an operator upstream override skips the DNS check (trusted config)', a
 });
 
 test('S9: public-IP drift (CDN rotation) alarms once but never blocks', async (t) => {
-  let flip = false;
+  const dialed = [];
   const { svc, cred } = await startWithCustomProvider(t, {
-    dnsLookup: async () => { flip = !flip; return [{ address: flip ? '203.0.113.10' : '203.0.113.11' }]; },
+    dnsLookup: async () => [{ address: dialed.length ? '203.0.113.11' : '203.0.113.10', family: 4 }],
+    // Exercise the real DNS check without waiting for TEST-NET connection timeouts.
+    upstreamDial: async ({ validatedAddrs }) => {
+      dialed.push(validatedAddrs[0].address);
+      const response = require('node:stream').Readable.from([Buffer.from('{}')]);
+      response.statusCode = 200;
+      response.headers = { 'content-type': 'application/json' };
+      return response;
+    },
   });
-
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
   const first = await forward(svc, cred);
-  await new Promise((r) => setTimeout(r, 5100)); // outlive the 5 s resolution cache
+  assert.equal(first.status, 200);
+  await first.json();
+  now += 5100;
   const second = await forward(svc, cred);
-  
-  assert.notEqual(JSON.stringify(await first.json().catch(() => ({}))).includes('destination_resolved_private'), true, 'a CDN-style rotation is never refused by the DNS wall');
-
+  assert.equal(second.status, 200);
+  await second.json();
+  assert.deepEqual(dialed, ['203.0.113.10', '203.0.113.11']);
   const history = await readHistory(svc);
-  assert.ok(JSON.stringify(history).includes('dns-drift'), 'the drift alarm is recorded');
+  assert.equal((JSON.stringify(history).match(/"dns-drift"/g) || []).length, 1);
 });
 }
 
@@ -244,7 +255,9 @@ test('llm: a loopback override is refused when the env gate filters the escape a
   assert.equal(resolveUpstreams({}).openai, 'https://api.openai.com', 'the real vendor default survives');
 });
 
-test('dns: a host that resolved publicly and then stops resolving is REFUSED (was fail-open)', async () => {
+test('dns: a host that resolved publicly and then stops resolving is REFUSED (was fail-open)', async (t) => {
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
   let answer = [{ address: '93.184.216.34', family: 4 }];
   const assertResolution = createForwardResolution({
     dnsLookup: async () => { if (answer === null) throw new Error('ENOTFOUND'); return answer; },
@@ -256,7 +269,7 @@ test('dns: a host that resolved publicly and then stops resolving is REFUSED (wa
   assert.equal(first.addrs[0].address, '93.184.216.34');
 
   // Let the 5 s resolution cache expire, then make the name vanish.
-  await new Promise((r) => setTimeout(r, 5100));
+  now += 5100;
   answer = null;
   const second = await assertResolution('vendor.example');
   assert.equal(second.ok, false, 'resolution lost after a public answer is refused, not waved through');

@@ -2,7 +2,14 @@ name: test
 
 on:
   push:
+    branches: [main]
+    tags: ['**']
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: full-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Least privilege: nothing here writes to the repository, so the job token gets read only.
 # Without this block the job inherits the repository default (audit 2026-11-28 F07-4).
@@ -17,6 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         node: [22, 24]
+        lane: [core, binding, transport, install]
     steps:
       # Actions are pinned to commit SHAs, not movable tags: a tag can be re-pointed at any
       # commit, and this workflow is the only automatic gate the project has.
@@ -24,18 +32,21 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ matrix.node }}
-      # Lean security suite (unit + integration, 0 deps): detector floors,
-      # vault crypto, policy SSRF, authz, red-team battery, proxy + streaming scrub,
-      # Shield decisions, /llm hardening, caps, backups.
+      - run: node scripts/test-lanes.js ${{ matrix.lane }}
+
+  checks:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: ${{ matrix.node }}
       - run: npm run check
-      # Prose drift lint: README, AGENTS.md, skills and live docs must match the code
-      # (CLI dispatch, DOM handles, routes, env vars, cited files and line numbers).
       - run: npm run check:docs
-      - run: npm test
-      # Zero production dependencies, so any advisory on the prod tree is a real regression.
-      # No advisory exit code is allowed: a clean audit is the expected state, not a flake.
       - run: npm audit --omit=dev
-      # npm pack --dry-run alone exits 0 even when a declared file is missing; this fails on
-      # it, and on a packed file whose relative require points at something the tarball does
-      # not carry.
       - run: npm run verify:pack

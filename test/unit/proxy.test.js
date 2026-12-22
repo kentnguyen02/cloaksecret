@@ -34,7 +34,9 @@ function makeRecorders() {
 
 const addrs = (ip) => [{ address: ip, family: 4 }];
 
-test('drift alarm fires ONCE per host per boot, even across cache expiry (owner 2026-12-07)', async () => {
+test('drift alarm fires ONCE per host per boot, even across cache expiry (owner 2026-12-07)', async (t) => {
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
   const rec = makeRecorders();
   let ip = 1;
   const assertResolution = createForwardResolution({
@@ -42,10 +44,11 @@ test('drift alarm fires ONCE per host per boot, even across cache expiry (owner 
     ...rec,
   });
   await assertResolution('cdn.example');            // baseline ip1
-  await new Promise((r) => setTimeout(r, 5100));    // past the 5s TTL
+  now += 5100;
   await assertResolution('cdn.example');            // fresh answer ip2 -> drift #1
-  await new Promise((r) => setTimeout(r, 5100));    // past the TTL again
+  now += 5100;
   await assertResolution('cdn.example');            // fresh answer ip3 - must stay silent
+  assert.equal(ip, 4, 'three fresh resolutions');
   assert.equal(rec.driftCount(), 1, `exactly one dns-drift event per boot (got ${rec.driftCount()})`);
 });
 
@@ -81,7 +84,9 @@ test('a failed FIRST lookup does not latch firstSeen:null forever: later drift a
   assert.equal(lost.lost, true);
 });
 
-test('cache eviction never resets drift memory: the side map outlives the entry (owner 2026-12-07)', async () => {
+test('cache eviction never resets drift memory: the side map outlives the entry (owner 2026-12-07)', async (t) => {
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
   const rec = makeRecorders();
   let volatileHits = 0;
   const assertResolution = createForwardResolution({
@@ -94,8 +99,9 @@ test('cache eviction never resets drift memory: the side map outlives the entry 
   await assertResolution('volatile.example');            // baseline latches ip .9
   for (let i = 0; i < 520; i++) await assertResolution(`filler${i}.example`); // > 500 entries: baseline evicted
   await assertResolution('volatile.example');            // fresh answer .10 -> drift #1 (entry was evicted)
-  await new Promise((r) => setTimeout(r, 5120));
+  now += 5100;
   await assertResolution('volatile.example');            // fresh answer .11 - must stay silent
+  assert.equal(volatileHits, 3, 'three fresh resolutions');
   assert.equal(rec.driftCount(), 1, `eviction must not resurrect the alarm (got ${rec.driftCount()})`);
 });
 
