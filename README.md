@@ -9,9 +9,9 @@ An agent that can read your app's configuration can also read any API key stored
 Cloak replaces that key with a reference and points the app at a local proxy.
 The proxy gets the key from an encrypted Vault on your PC and adds it to requests for the configured provider.
 
-[Install](#install-the-beta-with-npm) · [Try the Playground](#see-what-changes) · [Recovery](SUPPORT.md) · [Security](SECURITY.md)
+[Install](#install-the-beta-with-npm) · [Try the Playground](#see-what-changes) · [Recovery][support] · [Security][security]
 
-![Cloak dashboard in a clean demo profile, with key setup on the left and protection status on the right](assets/dashboard.png)
+![Cloak dashboard in a clean demo profile, with key setup on the left and protection status on the right](https://raw.githubusercontent.com/kentnguyen02/cloaksecret/ef98b2ed2806fc7b16b414aca1eb4f481283ae56/assets/dashboard.png)
 
 ## Install the beta with npm
 
@@ -38,7 +38,7 @@ If the service is already running, open the dashboard instead of starting a seco
 
 Open **Docs > Playground > Demo D: Compare app configurations**. This example uses mock data. You don't need a provider key.
 
-![Playground simulation comparing an exposed key, a protected reference, a mismatched provider URL and the corrected pair](assets/playground.gif)
+![Playground simulation comparing an exposed key, a protected reference, a mismatched provider URL and the corrected pair](https://raw.githubusercontent.com/kentnguyen02/cloaksecret/ef98b2ed2806fc7b16b414aca1eb4f481283ae56/assets/playground.gif)
 
 | State | What the app stores | Where it sends requests |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ Open **Docs > Playground > Demo D: Compare app configurations**. This example us
 4. Choose **Install to your AI agent** and review the changes before confirming. **Cloak only** stores the key without connecting an app.
 5. Reload the app and check its status in Cloak. Try a request from the app to confirm it can reach the provider.
 
-If the connection fails, check the endpoint before using **Repair**. See [troubleshooting and removal](SUPPORT.md).
+If the connection fails, check the endpoint before using **Repair**. See [troubleshooting and removal][support].
 
 ## What works with Cloak?
 
@@ -73,7 +73,7 @@ If the connection fails, check the endpoint before using **Repair**. See [troubl
 Cloak encrypts stored keys with AES-256-GCM and protects the master key with Windows DPAPI.
 The service handles plaintext in memory, and the provider receives the key. A local process can still use a working reference through the proxy.
 Treat references and recovery files as sensitive. Cloak cannot protect a compromised PC or revoke a provider key.
-Read the [limitations](REFERENCE.md#known-limitations--open-items), [privacy policy](PRIVACY.md), and [private reporting instructions](SECURITY.md).
+Read the [limitations](https://github.com/kentnguyen02/cloaksecret/blob/main/REFERENCE.md#known-limitations--open-items), [privacy policy][privacy], and [private reporting instructions][security].
 
 ## Update or remove
 
@@ -83,7 +83,7 @@ To update, finish active requests and stop the service. Run `npm install -g cloa
 
 To uninstall, keep Cloak running while you run `cloak uninstall-setup`. Review the affected connections.
 Only after cleanup succeeds, stop the service and run `npm uninstall -g cloaksecret`. The encrypted Vault remains on disk.
-See [npm removal](SUPPORT.md#npm-installation).
+See [npm removal](https://github.com/kentnguyen02/cloaksecret/blob/main/SUPPORT.md#npm-installation).
 
 ## Development setup
 
@@ -92,12 +92,21 @@ From a source checkout, use `npm run demo` for the mock provider and model. The 
 | Command | Scope |
 | --- | --- |
 | `npm run test:quick` | Fast unit tests for local changes |
-| `npm run test:standard` | All unit tests plus DNS, proxy core, and browser and security checks |
+| `npm run test:standard` | All unit tests plus selected DNS, proxy, browser, and security tests |
 | `npm test` | Complete unit and integration suite, run sequentially |
 
 Development branch pushes run the standard checks. Pull requests, pushes to `main`, and tags run the full suite in four groups on each of Node.js 22 and 24.
 Separate jobs check syntax, CSS, documentation, dependencies, and package contents.
 
-[Developer reference](REFERENCE.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
+[Developer reference][reference] · [Contributing][contributing] · [Changelog][changelog] · [Roadmap][roadmap]
 
-Built by [Nguyen Phuc Nguyen](https://github.com/kentnguyen02). Licensed under [GPL-3.0-only](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md).
+Built by [Nguyen Phuc Nguyen](https://github.com/kentnguyen02). Licensed under [GPL-3.0-only](https://github.com/kentnguyen02/cloaksecret/blob/main/LICENSE). See [third-party notices][third_party_notices].
+
+[support]: https://github.com/kentnguyen02/cloaksecret/blob/main/SUPPORT.md
+[security]: https://github.com/kentnguyen02/cloaksecret/blob/main/SECURITY.md
+[privacy]: https://github.com/kentnguyen02/cloaksecret/blob/main/PRIVACY.md
+[reference]: https://github.com/kentnguyen02/cloaksecret/blob/main/REFERENCE.md
+[contributing]: https://github.com/kentnguyen02/cloaksecret/blob/main/CONTRIBUTING.md
+[changelog]: https://github.com/kentnguyen02/cloaksecret/blob/main/CHANGELOG.md
+[roadmap]: https://github.com/kentnguyen02/cloaksecret/blob/main/ROADMAP.md
+[third_party_notices]: https://github.com/kentnguyen02/cloaksecret/blob/main/THIRD_PARTY_NOTICES.md

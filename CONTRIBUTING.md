@@ -2,18 +2,13 @@
 
 ## Version hook for maintainers
 
-Use Node.js 22 or later for development. Enable the repository's local version hook
-with the following command.
+Use Node.js 22 or 24. To enable automatic version bumps, review `.githooks/pre-commit` first.
+On systems that enforce executable permissions, run `chmod +x .githooks/pre-commit` before enabling it.
+Run `git config --local core.hooksPath .githooks` only if you want to use the repository hooks.
 
-~~~sh
-git config --local core.hooksPath .githooks
-~~~
-
-Stage the intended files and run git commit without a path list. The hook increases
-the patch number by one when there are staged changes. A beta or RC
-keeps its channel and starts at .1 for the new patch. An empty commit leaves the
-version unchanged. To choose a release version explicitly, run npm run bump -- --to
-with the target version and stage both package manifests.
+Stage the intended files and run `git commit` without a path list. The hook increments the patch number for staged changes.
+A beta or RC keeps its channel and starts at `.1` for the new patch. Empty commits keep the version.
+To choose a version explicitly, replace `VERSION` in `npm run bump -- --to VERSION` and stage both package manifests.
 
 ## Submit a change
 

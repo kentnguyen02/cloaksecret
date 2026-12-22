@@ -140,13 +140,10 @@ a key is now the wiring:
   userinfo, no private/local hostnames (loopback http only under `CLOAK_ALLOW_LOCAL_UPSTREAMS=1`).
   A bad URL never fails the cloak itself: the credential is stored protect-only with an honest
   note (fail-open on the binding, never on the storage).
-- **Bindings are immutable.** Through the metadata-scoped page token a rebind attempt never
-  repoints an existing credential, so an agent cannot redirect anyone's key. Built-ins always
-  win over bindings; the owner-curated `providers.json` table remains for pre-registering
-  vendors.
-- **The app rule.** Every app points at the same local proxy root —
-  `http://127.0.0.1:8787/proxy`: and the **path prefix must mirror the bound vendor's own
-  path**: a vendor whose base URL is `https://api.example.com/v1` is called as
+- **Destination changes.** The owner can correct a conflicting binding for a never-used credential
+  during Cloak all. Cloak records that change in History. Built-in routes take priority over bindings.
+- **Proxy paths.** Use the local proxy root `http://127.0.0.1:8787/proxy` and preserve the vendor path.
+  For example, a vendor whose base URL is `https://api.example.com/v1` is called as
   `http://127.0.0.1:8787/proxy/v1`, MCP servers as `http://127.0.0.1:8787/proxy/mcp`. The
   allowed path prefixes are per credential, not one universal prefix for every vendor: the
   built-in table providers allow `/v1/` (Google also `/v1beta/`), and a bound destination
@@ -167,16 +164,16 @@ with `CLOAK_REF_*` within milliseconds, then shows a toast.
 - **Vendors (paired key → URL)** in the tray shows every key and the host its destination is
   bound to (or not-paired guidance); each swap reports its routing status
   (`proxy` | `protect-only`) honestly.
-- The tray master switch **"Cloak my copies"** defaults to ARMED and persists in
-  `shield-arm.json`; disarmed, plain copies pass through untouched and the tray says so.
+- **Cloak my copies** controls clipboard protection. Inline mode remembers the setting in
+  `shield-arm.json`. Isolated mode starts armed each time. When disarmed, copies pass through unchanged.
 - Only **high-confidence** patterns are swapped. Medium findings (e.g. a JWT) produce a warning
   and no vault write; low-confidence entropy is ignored so normal copying stays quiet.
 - Non-text clipboard content (images, file drops) is left untouched; oversized copies are
   reported, not silently skipped.
 - If the vault cannot store a detected key, the clipboard is **blocked** rather than left raw.
   If the helper process dies, the Shield exits loudly instead of pretending to protect.
-- Cloak's own writes carry `CanIncludeInClipboardHistory=0` and
-  `ExcludeClipboardContentFromMonitorProcessing` so they stay out of Win+V and cloud sync.
+- Shield sets `CanIncludeInClipboardHistory=0`, `CanUploadToCloudClipboard=0`, and
+  `ExcludeClipboardContentFromMonitorProcessing` on its own clipboard writes.
 
 The clipboard path is exercised in the suite through an in-memory fake helper
 (`test/helpers/fakeHelper.js`); the live OS-level clipboard check is a manual verification step
@@ -197,14 +194,11 @@ that requires a separate Windows session.
   stay admin-only: `node bin/cloak.js admin-link` → UAC Yes → copy the printed Admin link.
 - **History** shows one chat bubble per cloak run and records every vault read with its caller
   lane (`proxy` / `llm-pass` / `admin/*` / `boot-sync`).
-- The DOM handle contract is machine-checked: `npm run check:docs` fails the build if any
-  doc names an id the page no longer serves.
+- `npm run check:docs` checks selected documentation, including the README, but not this reference.
 
 ## CLI reference
 
-Bare `cloak` (i.e. `node bin/cloak.js`) starts the service. Every subcommand is listed by
-the CLI itself, and the drift lint (`npm run check:docs`) fails the build if prose and the
-dispatch table disagree:
+Bare `cloak` starts the service. To list commands from a checkout, run:
 
 ```bash
 node bin/cloak.js --help
@@ -273,8 +267,7 @@ shieldLauncher, coreBundle. `src/composer/` is the supported capture surface (pa
 site), `src/shield/` the Clipboard Shield, `src/mcp/` the MCP stdio server, `bin/` the CLI,
 `scripts/` the install/restart/isolation PowerShell plus the node checks, `skills/` the
 shipped agent skills, `test/` the zero-dependency suite, `test-doubles/` the demo mock
-provider and model (not in the npm tarball). The drift lint verifies every path this README
-names actually exists.
+provider and model (not in the npm tarball).
 
 ## Known limitations / open items
 
@@ -293,8 +286,8 @@ Each line is an honest gap in the current code, not a plan already implemented.
    create endpoint accepts `maxRequests` / `rateLimit`, but no UI or CLI path sends them, so
    references are effectively unlimited.
 4. **Upstream destinations are checked by name and by the address the resolver returns** —
-   scheme, host shape, no userinfo, no IP literals, no `.local`/`.internal`/single-label
-   hosts, and a lookup at bind time (and again at forward time) must answer a public address.
+   Cloak checks the URL and hostname, then checks the resolved addresses at binding and forwarding.
+   The provider table also rejects `.local` and `.internal` names. An unresolved first lookup differs from a previously public host that stops resolving.
    The resolver itself is trusted: nothing pins a DNS server, so a resolver that lies can
    attach the real key to a name the check accepted.
 5. **The service keeps every raw secret resident in memory** for the lifetime of the process.
@@ -308,8 +301,7 @@ Each line is an honest gap in the current code, not a plan already implemented.
     UI and API state this explicitly).
 9. **Destination bindings are learned from the owner's clipboard at the cloak moment**: that is
     the trust boundary: an attacker who socially engineers the *owner* into copying
-    attacker-authored text binds that destination. Bindings are immutable through the
-    metadata-scoped page token, so an agent can never repoint an existing credential.
+    attacker-authored text can select the wrong destination. Verify it before use.
 10. **The Shield cannot see a key typed by hand** (it reacts to clipboard writes only), and a
     paste that lands inside the reaction window can still beat the swap. The Win+V history check
     is only probed by the opt-in E2E; clipboard history is disabled on the development machine,
