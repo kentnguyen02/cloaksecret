@@ -46,7 +46,19 @@ $str = [IntPtr]::Zero; $len = 0
 $sddlOut = 'unreadable'
 if ($rc2 -eq 0) {
   $ok = [CloakPipeAcl]::ConvertSecurityDescriptorToStringSecurityDescriptorW($pCheck, 1, $DACL_INFO, [ref]$str, [ref]$len)
-  if ($ok) { $sddlOut = [Runtime.InteropServices.Marshal]::PtrToStringUni($str); [CloakPipeAcl]::LocalFree($str) | Out-Null }
+  if ($ok) {
+    $sddlOut = [Runtime.InteropServices.Marshal]::PtrToStringUni($str)
+    [CloakPipeAcl]::LocalFree($str) | Out-Null
+    # Windows can abbreviate the local Administrator SID as LA.
+    if ($sddlOut.Contains(';;;LA)')) {
+      $actual = New-Object System.Security.AccessControl.RawSecurityDescriptor($sddlOut)
+      $owner = @($rsd.DiscretionaryAcl | Where-Object { $_.SecurityIdentifier.Value -match '^S-1-5-21-' })
+      $localAdmin = @($actual.DiscretionaryAcl | Where-Object { $_.SecurityIdentifier.Value -match '^S-1-5-21-.+-500$' })
+      if ($owner.Count -eq 1 -and $localAdmin.Count -eq 1 -and $localAdmin[0].SecurityIdentifier.Equals($owner[0].SecurityIdentifier)) {
+        $sddlOut = $sddlOut.Replace(';;;LA)', (';;;' + $owner[0].SecurityIdentifier.Value + ')'))
+      }
+    }
+  }
 }
 [CloakPipeAcl]::CloseHandle($handle) | Out-Null
 [Runtime.InteropServices.Marshal]::FreeHGlobal($pNew) | Out-Null
