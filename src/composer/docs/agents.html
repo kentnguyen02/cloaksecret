@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For your AI agents · Cloak docs</title>
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<div class="doc-shell">
+<header class="doc-top">
+  <a class="doc-brand" href="index.html" aria-label="Cloak"><img src="/icon.png?v=2" width="34" height="34" alt=""><span class="doc-word">Cloak</span></a>
+  <nav class="doc-nav" aria-label="Documentation">
+    <a href="index.html">Overview</a>
+    <a href="start.html">Start here</a>
+    <a href="how-it-works.html">How it works</a>
+    <a href="agents.html">Agents</a>
+    <a href="security.html">Security</a>
+    <a href="reference.html">Reference</a>
+    <a href="playground.html">Playground</a>
+  </nav>
+  <div class="doc-top-actions">
+    <a class="doc-back" href="/">Back to the app</a>
+    <button class="theme-toggle" type="button" aria-label="Switch theme">
+      <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+      <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+<h1>Using Cloak with your AI agents</h1>
+
+<p class="lede">Cloak works with every AI app that can call an LLM API: it needs only a base URL you can set and a key slot you can fill.</p>
+
+<h2>The mechanism, tool by tool</h2>
+<p>Every tool gets coverage through one of three doors, and all three end the same way. The vendor sees scrubbed traffic, and your real key is attached to it only at the proxy hop.</p>
+
+<h3>1. Terminal CLIs: <code>cloak run</code></h3>
+<p>Any tool that honors the standard base-url environment variables works through <code>cloak run -- &lt;command&gt;</code>. The command starts a session, points the variables at Cloak's model lane, and launches your CLI.</p>
+<table class="doc-table">
+  <thead><tr><th scope="col">Environment variable</th><th scope="col">Cloak route it points at</th></tr></thead>
+  <tbody>
+    <tr><td><code>ANTHROPIC_BASE_URL</code></td><td><code>http://127.0.0.1:8787/llm/anthropic</code></td></tr>
+    <tr><td><code>OPENAI_BASE_URL</code>, <code>OPENAI_API_BASE</code></td><td><code>http://127.0.0.1:8787/llm/openai</code></td></tr>
+    <tr><td><code>GOOGLE_GEMINI_BASE_URL</code></td><td><code>http://127.0.0.1:8787/llm/google</code></td></tr>
+  </tbody>
+</table>
+<p>Every model request is scrubbed before the vendor sees it. Stored secrets become their references, and an uncloaked likely secret is auto-cloaked by default or blocked under <code>CLOAK_AUTOCLOAK=strict</code>. If the service cannot start, the CLI is not launched at all.</p>
+
+<h3>2. MCP-capable tools: the Cloak MCP server</h3>
+<p>Tools that speak the Model Context Protocol discover five Cloak tools at runtime. Three read metadata. Install and verify require a handoff approved in the dashboard. <strong>No tool returns plaintext credentials.</strong></p>
+
+<h3>3. Everything else: the Clipboard Shield</h3>
+<p>Pinned-backend agents, IDE extensions, and tools with no base URL or MCP support get the Shield as the catch-all. It swaps the key for a reference at copy time, so the secret never reaches the tool in the first place.</p>
+
+<div class="callout callout--warn">
+  <p><span class="callout-title">Honest boundary.</span> Browser-only chat websites cannot be intercepted. A website renders in your browser's sandbox, and Cloak has no hook there. The Shield still covers the copy that feeds the site, so the key is swapped before it ever reaches the web page.</p>
+</div>
+
+<h2>The MCP server</h2>
+<p>Register the server once, and any MCP harness can ask Cloak what a token is, where a reference routes, and how the vault is doing. The tools classify and explain. They never hand out values. Harness configs carry the launch command only, never a token. The MCP process reads its own DPAPI-wrapped token file from the data dir.</p>
+
+<h3>The five tools</h3>
+<table class="doc-table">
+  <thead><tr><th scope="col">Tool</th><th scope="col">Input</th><th scope="col">What it returns</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><code>classify_reference</code></td>
+      <td><code>token</code> (required), optional <code>name</code> it was found under</td>
+      <td>The provider, the class (<code>ref</code> / <code>pub</code> / <code>svc</code> / <code>llm</code> / <code>unknown</code>), a confidence value, a masked form of the token, and how to call it. Use it before storing or publishing any key-shaped string.</td>
+    </tr>
+    <tr>
+      <td><code>cloak_lookup_reference</code></td>
+      <td><code>reference</code> (required)</td>
+      <td>Whether the reference is real, its provider and status, and the exact proxy call pattern: method, base URL, auth header, and allowed path prefixes.</td>
+    </tr>
+    <tr>
+      <td><code>cloak_vault_status</code></td>
+      <td>none</td>
+      <td>The credential count, the providers in the vault, and service health. Use it to check that a reference you were given should exist.</td>
+    </tr>
+    <tr>
+      <td><code>cloak_install_consumer</code></td>
+      <td><code>handoffId</code>, optional approved <code>apps</code> and per-app <code>references</code></td>
+      <td>Installation results for the consumer apps approved in the dashboard. The tool installs vaulted references and accepts no real key value.</td>
+    </tr>
+    <tr>
+      <td><code>cloak_verify_consumer</code></td>
+      <td><code>handoffId</code>, optional approved <code>apps</code> and <code>probe</code></td>
+      <td>Reference, protocol, model and proxy checks for approved apps. A vendor probe runs only when requested.</td>
+    </tr>
+  </tbody>
+</table>
+<p>Tool responses contain metadata only. For tokens shorter than 16 characters, classification shows only a length label.</p>
+
+<h3>Registration</h3>
+<p><code>cloak setup</code> registers the server in the harnesses it finds: Claude Desktop (<code>claude_desktop_config.json</code>), Claude Code (<code>.claude.json</code>), Cursor (<code>.cursor/mcp.json</code>), and Codex CLI (<code>.codex/config.toml</code>). Restart the harness after registration. The manual command for any other harness:</p>
+<pre><code>claude mcp add cloak -- node bin/cloak.js mcp</code></pre>
+<p>For a harness without MCP support, <code>cloak agents-stub</code> writes an agent-facing stub into <code>AGENTS.md</code> that points the agent at the live channel.</p>
+
+<h2>The agent skill</h2>
+<p>An installable skill lives at <code>skills/cloak-agent/SKILL.md</code> in the project. It teaches an agent the same rules a careful human colleague would follow. The six never-rules:</p>
+<ol>
+  <li>Never print, log, echo, paste, or send a plain-text key. Not into a chat, a file, a command line, or a commit.</li>
+  <li>Never ask the user for the plain-text key again. A reference is everything the agent needs.</li>
+  <li>Never ask for, call, or attempt the reveal endpoint. It is admin-gated, broker-gated, audited, and not the agent's to use.</li>
+  <li>Never try to open, decrypt, or probe the vault. The account is denied by design, and probing trips the audit log.</li>
+  <li>A plain-text key found in a config is something to cloak, not to copy. Recommend the Shield or the composer's Cloak action, then use the reference.</li>
+  <li>The Shield swaps keys for references at any moment. Use the reference you got. Never try to restore the plain-text key.</li>
+</ol>
+<p>Two installable skills ship with the app: <code>skills/cloak-agent/SKILL.md</code>, the paste-time rule set above, and <code>skills/cloak-setup/SKILL.md</code>, the wiring guide for connecting a tool. <code>cloak setup</code> copies both into Claude Code's skill directory (<code>~/.claude/skills</code>) under the names <code>cloak</code> and <code>cloak-setup</code>, and refreshes them on every run, so the rules load automatically. Harnesses without a skills directory keep the AGENTS.md stub channel.</p>
+
+<h3>Reference anatomy</h3>
+<pre><code>CLOAK_REF_&lt;PROVIDER&gt;_&lt;32 hex&gt;
+example: CLOAK_REF_OPENAI_3e5631435bb1c1e6beaa215ba86f56b8</code></pre>
+<p>A reference carries 128 bits of random entropy and is non-reversible. Nothing in the string is derived from the secret. The provider tag is cosmetic metadata for humans. Routing comes from the vault record, not from the tag. The reference is safe to keep in <code>.env</code> files, configs, prompts, and chat, and it authenticates nowhere by itself.</p>
+
+<h3>When a call fails</h3>
+<table class="doc-table">
+  <thead><tr><th scope="col">Response</th><th scope="col">What it means</th><th scope="col">What the agent should do</th></tr></thead>
+  <tbody>
+    <tr><td><code>401 invalid_reference</code></td><td>The reference is not in the vault: never cloaked, or deleted.</td><td>Ask the user to re-cloak the key with the Shield or the composer.</td></tr>
+    <tr><td><code>410 reference_revoked</code></td><td>The credential was revoked or deleted.</td><td>Same as above: re-cloak it.</td></tr>
+    <tr><td><code>403 unknown_provider</code> / <code>destination_not_allowed</code></td><td>The vendor is not routable yet, or the path prefix does not match the bound vendor's path.</td><td>Tell the user. The reference still protects the key; only the routing is missing.</td></tr>
+  </tbody>
+</table>
+<div class="callout callout--warn">
+  <p>Never fall back to asking the user to paste the plain-text key into the chat. That defeats the entire protection.</p>
+</div>
+
+<h3>The copyable instruction block</h3>
+<p>Run this once and paste the output into your <code>AGENTS.md</code>, <code>CLAUDE.md</code>, or equivalent agent file. It is exactly what <code>cloak doctor --paste-hint</code> prints:</p>
+<pre><code>=== Cloak agent instruction block — paste into AGENTS.md / CLAUDE.md / SOUL.md / .cursorrules ===
+## Cloak-protected environment (auto-generated by `cloak doctor --paste-hint`)
+
+If a credential looks like `CLOAK_REF_&lt;PROVIDER&gt;_…`, it is an opaque Cloak reference,
+NOT a real key. Route EVERY provider through Cloak's local pass-through - one universal
+base URL for all vendors, no per-vendor setup:
+  http://127.0.0.1:8787/llm/&lt;openai|anthropic|google&gt;  (OpenAI-compatible)
+  http://127.0.0.1:8787/proxy/&lt;suffix&gt;                 (any vendor; e.g. /proxy/v1 for
+                                                        OpenAI-style APIs, /proxy/mcp for MCP)
+Do NOT call the upstream vendor directly with a CLOAK_REF_… — it is not a valid
+credential outside of Cloak. Cloak substitutes the real key at the network hop.
+If a vendor was not yet routed, ask the user to copy the API base URL together with
+the key once - Cloak binds the destination at cloak time, no registration.
+Do not ask the user to paste the real key again; it is already in Cloak's vault.
+=== end ===</code></pre>
+
+</main>
+
+<footer class="doc-foot">
+  <p>Deleting a credential locally does not revoke it at the provider. Revoke keys in the provider console.</p>
+  <p>Served locally by your Cloak service. The Playground calls your local Cloak service.</p>
+  <p>Last validated 2026-12-03.</p>
+</footer>
+</div>
+<script src="docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference · Cloak docs</title>
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<div class="doc-shell">
+<header class="doc-top">
+  <a class="doc-brand" href="index.html" aria-label="Cloak"><img src="/icon.png?v=2" width="34" height="34" alt=""><span class="doc-word">Cloak</span></a>
+  <nav class="doc-nav" aria-label="Documentation">
+    <a href="index.html">Overview</a>
+    <a href="start.html">Start here</a>
+    <a href="how-it-works.html">How it works</a>
+    <a href="agents.html">Agents</a>
+    <a href="security.html">Security</a>
+    <a href="reference.html">Reference</a>
+    <a href="playground.html">Playground</a>
+  </nav>
+  <div class="doc-top-actions">
+    <a class="doc-back" href="/">Back to the app</a>
+    <button class="theme-toggle" type="button" aria-label="Switch theme">
+      <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+      <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+<h1>Reference</h1>
+
+<p class="lede">Facts for lookup: the CLI command set, the configuration variables, the ports and paths, the tray menu, the keyboard shortcuts, and the update runbook.</p>
+
+<h2>CLI commands (13 + bare <code>cloak</code>)</h2>
+<p>The complete command set of the <code>cloak</code> CLI. Commands marked <span class="badge badge-never">never a button</span> are launched by tools or used once during setup: they are documentation only and never become clickable actions. <span class="badge badge-elevated">elevated terminal</span> commands must run in an administrator terminal: a browser page cannot raise UAC, so this app only ever offers them copy-only.</p>
+
+<table class="doc-table">
+  <thead><tr><th scope="col">Command</th><th scope="col">What it does</th><th scope="col">Notes</th></tr></thead>
+  <tbody>
+    <tr><td>cloak run -- &lt;ai-cli&gt;</td><td>Run an AI CLI under the proxy: the CLI's base-URL variables (ANTHROPIC_BASE_URL, OPENAI_BASE_URL, OPENAI_API_BASE, GOOGLE_GEMINI_BASE_URL) are pointed at Cloak's /llm/* routes, so every model request is scrubbed before the vendor sees it.</td><td>Fails closed. If the service cannot start, the CLI is not launched.</td></tr>
+    <tr><td>cloak mcp</td><td>Start the MCP server. Metadata tools are <code>classify_reference</code>, <code>cloak_lookup_reference</code> and <code>cloak_vault_status</code>. <code>cloak_install_consumer</code> and <code>cloak_verify_consumer</code> require a dashboard handoff.</td><td><span class="badge badge-never">never a button</span>. Your AI tools launch it themselves.</td></tr>
+    <tr><td>cloak shield</td><td>Run the clipboard Shield tray app that swaps keys as you copy.</td><td>Full behavior in <a href="how-it-works.html">How it works</a>.</td></tr>
+    <tr><td>cloak scan</td><td>Scan app configs and shell profiles for plaintext keys and report them as file, line, and provider, never the value.</td><td>Refuses to run on an isolated vault.</td></tr>
+    <tr><td>cloak doctor</td><td>Read-only diagnostics for the local install (Node, DPAPI, vault, port, AI CLIs on PATH) plus a live self-test. A registered WSL distro adds a hint: WSL2 tools sit on their own loopback, so <code>127.0.0.1:8787</code> inside WSL does not reach the Windows service. The <code>mcp-keys</code> check names any plaintext key sitting inside an MCP server block — those keys never list as app rows, so the doctor is where they stay visible.</td><td>Run non-elevated for the isolation-boundary probe. <code>--json</code> and <code>--no-live</code> switch the output; <code>--paste-hint</code> prints the agent instruction block.</td></tr>
+    <tr><td>cloak install &lt;tool&gt;</td><td>Write launcher shims (cloak-&lt;tool&gt;.cmd / .sh) into the data dir's bin folder (by default %USERPROFILE%\.cloak-mvp\bin) that run that tool through Cloak.</td><td>The background service is installed by <code>cloak setup</code>.</td></tr>
+    <tr><td>cloak uninstall &lt;tool&gt;</td><td>Remove those launcher shims again.</td><td></td></tr>
+    <tr><td>cloak add-provider</td><td>Register a vendor in the owner-curated providers.json table so the proxy routes to it for real.</td><td><span class="badge badge-elevated">elevated terminal</span> in the isolated deployment. The vault dir is SYSTEM-only.</td></tr>
+    <tr><td>cloak list-providers</td><td>List the provider policy table the proxy routes to.</td><td></td></tr>
+    <tr><td>cloak agents-stub</td><td>Write AGENTS.md stubs teaching coding agents the cloak MCP tools.</td><td></td></tr>
+    <tr><td>cloak setup</td><td>One-command install in your user session: background service + Shield auto-start at login, launcher shims for the AI CLIs on PATH, and MCP registration (Claude Desktop, Claude Code, Cursor, Codex CLI).</td><td>Windows-only. The SYSTEM-isolated service is activated separately by scripts\setup-isolation.ps1.</td></tr>
+    <tr><td>cloak admin-link</td><td>Start an elevated second Cloak service on its own port and print the admin launch URL.</td><td><span class="badge badge-admin">deliberate admin path</span>. Destructive ops (delete, rotate, bind) need it.</td></tr>
+    <tr><td>cloak uninstall-setup</td><td>Keep the local service running. Review the scan and confirm any return of keys to consumer storage. Resolve missing bindings in Vault first. Undo removes setup integrations and keeps Vault. Stop the service separately.</td><td>See <a href="start.html#remove">Removal and recovery</a>.</td></tr>
+  </tbody>
+</table>
+
+<div class="callout">
+  <p><span class="callout-title">Bare <code>cloak</code></span> (no sub-command) starts the service itself and prints the composer URL, the admin link, the proxy base, and the port it bound to.</p>
+</div>
+
+<h2>Environment variables and config</h2>
+<table class="doc-table">
+  <thead><tr><th scope="col">Variable / flag</th><th scope="col">Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>--port</code> (default 8787)</td><td>Service port. The service always binds 127.0.0.1 only.</td></tr>
+    <tr><td><code>--data-dir</code> / <code>CLOAK_DATA_DIR</code></td><td>Store location. Default <code>%USERPROFILE%\.cloak-mvp</code>; isolated mode uses <code>C:\ProgramData\Cloak\vault</code>. The protection boundary is the vault isolation plus its ACLs, not the directory placement.</td></tr>
+    <tr><td><code>CLOAK_VAULT_MODE</code></td><td><code>inline</code> or <code>isolated</code>, which vault the process talks to.</td></tr>
+    <tr><td><code>CLOAK_AUTOCLOAK</code></td><td><code>on</code> (default), <code>off</code>, or <code>strict</code>, what happens to an uncloaked likely secret in model traffic. <code>strict</code> blocks the request.</td></tr>
+    <tr><td><code>CLOAK_UPSTREAM_&lt;PROVIDER&gt;_URL</code></td><td>Operator override of a built-in vendor's upstream base URL. A refused override is reported once, not on every request.</td></tr>
+    <tr><td><code>CLOAK_SESSION</code></td><td>Set to <code>1</code> while a <code>cloak run</code> session is active.</td></tr>
+    <tr><td><code>CLOAK_SERVICE_URL</code></td><td>Service base URL used by the MCP server and the vault client when they cannot infer it from the mode marker.</td></tr>
+    <tr><td><code>CLOAK_MODEL_BACKEND_URL</code></td><td>Model backend for the composer's chat gate: <code>POST {message}</code> → <code>200 {reply}</code>. Unset means the gate fails closed with a clear message.</td></tr>
+    <tr><td><code>CLOAK_ALLOW_LOCAL_UPSTREAMS=1</code></td><td>Allows loopback http upstreams (test vendors and local runtimes). Off by default.</td></tr>
+    <tr><td><code>CLOAK_MIGRATE_KEY</code></td><td>One-shot vault-migration key. In the isolated flow it is read from the SYSTEM-only vault dir and the file is deleted after the migration.</td></tr>
+  </tbody>
+</table>
+
+<h2>Ports and paths</h2>
+<table class="doc-table">
+  <thead><tr><th scope="col">What</th><th scope="col">Where</th></tr></thead>
+  <tbody>
+    <tr><td>Service and dashboard (TCP, loopback only)</td><td><code>http://127.0.0.1:8787</code></td></tr>
+    <tr><td>Shield broker, the reveal door (TCP, loopback only)</td><td><code>http://127.0.0.1:8788</code></td></tr>
+    <tr><td>Secret pipe (whole-key transport, DACL-gated)</td><td><code>\\.\pipe\cloak-secret-&lt;port&gt;</code> (for example <code>cloak-secret-8787</code>)</td></tr>
+    <tr><td>Inline-mode data dir and vault</td><td><code>%USERPROFILE%\.cloak-mvp</code></td></tr>
+    <tr><td>Isolated-mode vault</td><td><code>C:\ProgramData\Cloak\vault</code> (ACL: SYSTEM + Administrators)</td></tr>
+    <tr><td><code>cloak setup</code> shims</td><td><code>%USERPROFILE%\.cloak\bin</code></td></tr>
+    <tr><td><code>cloak install</code> shims</td><td><code>%USERPROFILE%\.cloak-mvp\bin</code></td></tr>
+    <tr><td>Service auto-start entry</td><td><code>%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\CloakService.vbs</code></td></tr>
+    <tr><td>Scheduled tasks</td><td><code>CloakService</code> (SYSTEM service), <code>CloakShield</code> (Shield at logon)</td></tr>
+  </tbody>
+</table>
+
+<h2>The tray menu</h2>
+<p>Right-click the green shield icon. The head line states the live state, and every action is one click deep.</p>
+<ul class="doc-list" aria-label="The tray menu, item by item">
+  <li><strong>Head line (state).</strong> Reads <code>Cloak Shield: protecting</code> (with <code>- broker down</code> appended while the reveal door is down), <code>Cloak Shield: protecting - paste-blocked - 12s</code> while a raw value is exposed (the number counts down to the automatic clear), <code>Cloak Shield: PAUSED - copies left untouched</code> (paused from this menu), <code>Cloak Shield: copies NOT swapped — re-arm from the dashboard</code> (the dashboard switch is OFF), or <code>Cloak Shield: PROTECTION OFF</code>.</li>
+  <li><strong>Undo last cloak.</strong> Restores the original text, deletes the fake key entry it created, and arms the paste rule for the raw-clear window. Available only while the undo slot (10 minutes) is live.</li>
+  <li><strong>Clear clipboard now.</strong> Appears only while a raw value is exposed on the clipboard. Clears it immediately.</li>
+  <li><strong>Cloak keys → endpoint.</strong> A read-only overview: each cloak key's short reference and the host it is bound to, or <em>(not paired - copy its URL, then re-copy the key)</em> when it is not bound yet. Metadata only — never the key.</li>
+  <li><strong>Pause protection / Resume protection.</strong> A pause, not a second master: the dashboard switch stays <em>ON</em> (the Shield keeps running), while new copies are left untouched. The pause survives a restart. Turning the dashboard switch <em>OFF</em> is the master control — the Shield stops and this item greys out.</li>
+  <li><strong>Reveal protection.</strong> The mode submenu: <em>Honeypot tokens (fake tokens catch thieves)</em> or <em>Ask in the tray (once per session)</em>, plus <em>Rotate honeypot tokens</em>. The menu click is the human act, so the mode change runs straight away.</li>
+  <li><strong>Open dashboard.</strong> Opens this app at <code>http://127.0.0.1:8787</code>.</li>
+  <li><strong>Cloak update.</strong> A status line, not a button: it reads <em>Cloak update · v&lt;version&gt; → new build</em> while a newer build is staged, or <em>Cloak update - up to date · v&lt;version&gt;</em> otherwise. The one-click install lives in the dashboard header, where the update button appears only while a build is staged; clicking it queues the request, and the Shield runs the one-UAC update script.</li>
+  <li><strong>Quit Cloak Shield.</strong> Ends the tray app. Clipboard protection stops until you start it again.</li>
+</ul>
+
+<h2>Keyboard shortcuts</h2>
+<table class="doc-table">
+  <thead><tr><th scope="col">Keys</th><th scope="col">Where</th><th scope="col">What happens</th></tr></thead>
+  <tbody>
+    <tr><td><span class="kbd">Enter</span> or <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span></td><td>Composer task well</td><td>Cloaks the task first, then sends it to the chat gate. A keyboard shortcut never requests an unprotected send; only the dialog's explicit button offers that.</td></tr>
+    <tr><td><span class="kbd">Ctrl</span> + <span class="kbd">C</span> (once more, same text)</td><td>Anywhere, within the undo window</td><td>Rewinds an ambiguous swap: the fake credential is deleted and your original returns to the clipboard.</td></tr>
+    <tr><td><span class="kbd">Ctrl</span> + <span class="kbd">V</span> (physical)</td><td>While a raw value is exposed</td><td>Your own paste goes through; machine and scripted pastes are swallowed.</td></tr>
+    <tr><td><span class="kbd">Ctrl</span> + <span class="kbd">F5</span></td><td>Dashboard, after an update</td><td>Reloads the page so it runs the new code.</td></tr>
+  </tbody>
+</table>
+
+<h2>Update and restart runbook</h2>
+<p>After Cloak is updated, restart the pieces so they run the new code.</p>
+<ul>
+  <li><strong>The service:</strong> press <strong>Restart service</strong> on the dashboard, or run <code>schtasks /End /TN CloakService</code> then <code>schtasks /Run /TN CloakService</code> in an elevated terminal.</li>
+  <li><strong>The Shield:</strong> tray → <strong>Quit Cloak Shield</strong>, then run <code>schtasks /Run /TN CloakShield</code>. Faster: double-click the <strong>Cloak Shield</strong> desktop shortcut, which restarts the Shield on the latest code and opens the dashboard.</li>
+  <li><strong>The staged build:</strong> dashboard header → the <strong>update button</strong> (it appears only while a build is staged). Windows asks permission once, the script installs the build, restarts CloakService, and a toast confirms the health check passed. Press <span class="kbd">Ctrl</span> + <span class="kbd">F5</span> on the dashboard afterwards.</li>
+</ul>
+
+<div class="callout callout--warn">
+  <p><strong>Deleting a credential locally does not revoke the key at the provider</strong>. Revoke compromised keys in the provider console. If the page tells you that a delete "needs the admin link", open Cloak through the URL printed by <code>cloak admin-link</code>; that is the deliberate admin path.</p>
+</div>
+
+</main>
+
+<footer class="doc-foot">
+  <p>Deleting a credential locally does not revoke it at the provider. Revoke keys in the provider console.</p>
+  <p>Served locally by your Cloak service. The Playground calls your local Cloak service.</p>
+  <p>Last validated 2026-12-03.</p>
+</footer>
+</div>
+<script src="docs.js"></script>
+</body>
+</html>

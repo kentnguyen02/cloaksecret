@@ -1,0 +1,38 @@
+# Dependencies (v1.0 has none; keeps SDK/dev installs out of history)
+node_modules/
+
+# Runtime data (encrypted store, registry, logs, demo spools) — never commit.
+.cloak-mvp/
+data/
+test-artifacts/
+*.log
+
+# OS noise
+Thumbs.db
+.DS_Store
+
+# Local secrets - the real-key validation flow writes keys into a workspace .env
+.env
+.env.local
+
+# Tool-workspace artifacts (agent session state) - never part of the codebase
+.zcode/
+.freebuff/
+
+# Agent scratch files and editor leftovers - never part of the codebase
+scratch-*
+*.tmp
+*.bak
+*~
+
+# Local notes and demos
+/docs/
+/demo/
+
+/.planning/
+/dist/windows-preview/
+# Private launch materials and local design artifacts
+/doc/
+/18-12-2026 report.md
+/cloak.png
+/cloak_composer_unified_lab.html

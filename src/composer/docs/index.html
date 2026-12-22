@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloak documentation</title>
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<div class="doc-shell doc-overview">
+<header class="doc-top">
+  <a class="doc-brand" href="index.html" aria-label="Cloak"><img src="/icon.png?v=2" width="34" height="34" alt=""><span class="doc-word">Cloak</span></a>
+  <div class="doc-top-actions">
+    <a class="doc-back" href="/">Back to the app</a>
+    <button class="theme-toggle" type="button" aria-label="Switch theme">
+      <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+      <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+    </button>
+  </div>
+</header>
+
+<div class="doc-overview-layout">
+<aside class="doc-overview-sidebar">
+  <nav class="doc-nav" aria-label="Documentation">
+    <a href="index.html" aria-current="page">Overview</a>
+    <a href="start.html">Start here</a>
+    <a href="how-it-works.html">How it works</a>
+    <a href="agents.html">Agents</a>
+    <a href="security.html">Security</a>
+    <a href="reference.html">Reference</a>
+    <a href="playground.html">Playground</a>
+  </nav>
+</aside>
+<main class="doc-overview-main">
+<h1>Cloak documentation</h1>
+
+<p class="lede">Protect your API keys while keeping your existing AI workflow.</p>
+<p>Cloak stores your key in the local vault. Your app uses a reference, and the local proxy supplies the key when forwarding the request to your provider.</p>
+<div class="doc-overview-actions">
+  <a class="doc-overview-primary" href="start.html">Get started →</a>
+  <a href="playground.html">Try the Playground</a>
+</div>
+<figure class="doc-workflow">
+  <figcaption>How a proxied request works</figcaption>
+  <ol>
+    <li>AI app sends a reference</li>
+    <li>Cloak reads the key from Vault</li>
+    <li>Provider receives the request</li>
+  </ol>
+</figure>
+
+<div class="doc-overview-search" hidden>
+  <label for="doc-topic-search">Find a documentation topic</label>
+  <input id="doc-topic-search" type="search" placeholder="Try install, security or CLI">
+  <p id="doc-topic-empty" role="status" hidden>No matching topics. Try a different search.</p>
+</div>
+<div class="card-grid">
+  <a class="card" href="start.html">
+    <h2>Start here</h2>
+    <p>Install Cloak and protect your first key in about ten minutes.</p>
+    <span class="card-go">Install and protect →</span>
+  </a>
+  <a class="card" href="how-it-works.html">
+    <h2>How it works</h2>
+    <p>The three protection lanes, the reveal broker, and the status names the app shows you.</p>
+    <span class="card-go">Understand the design →</span>
+  </a>
+  <a class="card card--gold" href="playground.html">
+    <h2>Playground</h2>
+    <p>Try it live: run a real swap, test a credential, read your audit trail.</p>
+    <span class="card-go">Try it now →</span>
+  </a>
+  <a class="card" href="agents.html">
+    <h2>For your AI agents</h2>
+    <p>How any AI CLI, IDE agent, or MCP harness works with Cloak.</p>
+    <span class="card-go">Wire up your tools →</span>
+  </a>
+  <a class="card" href="security.html">
+    <h2>Security &amp; privacy</h2>
+    <p>The promise, the boundary, where your key exists, and the honest limits.</p>
+    <span class="card-go">Read the promise →</span>
+  </a>
+  <a class="card" href="reference.html">
+    <h2>Reference</h2>
+    <p>The complete <code>cloak</code> command set, config variables, ports, and the tray menu.</p>
+    <span class="card-go">Look it up →</span>
+  </a>
+</div>
+
+<div class="callout callout--gold">
+  <p><span class="callout-title">Two-minute demo.</span> The Playground's <a href="playground.html#swap">swap demo</a> copies a sample key and lets your own Cloak service swap it for a reference, so you can see the Shield's core move on your own machine.</p>
+</div>
+
+<details class="doc-details" id="recent-changes">
+  <summary>Recent changes</summary>
+  <ul>
+    <li><strong>2026-12-03.</strong> The Vault matrix speaks plain words: exposed, cloaked, missing, out of sync, no key. Every app with keys shows the count and a chevron — one key or fifteen, the row opens the same way. Rows never open by themselves anymore; the chevron is the only opener. The drift <code>(i)</code> explains on hover and links here.</li>
+    <li><strong>2026-12-03.</strong> The scan got honest rules: MCP server keys (<code>mcp_servers</code> / <code>mcpServers</code> blocks) never list as app API keys — the doctor's <code>mcp-keys</code> check is their surface. OAuth session material (access tokens, refresh tokens, oauth auth methods, vendor-issued agent keys) never lists either. And a key stored in one file pairs with its endpoint declared in another when the app binds both under the same provider id.</li>
+    <li><strong>2026-12-02.</strong> Deleting a credential means never re-listed: the scan remembers deletions, so a removed key's row stays gone even if its reference still sits in a config.</li>
+    <li><strong>2026-11-22.</strong> The tray's <em>Cloak update</em> line is status only now; the one-click install moved to the dashboard header, where the button appears while a build is staged. <code>cloak setup</code> also installs the two agent skills into Claude Code's skill directory.</li>
+    <li><strong>2026-11-20.</strong> Confirm-click delete on the dashboard, no admin hop. The tray gained a <em>Cloak update</em> item that shows when a newer build is staged and installs it with one UAC prompt.</li>
+    <li><strong>2026-11-16.</strong> Reveal protection moved back into the tray menu. The one-click Shield restart landed on the desktop shortcut.</li>
+    <li><strong>2026-11-15.</strong> Tray cleanup: one switch, one undo, one rescue, one door to the dashboard. The vendor list, bypass, and timed pauses moved off the tray. Undo grew to 10 minutes and now deletes the fake credential it created.</li>
+    <li><strong>Public material is never cloaked.</strong> SSH public keys (<code>ssh-ed25519 AAAA…</code>), PEM <code>PUBLIC KEY</code> / <code>CERTIFICATE</code> blocks, <code>arn:</code> and <code>projects/</code> identifiers, <code>sha256:</code> digests, and publishable tokens (<code>sb_publishable_…</code>, <code>pk_live_…</code>, <code>pk_test_…</code>) copy straight through. Supabase swaps target only <code>sb_secret_…</code> keys.</li>
+    <li><strong>Re-copy rewind.</strong> Copy the same text again and the fake credential is deleted, your original returns to the clipboard, and protection resumes when the window ends.</li>
+    <li><strong>Paste rule while a raw value is exposed.</strong> Your own Ctrl+V goes through. Machine and scripted pastes are swallowed.</li>
+  </ul>
+</details>
+
+<div class="callout">
+  <p><span class="callout-title">Compatibility.</span> Cloak works with AI apps that let you set an API base URL and API key. MCP-capable tools can read metadata and use a dashboard-approved handoff to install or verify supported consumers. See <a href="agents.html">For your AI agents</a>.</p>
+</div>
+
+</main>
+</div>
+
+<footer class="doc-foot">
+  <p>Deleting a credential locally does not revoke it at the provider. Revoke keys in the provider console.</p>
+  <p>Served locally by your Cloak service. The Playground calls your local Cloak service.</p>
+  <p>Last validated 2026-12-03.</p>
+</footer>
+</div>
+<script src="docs.js"></script>
+</body>
+</html>

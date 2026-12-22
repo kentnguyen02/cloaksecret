@@ -1,0 +1,31 @@
+name: Check unsigned Windows preview
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: npm run check
+      - run: npm run check:docs
+      - run: node --test --test-concurrency=1 test/unit/setupRecovery.test.js test/integration/bindingPilot.test.js test/integration/update-pipeline.test.js
+      - shell: powershell
+        run: ./installer/windows/test-update.ps1
+      - name: Build locally and verify the checksum
+        shell: pwsh
+        run: |
+          $compiler = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $compiler)) { throw 'Inno Setup 6 required.' }
+          ./installer/windows/build.ps1 -Compiler $compiler -Output dist/windows-preview
+          $exe = 'dist/windows-preview/Cloak-Setup-x64.exe'
+          if ((Get-FileHash $exe).Hash -ne ((Get-Content "$exe.sha256") -split '  ')[0]) { throw 'Checksum mismatch' }
+          node installer/windows/review-source.cjs
