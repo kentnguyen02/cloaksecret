@@ -158,12 +158,12 @@ const { Redactor } = require('../../src/cloak-core/redactor');
 const MASK = '[REDACTED:key-shape]';
 
 const SHAPES = {
-  'stripe webhook': 'whsec_9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a',
+  'stripe webhook': 'whsec_' + 'A'.repeat(40),
   pypi: 'pypi-AgEIcHlwaS5vcmcCJDY5ZGIxN2Y0LTk3NGQtNDVhNi1hYmNkLTEyMzQ1Njc4OTBhYg',
   'slack bot': require('../fixtures/secrets').SYNTH_SLACK_BOT,
   'slack user': require('../fixtures/secrets').SYNTH_SLACK_USER,
   'aws AKIA': 'AKIAIOSFODNN7EXAMPLE',
-  'aws ASIA': 'ASIAIOSFODNN7EXAMPLE',
+  'aws ASIA': 'ASIA' + 'B'.repeat(16),
   'stripe live': require('../fixtures/secrets').SYNTH_STRIPE_LIVE,
   'stripe test': require('../fixtures/secrets').SYNTH_STRIPE_TEST,
   sendgrid: 'SG.abcdefghijklmnop.qrstuvwxyzABCDEFGHIJKLMNOPQRSTUV',

@@ -59,7 +59,7 @@ const positives = [
   pos('pem-rsa', pem('RSA PRIVATE KEY'), 'pem'),
   pos('pem-openssh', pem('OPENSSH PRIVATE KEY'), 'pem'),
   pos('postgres-url', 'postgres://app_user:S3cretPassw0rd@db.internal.example.com:5432/appdb', 'connection-string', 'DATABASE_URL=postgres://app_user:S3cretPassw0rd@db.internal.example.com:5432/appdb'),
-  pos('mongo-srv', 'mongodb+srv://admin:p4ssW0rdValue@cluster0.abcde.mongodb.net/test?retryWrites=true', 'connection-string'),
+  pos('mongo-srv', 'mongodb+srv://fixture:example-only@cluster.example.invalid/test?retryWrites=true', 'connection-string'),
   pos('redis-url', 'redis://default:hunter2hunter2@cache.example.com:6379', 'connection-string', 'REDIS=redis://default:hunter2hunter2@cache.example.com:6379'),
   pos('gcp-sa-json', GCP_JSON, 'gcp-service-account'),
   pos('assigned-generic', 'Tt9xQ2vLmZ8kR4wP7jN3bF6hC1sD5gY0', 'generic', 'DB_PASSWORD=Tt9xQ2vLmZ8kR4wP7jN3bF6hC1sD5gY0'),
