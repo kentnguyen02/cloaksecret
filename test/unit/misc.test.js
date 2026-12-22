@@ -555,13 +555,15 @@ test('resolver: a real .lnk round-trips through the PowerShell seam (win32)', { 
   const body = await res.json();
   assert.equal(body.ok, true);
   assert.equal(body.kind, 'lnk');
-  assert.equal(body.targetPath, target, 'WScript.Shell TargetPath round-trips');
-  assert.equal(body.installDir, exeDir);
+  // WScript can expand the 8.3 alias of the runner's temp directory.
+  const canonical = (p) => fs.realpathSync.native(p);
+  assert.equal(canonical(body.targetPath), canonical(target), 'WScript.Shell TargetPath round-trips');
+  assert.equal(canonical(body.installDir), canonical(exeDir));
   assert.equal(body.exeName, 'claude');
   assert.ok(Array.isArray(body.configCandidates));
   for (const c of body.configCandidates) assert.ok(fs.existsSync(c), 'existing dirs only: ' + c);
   // bins-match homes first, then name-match dirs, then beside-the-exe.
-  assert.deepEqual(body.configCandidates, [catalogHome, localApp, exeDir], 'best first');
+  assert.deepEqual(body.configCandidates.map(canonical), [catalogHome, localApp, exeDir].map(canonical), 'best first');
 });
 
 test('resolver: a targetless .lnk is a UWP shortcut', { skip: !WIN }, async (t) => {

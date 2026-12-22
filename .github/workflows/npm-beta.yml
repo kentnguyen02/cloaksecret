@@ -27,4 +27,15 @@ jobs:
           test "$(gh run list --workflow test.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)" -gt 0
       - run: npm install --global npm@12.2.1
       - run: npm run verify:pack
-      - run: npm stage publish . --tag beta --access public --provenance
+      # Windows CI already tested this SHA. Stage the exact archive we install below.
+      - name: Pack and smoke-test the beta
+        run: |
+          archive="$(npm pack --silent --pack-destination "$RUNNER_TEMP")"
+          test "$archive" = "cloaksecret-$(node -p 'require("./package.json").version').tgz"
+          npm install --offline --no-audit --no-fund --prefix "$RUNNER_TEMP/smoke" "$RUNNER_TEMP/$archive"
+          "$RUNNER_TEMP/smoke/node_modules/.bin/cloak" --help
+          echo "archive=$RUNNER_TEMP/$archive" >> "$GITHUB_OUTPUT"
+        id: pack
+      - run: npm stage publish "$ARCHIVE" --tag beta --access public --provenance
+        env:
+          ARCHIVE: ${{ steps.pack.outputs.archive }}

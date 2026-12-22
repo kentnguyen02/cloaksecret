@@ -347,10 +347,17 @@ test('gzip answers arrive decompressed with the encoding label stripped; zstd ar
   assert.equal(gz.headers.get('content-encoding'), null, 'the decompressed encoding label is stripped');
   assert.deepEqual(await gz.json(), { gzip: true }, 'the caller reads plain bytes');
 
-  const zs = await forward(svc, cred, '/proxy/v1/models', { method: 'GET', body: undefined });
-  assert.equal(zs.status, 200);
-  assert.equal(zs.headers.get('content-encoding'), 'zstd', 'an encoding the proxy cannot decompress keeps its label');
-  const raw = Buffer.from(await zs.arrayBuffer());
+  // Inspect the wire bytes. Node 24 fetch tries to decode zstd itself.
+  const zs = await new Promise((resolve, reject) => {
+    http.get(`${svc.baseUrl}/proxy/v1/models`, {
+      headers: { authorization: `Bearer ${cred.reference}`, 'content-type': 'application/json' },
+    }, resolve).on('error', reject);
+  });
+  assert.equal(zs.statusCode, 200);
+  assert.equal(zs.headers['content-encoding'], 'zstd', 'an encoding the proxy cannot decompress keeps its label');
+  const chunks = [];
+  for await (const chunk of zs) chunks.push(chunk);
+  const raw = Buffer.concat(chunks);
   assert.deepEqual(raw, zstdBody, 'the opaque bytes arrive unchanged');
 });
 
