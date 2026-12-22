@@ -1,8 +1,24 @@
 # Roadmap
 
-1. Verify multi-app credential recovery, backup, removal and rollback on clean Windows profiles.
-2. Review local data handling and distribution contents. Confirm private security reporting.
-3. Validate installation and upgrades with a small private beta.
-4. Publish a compatibility table and reproducible benchmarks before a public beta.
+Cloak is in beta. The npm package is published, the Windows test suite runs on Node.js 22 and 24, and the dashboard is documented with a walkthrough.
 
-Packaging and stable release dates are undecided.
+## Done
+
+- Installer, service lifecycle, upgrade and removal scripts.
+- Windows test suite split into balanced groups, with separate quick and standard lanes for local work.
+- Published beta on npm with reproducible package checks.
+- README rewritten for first-time users, with a dashboard capture and a Playground simulation.
+
+## Next
+
+1. Run the installer acceptance script on a clean Windows machine, covering fresh install, restart, upgrade, uninstall and credential restoration.
+2. Publish a tested Windows installer as a GitHub prerelease with checksums and a note that the build is unsigned.
+3. Publish a compatibility table for the apps Discover Apps currently recognizes.
+
+## Later
+
+- Code signing, if a free option for open-source projects becomes available.
+- WinGet packaging.
+- A stable 1.0 release.
+
+Dates are undecided. Nothing here is a commitment to a schedule.
