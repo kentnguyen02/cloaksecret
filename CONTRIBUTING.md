@@ -1,5 +1,22 @@
 # Contributing
 
+## Version hook for maintainers
+
+Use Node.js 22 or later for development. Enable the repository's local version hook
+with the following command.
+
+~~~sh
+git config --local core.hooksPath .githooks
+~~~
+
+Stage the intended files and run git commit without a path list. The hook increases
+the patch number by one when there are staged changes. A beta or RC
+keeps its channel and starts at .1 for the new patch. An empty commit leaves the
+version unchanged. To choose a release version explicitly, run npm run bump -- --to
+with the target version and stage both package manifests.
+
+## Submit a change
+
 Follow [development setup](README.md#development-setup). Use temporary profiles,
 fake credentials and isolated test services. Keep the live Vault, clipboard and consumer
 settings untouched. For security reports follow [SECURITY.md](SECURITY.md).
