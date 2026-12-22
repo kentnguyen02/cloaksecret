@@ -1,0 +1,30 @@
+name: Stage npm beta
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    environment: npm-beta
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Verify beta tag and Windows CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
+          test "$GITHUB_REF" = "refs/tags/v$version"
+          test "$(gh run list --workflow test.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)" -gt 0
+      - run: npm install --global npm@12.2.1
+      - run: npm run verify:pack
+      - run: npm stage publish . --tag beta --access public --provenance
