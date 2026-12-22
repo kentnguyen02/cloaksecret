@@ -55,6 +55,8 @@
     "verify:pack": "node scripts/verify-pack.js",
     "prepublishOnly": "node scripts/prepublish-gate.js",
     "bump": "node scripts/bump-version.js",
+    "test:quick": "node scripts/test-lanes.js quick",
+    "test:standard": "node scripts/test-lanes.js standard",
     "test": "node --test --test-concurrency=1 --test-timeout=90000 \"test/unit/*.test.js\" \"test/integration/*.test.js\""
   },
   "devDependencies": {}
