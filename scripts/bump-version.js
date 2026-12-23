@@ -76,9 +76,46 @@ function productionEdit(root, committed = false) {
   const inverse = git('diff', ...range, '-R', ...flags).trim();
   if (!inverse) return false;
   if (fs.existsSync(path.resolve(root, git('rev-parse', '--git-path', 'REVERT_HEAD').trim()))) return false;
-  // Compare the staged reversal with previous production blob changes, ignoring metadata.
-  return !git('log', '--format=format:commit', committed ? 'HEAD^' : 'HEAD', ...flags).split(/^commit$/m)
-    .some(change => change.trim() === inverse);
+  // Walk first-parent changes backwards. Track only paths differing from the proposed build.
+  const history = git('log', '--first-parent', '--diff-merges=first-parent',
+    '--format=format:commit', committed ? 'HEAD^' : 'HEAD', ...flags);
+  const differences = new Map();
+  function compare(raw, reverse) {
+    for (const line of raw.split('\n').filter(Boolean)) {
+      const [meta, name] = line.split('\t');
+      const [beforeMode, afterMode, before, after] = meta.slice(1).split(' ');
+      if (!name || !after) throw new Error('Unexpected production diff');
+      const left = beforeMode + before;
+      const right = afterMode + after;
+      const proposed = differences.get(name) || (reverse ? left : right);
+      if (proposed === (reverse ? right : left)) differences.delete(name);
+      else differences.set(name, proposed);
+    }
+  }
+  compare(inverse, true);
+  const changes = history.split(/^commit$/m).map(value => value.trim()).filter(Boolean);
+  for (const [index, change] of changes.entries()) {
+    if (change === inverse) return false;
+    if (index === changes.length - 1) break;
+    compare(change, false);
+    if (differences.size === 0) return false;
+  }
+  return true;
+}
+
+function checkVersionChange(root) {
+  const version = JSON.parse(gitShow('HEAD:package.json', root)).version;
+  const lock = JSON.parse(gitShow('HEAD:package-lock.json', root));
+  if (version !== lock.version || version !== lock.packages?.['']?.version) {
+    throw new Error('Committed manifest versions disagree');
+  }
+  const parents = execFileSync('git', ['show', '-s', '--format=%P', 'HEAD'], { cwd: root, encoding: 'utf8' });
+  if (!parents.trim()) return false;
+  const previous = JSON.parse(gitShow('HEAD^:package.json', root)).version;
+  const changed = productionEdit(root, true);
+  if (!changed && previous !== version) throw new Error('Version changed on maintenance or revert');
+  if (changed) releaseVersion(previous, version);
+  return changed;
 }
 
 /** Pre-commit mode: bump from HEAD only for production changes. */
@@ -138,6 +175,7 @@ function main() {
   let root = path.resolve(__dirname, '..');
   let target;
   for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--check') { checkVersionChange(root); return; }
     if (args[i] === '--hook') { process.exitCode = hookMain(root); return; }
     if (args[i] === '--dir' && args[i + 1]) root = path.resolve(args[++i]);
     else if (args[i] === '--to' && args[i + 1]) target = args[++i];
@@ -169,4 +207,4 @@ if (require.main === module) {
   try { main(); } catch (e) { console.error(String(e && e.message || e)); process.exit(1); }
 }
 
-module.exports = { nextPatch, rebuild, releaseVersion, productionEdit };
+module.exports = { nextPatch, rebuild, releaseVersion, productionEdit, checkVersionChange };

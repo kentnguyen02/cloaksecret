@@ -4,7 +4,7 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 
-const { releaseVersion, productionEdit } = require('./bump-version');
+const { releaseVersion, checkVersionChange } = require('./bump-version');
 
 const beta = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)-beta\.([1-9]\d*)$/;
 
@@ -93,9 +93,15 @@ function verifiedCommit(commit) {
     'Release requires a GitHub-verified commit. Sign the commit or merge through GitHub.');
 }
 
+function checkStaging(commit, receipts) {
+  verifiedCommit(commit);
+  assert.equal(receipts.length, 0, 'Package already staged for this commit. Inspect npm before retrying.');
+}
+
 function releaseCheckout(tag, head) {
   assert.match(tag, /^v\d+\.\d+\.\d+-beta\.\d+$/);
   const target = api('git/ref/tags/' + tag).object.sha;
+  verifiedCommit(api('commits/' + target).commit);
   execFileSync('git', ['merge-base', '--is-ancestor', target, head]);
   const passed = gh('run', 'list', '--workflow', 'test.yml', '--commit', target,
     '--branch', 'main', '--event', 'push', '--status', 'success', '--json', 'databaseId', '--jq', 'length');
@@ -114,7 +120,7 @@ async function main(mode) {
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   if (mode === 'check' || mode === 'stage') {
     const parent = parents(sha);
-    const changed = productionEdit(process.cwd(), true);
+    const changed = checkVersionChange(process.cwd());
     if (snapshot(version, parent)) {
       assert.ok(!changed, 'Snapshot release must preserve the app');
     } else if (!changed) {
@@ -126,6 +132,11 @@ async function main(mode) {
     if (mode === 'stage') {
       assert.ok(eligible && current, 'Stale or already published beta');
       assert.equal(api('git/ref/tags/' + tag).object.sha, sha);
+      const runs = JSON.parse(gh('run', 'list', '--workflow', 'npm-beta.yml', '--commit', sha,
+        '--event', 'workflow_dispatch', '--status', 'success', '--json', 'databaseId'));
+      const receipts = runs.filter(run => api('actions/runs/' + run.databaseId + '/jobs').jobs
+        .some(job => job.name === 'stage' && job.conclusion === 'success'));
+      checkStaging(api('commits/' + sha).commit, receipts);
     } else if (eligible && current) {
       verifiedCommit(api('commits/' + sha).commit);
       output('tag', tag);
@@ -204,7 +215,7 @@ async function main(mode) {
   }
 }
 
-module.exports = { candidate, approved, syncLatest, verifiedCommit, archiveIntegrity };
+module.exports = { candidate, approved, syncLatest, verifiedCommit, archiveIntegrity, checkStaging };
 if (require.main === module) main(process.argv[2]).catch(error => {
   console.error(error);
   process.exitCode = 1;

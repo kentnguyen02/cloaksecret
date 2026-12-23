@@ -97,6 +97,12 @@ test('commit hook counts production edits only and skips reversals', t => {
     assert.equal(JSON.parse(git('show', ':package.json')).version, expected);
     git('commit', '-qm', 'Change');
   };
+  fs.mkdirSync(path.join(root, '.github', 'workflows'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'test'));
+  fs.mkdirSync(path.join(root, 'scripts'));
+  write('.github/workflows/test.yml', 'name: test');
+  write('test/maintenance.test.js', '// fixture');
+  write('scripts/beta-release.js', '// maintenance');
   write('README.md', 'docs');
   check(version);
   write('src/app.js', 'changed\n');
@@ -105,6 +111,22 @@ test('commit hook counts production edits only and skips reversals', t => {
   check('0.2.13-beta.2');
   git('revert', '--no-commit', 'HEAD^');
   check('0.2.13-beta.2');
+  write('src/app.js', 'second feature\n');
+  check('0.2.14-beta.1');
+  write('src/app.js', 'third feature\n');
+  check('0.2.15-beta.1');
+  write('src/app.js', 'initial\n');
+  check('0.2.15-beta.1');
+  const { checkVersionChange } = require('../../scripts/bump-version');
+  assert.equal(checkVersionChange(root), false);
+  write('src/app.js', 'fixed\n');
+  check('0.2.16-beta.1');
+  assert.equal(checkVersionChange(root), true);
+  write('package.json', JSON.stringify({ version }, null, 2));
+  write('package-lock.json', JSON.stringify({ version, packages: { '': { version } } }, null, 2));
+  git('add', '.');
+  git('commit', '-qm', 'Bypass hook');
+  assert.throws(() => checkVersionChange(root), /maintenance/);
 });
 
 test('only the approved snapshot reset can replace the old beta', async () => {
@@ -127,4 +149,12 @@ test('only the approved snapshot reset can replace the old beta', async () => {
   await syncLatest(v, 'sha512-test', read, () => { writes++; }, parent, async () => { tags.latest = v; });
   assert.equal(writes, 1);
   assert.equal(tags.latest, v);
+});
+
+test('staging requires a verified commit and no prior successful staging for the same SHA', () => {
+  const { checkStaging } = require('../../scripts/beta-release');
+  const commit = { verification: { verified: true } };
+  assert.doesNotThrow(() => checkStaging(commit, []));
+  assert.throws(() => checkStaging(commit, [{ databaseId: 7 }]), /already staged/);
+  assert.throws(() => checkStaging({ verification: { verified: false } }, []), /verified/);
 });

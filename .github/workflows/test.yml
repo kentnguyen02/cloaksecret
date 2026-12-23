@@ -62,6 +62,7 @@ jobs:
           } else {
             npm run check:architecture
           }
+      - run: node scripts/bump-version.js --check
       - run: npm run test:architecture
       - run: npm run check:privacy
       - run: npm run check
