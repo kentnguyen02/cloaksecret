@@ -1,6 +1,7 @@
 # Cloak
 
 [![Windows tests](https://github.com/kentnguyen02/cloaksecret/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/kentnguyen02/cloaksecret/actions/workflows/test.yml)
+[![GitHub release](https://img.shields.io/github/v/release/kentnguyen02/cloaksecret?include_prereleases&label=GitHub)](https://github.com/kentnguyen02/cloaksecret/releases)
 [![npm latest](https://img.shields.io/npm/v/cloaksecret/latest?label=npm%20latest)](https://www.npmjs.com/package/cloaksecret)
 
 **Keep API keys out of AI app configuration files on Windows.**
@@ -14,6 +15,8 @@ The proxy gets the key from an encrypted Vault on your PC and adds it to request
 ![Cloak dashboard in a clean demo profile, with key setup on the left and protection status on the right](https://raw.githubusercontent.com/kentnguyen02/cloaksecret/main/assets/dashboard.png)
 
 ## Install the beta with npm
+
+For the unsigned Windows x64 installer, download `Cloak-Setup-x64.exe` and its SHA-256 file from [GitHub Releases](https://github.com/kentnguyen02/cloaksecret/releases). Setup requires Node.js x64 in Program Files.
 
 Cloak is in beta. The default install and `@latest` follow the newest approved beta after release checks pass. Use Windows 11 x64 and a current release of Node.js 22 or 24. In PowerShell, run:
 

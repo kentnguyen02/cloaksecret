@@ -106,3 +106,25 @@ test('commit hook counts production edits only and skips reversals', t => {
   git('revert', '--no-commit', 'HEAD^');
   check('0.2.13-beta.2');
 });
+
+test('only the approved snapshot reset can replace the old beta', async () => {
+  const { syncLatest } = require('../../scripts/beta-release');
+  const parent = '26bf73ceb2722b762f31791b09b6520a3ad5c6fe';
+  const v = '0.2.12-beta.1';
+  const old = '0.2.24-beta.1';
+  const manifests = { version: v, packages: { '': { version: v } } };
+  const tags = { beta: old, latest: old };
+  const live = { 'dist-tags': tags, versions: {} };
+  assert.equal(candidate(v, manifests, live, 'wrong'), false);
+  assert.equal(candidate(v, manifests, live, parent), true);
+  live.versions[v] = { dist: { integrity: 'sha512-test' } };
+  assert.equal(candidate(v, manifests, live, parent), false);
+  tags.beta = v;
+  const read = async () => live;
+  await assert.rejects(syncLatest(v, 'sha512-test', read, assert.fail, 'wrong'));
+  await assert.rejects(syncLatest(v, 'bad', read, assert.fail, parent));
+  let writes = 0;
+  await syncLatest(v, 'sha512-test', read, () => { writes++; }, parent, async () => { tags.latest = v; });
+  assert.equal(writes, 1);
+  assert.equal(tags.latest, v);
+});

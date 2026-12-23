@@ -8,12 +8,23 @@ const { releaseVersion, productionEdit } = require('./bump-version');
 
 const beta = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)-beta\.([1-9]\d*)$/;
 
-function candidate(version, lock, registry) {
+function snapshot(version, parent) {
+  return version === '0.2.12-beta.1' && parent === '26bf73ceb2722b762f31791b09b6520a3ad5c6fe';
+}
+
+function parents(sha) {
+  return execFileSync('git', ['show', '-s', '--format=%P', sha], { encoding: 'utf8' }).trim();
+}
+
+function candidate(version, lock, registry, parent) {
   if (!beta.test(version)) return false;
   assert.equal(lock.version, version);
   assert.equal(lock.packages['']?.version, version);
   if (Object.hasOwn(registry.versions, version)) return false;
   const previous = registry['dist-tags'].beta;
+  if (snapshot(version, parent)) {
+    return previous === '0.2.24-beta.1' && registry['dist-tags'].latest === previous;
+  }
   if (!previous) return true;
   assert.match(previous, beta);
   try {
@@ -30,7 +41,7 @@ function approved(version, registry, integrity) {
   return true;
 }
 
-async function syncLatest(version, integrity, read, add) {
+async function syncLatest(version, integrity, read, add, parent, wait) {
   const live = await read();
   assert.match(version, beta);
   assert.ok(approved(version, live, integrity), 'Beta is not public or has changed');
@@ -38,10 +49,16 @@ async function syncLatest(version, integrity, read, add) {
   if (latest === version) return;
   if (latest) {
     assert.match(latest, beta, 'Refusing to replace a non-beta latest');
-    releaseVersion(latest, version);
+    if (!snapshot(version, parent) || latest !== '0.2.24-beta.1') releaseVersion(latest, version);
   }
   await add(version);
-  const updated = await read();
+  let updated = await read();
+  for (const delay of [1000, 3000, 6000, 12000, 24000]) {
+    if (!wait || updated['dist-tags'].latest !== latest) break;
+    assert.ok(approved(version, updated, integrity));
+    await wait(delay);
+    updated = await read();
+  }
   assert.ok(approved(version, updated, integrity));
   assert.equal(updated['dist-tags'].latest, version, 'Tag change not visible yet. Retry finalization.');
 }
@@ -96,11 +113,15 @@ async function main(mode) {
   const tag = 'v' + version;
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   if (mode === 'check' || mode === 'stage') {
-    if (!productionEdit(process.cwd(), true)) {
+    const parent = parents(sha);
+    const changed = productionEdit(process.cwd(), true);
+    if (snapshot(version, parent)) {
+      assert.ok(!changed, 'Snapshot release must preserve the app');
+    } else if (!changed) {
       assert.equal(mode, 'check', 'Staging requires a production change');
       return;
     }
-    const eligible = candidate(version, require('../package-lock.json'), await registry());
+    const eligible = candidate(version, require('../package-lock.json'), await registry(), parent);
     const current = api('git/ref/heads/main').object.sha === sha;
     if (mode === 'stage') {
       assert.ok(eligible && current, 'Stale or already published beta');
@@ -172,7 +193,7 @@ async function main(mode) {
   if (mode === 'promote') {
     await syncLatest(approvedVersion, integrity, registry, value => {
       execFileSync('npm', ['dist-tag', 'add', 'cloaksecret@' + value, 'latest'], { stdio: 'inherit' });
-    });
+    }, parents(target), require('node:timers/promises').setTimeout);
     return;
   }
   const live = await registry();
