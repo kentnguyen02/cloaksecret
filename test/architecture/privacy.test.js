@@ -96,3 +96,17 @@ test('rejects absolute checkout paths embedded in prose', t => {
   f.add('README.md', 'Run from ' + ['D:', 'my projects', 'example'].join('\\'));
   assert.notEqual(f.check().status, 0);
 });
+
+test('Composer Home route is public while a home directory path is private', t => {
+  const f = fixture(t);
+  f.add('src/composer/index.html', '<script src="/features/' + 'home/index.js"></script>');
+  assert.equal(f.check().status, 0);
+  f.add('src/composer/index.html', ['', 'home', 'fixture' + '-person', 'settings'].join('/'));
+  assert.notEqual(f.check().status, 0);
+});
+
+test('Composer Home route read by a unit test is public', t => {
+  const f = fixture(t);
+  f.add('test/unit/serviceControls.test.js', "const home = fs.readFileSync('../../src/composer/features/home/index.js');");
+  assert.equal(f.check().status, 0);
+});

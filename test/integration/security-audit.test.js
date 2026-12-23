@@ -606,11 +606,12 @@ test('one shared app-copy implementation; no production diagnostic logger', () =
 test('admin URL token is stripped before scripts load and never persisted', () => {
   const html = read('src/composer/index.html');
   const composer = read('src/composer/composer.js');
+  const client = read('src/composer/api/client.js');
   const strip = html.indexOf('window.__cloakAdminToken');
   const core = html.indexOf('<script src="/core.js">');
   assert.ok(strip > 0 && core > strip, 'the inline strip precedes /core.js');
-  assert.match(composer, /delete window\.__cloakAdminToken/);
-  assert.doesNotMatch(composer, /sessionStorage\.setItem\('cloak-page-token', fromUrl\)/);
+  assert.match(client, /delete window\.__cloakAdminToken/);
+  assert.doesNotMatch(composer + client, /sessionStorage\.setItem\('cloak-page-token', fromUrl\)/);
   assert.match(read('src/service/composerStatic.js'), /sha256-HAvP6J2eZfJdpnDD8ZjsKrngogJSZNGzWccLAqI11Ik=/);
 });
 
@@ -721,6 +722,7 @@ test('dashboard header: ONE update control — the pill morphs, no separate butt
   const html = read('src/composer/index.html');
   const css = read('src/composer/style.css');
   const composer = read('src/composer/composer.js');
+  const updates = read('src/composer/features/settings/updates.js');
   const server = read('src/service/server.js');
 
   assert.match(html, /<button id="version-pill" class="version-pill" type="button" title="Running version" aria-live="polite" data-state="current">/);
@@ -730,16 +732,16 @@ test('dashboard header: ONE update control — the pill morphs, no separate butt
   assert.doesNotMatch(css, /\.version-pop|\.update-card|\.update-available/);
   assert.match(css, /--update-bg:/, 'the clay controls own a high-contrast theme token');
   assert.match(css, /#version-pill \{[\s\S]{0,900}var\(--update-face\)/, 'the control face is the Dark roast / CLOAK composite token');
-  assert.match(composer, /update-staged/);
+  assert.match(updates, /update-staged/);
   // the pill click queues the Shield's one-UAC install again; the silent
   // service lane is closed and only answers 410.
-  assert.match(composer, /api\('\/admin\/shield\/update', \{[\s\S]*?method: 'POST'/);
-  assert.doesNotMatch(composer, /powershell|-UpdateService|\bspawn\(/, 'the page never launches a process');
-  assert.doesNotMatch(composer, /admin\/update\/run/, 'the page no longer calls the silent service lane');
-  assert.match(composer, /setInterval\(loadVersion, 60000\)/, 'the pill refreshes without a shield toggle');
-  assert.match(composer, /await waitForInstall\(body\.id,[^;]+;[^{}]*setUpdateState\(pill, 'done'\);\s*await new Promise\([^;]+;\s*window\.location\.reload\(\);/, 'verified install paints success before reloading assets');
-  assert.match(composer, /catch \(error\) \{\s*setUpdateState\(pill, 'error'\);[^{}]*setUpdateState\(pill, 'staged'\)/, 'a refused update stays actionable');
-  assert.match(composer, /setUpdateState\(pill, 'current'\)/, 'the label returns after the install');
+  assert.match(updates, /api\('\/admin\/shield\/update', \{[\s\S]*?method: 'POST'/);
+  assert.doesNotMatch(composer + updates, /powershell|-UpdateService|\bspawn\(/, 'the page never launches a process');
+  assert.doesNotMatch(composer + updates, /admin\/update\/run/, 'the page no longer calls the silent service lane');
+  assert.match(updates, /setInterval\(loadVersion, 60000\)/, 'the pill refreshes without a shield toggle');
+  assert.match(updates, /await waitForInstall\(body\.id,[^;]+;[^{}]*setUpdateState\(pill, 'done'\);\s*await new Promise\([^;]+;\s*window\.location\.reload\(\);/, 'verified install paints success before reloading assets');
+  assert.match(updates, /catch \(error\) \{\s*setUpdateState\(pill, 'error'\);[^{}]*setUpdateState\(pill, 'staged'\)/, 'a refused update stays actionable');
+  assert.match(updates, /setUpdateState\(pill, 'current'\)/, 'the label returns after the install');
   assert.match(server, /url\.pathname === '\/admin\/update\/run'[\s\S]{0,900}update_lane_closed/, 'the closed lane answers 410 pointing at the tray');
 });
 
@@ -758,7 +760,7 @@ test('header control: the pill label and button visibility come from the version
 });
 
 test('the update button settles within one short poll of the deploy stamp', async () => {
-  const src = read('src/composer/composer.js');
+  const src = read('src/composer/features/settings/updates.js');
   const constStart = src.indexOf('  const UPDATE_POLL_MS =');
   const fnStart = src.indexOf('  async function waitForInstall()');
   const throwAt = src.indexOf("throw new Error('install-timeout')", fnStart);

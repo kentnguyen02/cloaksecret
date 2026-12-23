@@ -2,7 +2,7 @@
 
 // Dead-selector check: every class and id that src/composer/style.css
 // names in a SELECTOR must be used by the app DOM — the markup (index.html) or the JS
-// (composer.js and historyRows.js). CSS whose elements no longer exist is trash; it survived earlier cleanups
+// (the Composer entry and its loaded UI scripts). CSS whose elements no longer exist survived earlier cleanups
 // because nothing checked it (the syntax check only parses). This check went red first on
 // the orphan set before the sweep landed.
 //
@@ -62,7 +62,10 @@ function productivePrefixes(dom) {
 
 function run() {
   const css = fs.readFileSync(CSS_FILE, 'utf8');
-  const dom = DOM_FILES.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+  const html = fs.readFileSync(DOM_FILES[0], 'utf8');
+  const uiScripts = [...html.matchAll(/<script\s+src="(\/(?:features|components|layout|state|api)\/[\w/-]+\.js)"/g)]
+    .map((match) => path.join(path.dirname(CSS_FILE), match[1].slice(1)));
+  const dom = [html, ...DOM_FILES.slice(1).concat(uiScripts).map((file) => fs.readFileSync(file, 'utf8'))].join('\n');
   const names = selectorNames(css);
   const prefixes = productivePrefixes(dom);
   const orphans = [];

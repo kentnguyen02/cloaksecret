@@ -67,6 +67,10 @@ const fixtures = new Set([
 function contentProblem(name, text) {
   if (text.includes('\0') || text.includes('\ufffd')) return 'unexpected binary';
   for (const match of text.matchAll(home)) {
+    const composerHomeRoute = (name === 'src/composer/index.html' || name === 'src/service/composerStatic.js' ||
+      name === 'test/unit/serviceControls.test.js' || name === 'test/architecture/privacy.test.js') &&
+      match[0] === ['', 'home', 'index.js'].join('/') && text.slice(match.index - 8, match.index) === 'features';
+    if (composerHomeRoute) continue;
     if (!examples.has(match[1].toLowerCase()) && !/^\d+$/.test(match[1])) return 'personal directory';
   }
   const normalized = text.replace(/\\+/g, '/');

@@ -5,6 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '../..');
 const source = fs.readFileSync(path.join(root, 'src/composer/composer.js'), 'utf8');
+const notifications = fs.readFileSync(path.join(root, 'src/composer/components/notifications.js'), 'utf8');
+const history = fs.readFileSync(path.join(root, 'src/composer/features/history/index.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'src/composer/index.html'), 'utf8');
 const start = source.indexOf('// ---- pure-logic (unit-tested; keep DOM-free) ----');
 const end = source.indexOf('// ---- end pure-logic (unit-tested) ----');
@@ -64,9 +66,9 @@ test('unread notices reset on opening or clearing, and actions remain callable',
   }
   const $ = id => { if (!nodes.has(id)) nodes.set(id, node()); return nodes.get(id); };
   $('toast-log').hidden = true;
-  const code = source.slice(source.indexOf('  // ---------------------------------------------------------------- toast'), source.indexOf('  function showNeedsAdminHint('));
-  const { toast } = new Function('$', 'document', 'pushToastEntry', 'toastClock', 'toastRepeatCount', code + '\nreturn { toast };')(
-    $, { createElement: node, addEventListener() {} }, ...Object.values(new Function(source.slice(start, end) + '\nreturn { pushToastEntry, toastClock, toastRepeatCount };')()));
+  const createNotifications = new Function(notifications + '\nreturn createComposerNotifications;')();
+  const helpers = new Function(source.slice(start, end) + '\nreturn { pushToastEntry, toastClock, toastRepeatCount };')();
+  const { toast } = createNotifications({ $, document: { createElement: node, addEventListener() {} }, ...helpers });
   let calls = 0;
   toast('A long notice', 'warn', { actionLabel: 'Review', actionFn: () => calls++ });
   toast('A long notice', 'warn', { actionLabel: 'Review', actionFn: () => calls++ });
@@ -87,10 +89,10 @@ test('unread notices reset on opening or clearing, and actions remain callable',
 });
 
 test('History toast only promises details for an exact receipt', () => {
-  const start = source.indexOf('  function toastHistoryAction(');
+  const start = history.indexOf('  function toastHistoryAction(');
   assert.notEqual(start, -1);
   const opened = [];
-  const action = new Function('openHistoryReceipt', source.slice(start, source.indexOf('\n  }', start)+4) + ';return toastHistoryAction;')(id => opened.push(id));
+  const action = new Function('openHistoryReceipt', history.slice(start, history.indexOf('\n  }', start)+4) + ';return toastHistoryAction;')(id => opened.push(id));
   for (const [id, label] of [[undefined, 'History'], ['event-1', 'History → details']]) {
     const link = action(id);
     assert.equal(link.actionLabel, label);

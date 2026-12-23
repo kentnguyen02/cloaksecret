@@ -5,19 +5,23 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 
-const source = fs.readFileSync(path.join(__dirname, '../../src/composer/composer.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../../src/composer/features/connections/keySetup.js'), 'utf8');
+const switchboard = fs.readFileSync(path.join(__dirname, '../../src/composer/features/discovery/switchboard.js'), 'utf8');
 
 test('endpoint and key input refresh the receipt without rebuilding app discovery', () => {
-  const start = source.indexOf("  $('btn-ac-write').addEventListener(");
-  const end = source.indexOf('  // A11 (audit', start);
-  assert.ok(start !== -1 && end > start);
+  const modelStart = source.indexOf('  let modelRevision =');
+  const modelEnd = source.indexOf('  // A11 (audit', modelStart);
+  const start = source.indexOf("    $('btn-ac-write').addEventListener(");
+  const end = source.indexOf('    if (acKey)', start);
+  assert.ok(modelStart !== -1 && modelEnd > modelStart && start !== -1 && end > start);
+  const inputCode = source.slice(modelStart, modelEnd) + source.slice(start, end);
 
   const events = {};
   const calls = [];
   const field = name => ({ value: 'synthetic_complete_key_123456', addEventListener(type, fn) { const id = `${name}:${type}`; const prev = events[id]; events[id] = event => { prev?.(event); fn(event); }; } });
   const debounced = value => calls.push(value === null ? 'cancel-auto-cloak' : 'auto-cloak');
   const bind = new Function('$', 'acEndpoint', 'acProtocol', 'acKey', 'acWrite', 'acInstallPending', 'acSecret', 'state',
-    'renderAcReceipt', 'debouncedAcAutoCloak', 'findModels', 'acModels', 'acModel', 'previewInstall', source.slice(start, end));
+    'renderAcReceipt', 'debouncedAcAutoCloak', 'findModels', 'acModels', 'acModel', 'previewInstall', inputCode);
   const model = field('model');
   bind(field, field('endpoint'), field('protocol'), field('key'), { disabled: false }, false, () => ({}), { acSelected: new Set(['app']) },
     () => calls.push('receipt'), debounced, field('find'), { replaceChildren() {} }, model, () => calls.push('preview'));
@@ -41,9 +45,9 @@ test('endpoint and key input refresh the receipt without rebuilding app discover
 });
 
 test('a full app discovery render refreshes the receipt', () => {
-  const start = source.indexOf('  function renderAppConnect(');
+  const start = switchboard.indexOf('  function renderAppConnect(');
   assert.notEqual(start, -1, 'app discovery renderer exists regardless of its parameters');
-  const end = source.indexOf('\n  }', start);
+  const end = switchboard.indexOf('\n  }', start);
   assert.ok(end > start, 'renderer body has a closing boundary');
-  assert.match(source.slice(start, end), /\brenderAcReceipt\(/);
+  assert.match(switchboard.slice(start, end), /\brenderAcReceipt\(/);
 });

@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const source = require('node:fs').readFileSync(require.resolve('../../src/composer/composer.js'), 'utf8');
+const source = require('node:fs').readFileSync(require.resolve('../../src/composer/features/vault/rows.js'), 'utf8');
 function load(name) {
   const start = source.indexOf('  function ' + name + '(');
   assert.notEqual(start, -1);

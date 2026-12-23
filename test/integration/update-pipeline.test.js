@@ -233,7 +233,7 @@ test('update pipeline 1: a commit ahead of the deploy stamp is staged, and the t
 // ---- node 2: the pill click asks the Shield, never the closed lane --------------------
 
 test('update pipeline 2: the version pill click posts /admin/shield/update and never /admin/update/run', () => {
-  const js = read('src/composer/composer.js');
+  const js = read('src/composer/features/settings/updates.js');
   const clickAt = js.indexOf("pill.addEventListener('click'");
   assert.ok(clickAt !== -1, 'the version pill owns a click handler');
   const click = js.slice(clickAt, js.indexOf('setInterval(loadVersion, 60000)', clickAt));
@@ -273,7 +273,7 @@ test('update: dashboard click through inline Shield, restart, reauthentication a
   t.after(() => svc.close());
   const poll = require('../../src/cloak-core/updateChannel').updateClient(key, svc.baseUrl);
   await poll();
-  const src = read('src/composer/composer.js').replace(/\r\n/g, '\n');
+  const src = read('src/composer/features/settings/updates.js').replace(/\r\n/g, '\n');
   const start = src.indexOf('  const UPDATE_POLL_MS =');
   const end = src.indexOf("\n  {\n", src.indexOf("throw new Error('install-timeout')", start));
   const click = src.indexOf("pill.addEventListener('click'", start);
@@ -309,7 +309,7 @@ test('update: dashboard click through inline Shield, restart, reauthentication a
 });
 
 test('update: dashboard waits for acknowledgement and exits on a matching cancellation', async () => {
-  const src = read('src/composer/composer.js');
+  const src = read('src/composer/features/settings/updates.js');
   const start = src.indexOf('  const UPDATE_POLL_MS =');
   const end = src.indexOf('\n  }', src.indexOf("throw new Error('install-timeout')", start)) + 4;
   const steps = ['queued', 'installing', 'cancelled'];

@@ -8,9 +8,10 @@ test('Discovery exposed count matches Vault for each app', () => {
   const source = fs.readFileSync(path.join(__dirname, '../../src/composer/composer.js'), 'utf8');
   const start = source.indexOf('// ---- pure-logic (unit-tested; keep DOM-free) ----');
   const end = source.indexOf('// ---- end pure-logic (unit-tested) ----');
+  const summary = fs.readFileSync(path.join(__dirname, '../../src/composer/features/vault/summary.js'), 'utf8');
   const fn = name => {
-    const at = source.indexOf('  function ' + name + '(');
-    return source.slice(at, source.indexOf('\n  }', at) + 4);
+    const at = summary.indexOf('  function ' + name + '(');
+    return summary.slice(at, summary.indexOf('\n  }', at) + 4);
   };
   const apps = [{ id: 'one', name: 'One', configs: [{ keys: [
     { status: 'raw', mask: '***' }, { status: 'raw copy', mask: '***' },

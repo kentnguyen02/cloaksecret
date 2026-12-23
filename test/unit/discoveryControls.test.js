@@ -5,17 +5,20 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '../..');
 const js = fs.readFileSync(path.join(root, 'src/composer/composer.js'), 'utf8');
+const discovery = fs.readFileSync(path.join(root, 'src/composer/features/discovery/index.js'), 'utf8');
+const switchboard = fs.readFileSync(path.join(root, 'src/composer/features/discovery/switchboard.js'), 'utf8');
+const scanSrc = fs.readFileSync(path.join(root, 'src/composer/features/discovery/scan.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'src/composer/index.html'), 'utf8');
 
 test('Discovery Scan app and Vault Rescan use the same scan action', () => {
   assert.match(html, /id="btn-scan-apps"/);
-  assert.match(js, /\$\('btn-scan-apps'\)\.addEventListener\('click',\s*\(\)\s*=>\s*void rescanAll\(\)\)/);
-  assert.match(js, /\$\('btn-refresh-stored'\)\.addEventListener\('click',\s*\(\)\s*=>\s*void rescanAll\(\)\)/);
+  assert.match(scanSrc, /\$\('btn-scan-apps'\)\.addEventListener\('click',\s*\(\)\s*=>\s*void rescanAll\(\)\)/);
+  assert.match(scanSrc, /\$\('btn-refresh-stored'\)\.addEventListener\('click',\s*\(\)\s*=>\s*void rescanAll\(\)\)/);
 });
 
 test('a failed refresh keeps the last scan and labels it until a new result arrives', async () => {
-  const start = js.indexOf('  async function loadMatrix(');
-  const end = js.indexOf('  // Both manual buttons', start);
+  const start = scanSrc.indexOf('  async function loadMatrix(');
+  const end = scanSrc.indexOf('  // Both manual buttons', start);
   const previous = { apps: [{ id: 'hermes' }], summary: { apps: 1 } };
   const state = { scan: previous, creds: [], acDeepJobs: new Map() };
   const health = {};
@@ -27,7 +30,7 @@ test('a failed refresh keeps the last scan and labels it until a new result arri
     const $ = id => id === 'svc-health' ? health : { classList: { toggle() {} } };
     const scannedSuffix = () => '', sameScanContent = (a, b) => a === b;
     const markScanViewsDirty = () => {}, updateActionButtons = () => {};
-    ${js.slice(start, end)}
+    ${scanSrc.slice(start, end)}
     return loadMatrix;
   `)(state, health, response);
 
@@ -43,14 +46,14 @@ test('a failed refresh keeps the last scan and labels it until a new result arri
 });
 
 test('Technical details open state survives Discovery rebuild per app', () => {
-  const start = js.indexOf("const technical = document.createElement('details')");
-  const end = js.indexOf("const dock = document.createElement('div');", start);
+  const start = switchboard.indexOf("const technical = document.createElement('details')");
+  const end = switchboard.indexOf("const dock = document.createElement('div');", start);
   assert.ok(start >= 0 && end > start);
   const pure = js.slice(js.indexOf('// ---- pure-logic (unit-tested'), js.indexOf('// ---- end pure-logic'));
-  const helperStart = js.indexOf('  function discoveryDetails(');
-  const helperEnd = js.indexOf('  function refreshDeepScan(', helperStart);
+  const helperStart = discovery.indexOf('  function discoveryDetails(');
+  const helperEnd = discovery.indexOf('  function refreshDeepScan(', helperStart);
   assert.ok(helperStart >= 0 && helperEnd > helperStart);
-  const source = pure + '\n' + js.slice(helperStart, helperEnd) + js.slice(start, end);
+  const source = pure + '\n' + discovery.slice(helperStart, helperEnd) + switchboard.slice(start, end);
   const open = new Set(['first']);
   const listeners = {};
   const makeNode = () => ({ isConnected: true, append() {}, addEventListener(type, fn) { listeners[type] = fn; } });
@@ -71,10 +74,10 @@ test('Technical details open state survives Discovery rebuild per app', () => {
 });
 
 test('Deep Scan appears in the selected app deck and not on tiles', () => {
-  const tile = js.slice(js.indexOf("const b = document.createElement('div');", js.indexOf('const bed = document.querySelector')), js.indexOf('bed.appendChild(b);', js.indexOf('const bed = document.querySelector')));
+  const tile = switchboard.slice(switchboard.indexOf("const b = document.createElement('div');", switchboard.indexOf('const bed = document.querySelector')), switchboard.indexOf('bed.appendChild(b);', switchboard.indexOf('const bed = document.querySelector')));
   assert.doesNotMatch(tile, /ac-tile-scan|acToggleDeepScan\(/);
   assert.match(tile, /ac-trash/);
-  assert.match(js, /const actions = acDiscoveryActions\(app\);\s*if \(actions\) deckEl\.appendChild\(actions\);[\s\S]*?dock\.append\(technical\)/);
+  assert.match(switchboard, /const actions = acDiscoveryActions\(app\);\s*if \(actions\) deckEl\.appendChild\(actions\);[\s\S]*?dock\.append\(technical\)/);
 });
 test('shared rescan disables all controls until settled and does not report success after a scan error', async () => {
   let finish;
@@ -82,10 +85,10 @@ test('shared rescan disables all controls until settled and does not report succ
   const notices = [];
   const state = { scan: { summary: { apps: 3 } }, scanError: null };
   const scanReload = { requestNow: () => new Promise(resolve => { finish = resolve; }) };
-  const start = js.indexOf('  async function rescanAll()');
-  const end = js.indexOf("  $('btn-refresh-stored').addEventListener", start);
+  const start = scanSrc.indexOf('  async function rescanAll()');
+  const end = scanSrc.indexOf("  $('btn-refresh-stored').addEventListener", start);
   assert.ok(start >= 0 && end > start);
-  const rescanAll = new Function('$', 'state', 'scanReload', 'toast', js.slice(start, end) + '\nreturn rescanAll;')(
+  const rescanAll = new Function('$', 'state', 'scanReload', 'toast', scanSrc.slice(start, end) + '\nreturn rescanAll;')(
     id => nodes[id], state, scanReload, (...args) => notices.push(args));
   const pending = rescanAll();
   assert.equal(nodes['btn-refresh-stored'].disabled, true);
@@ -100,13 +103,13 @@ test('shared rescan disables all controls until settled and does not report succ
 });
 
 test('selected app Deep Scan invokes and cancels for that app, and explains unavailable scans', () => {
-  const start = js.indexOf('  function acDiscoveryActions(');
-  const end = js.indexOf('\n  }', start) + 4;
+  const start = discovery.indexOf('  function acDiscoveryActions(');
+  const end = discovery.indexOf('\n  }', start) + 4;
   assert.ok(start >= 0 && end > start);
   const state = { acDeepJobs: new Map(), acDeepRequests: new Set(), acDiscoveryErrors: new Map() };
   const calls = [];
   const node = () => ({ children: [], append(...items) { this.children.push(...items); }, setAttribute(name, value) { this[name] = value; } });
-  const actions = new Function('state', 'document', 'acDeepScanUi', 'mkBtn', 'acToggleDeepScan', 'acOpenAddPopup', js.slice(start, end) + '\nreturn acDiscoveryActions;')(
+  const actions = new Function('state', 'document', 'acDeepScanUi', 'mkBtn', 'acToggleDeepScan', 'acOpenAddPopup', discovery.slice(start, end) + '\nreturn acDiscoveryActions;')(
     state, { createElement: node }, job => ({ running: !!job?.running, text: '' }),
     (label, cls, click, title) => ({ textContent: label, click, title, setAttribute(name, value) { this[name] = value; } }), (...args) => calls.push(args), () => {});
   const app = { id: 'first', name: 'Example', deepScanAvailable: true };
@@ -144,28 +147,28 @@ test('selected app Deep Scan invokes and cancels for that app, and explains unav
 });
 
 test('loading the matrix leaves diagnostics visible', () => {
-  const start = js.indexOf('  async function loadMatrix(');
-  const end = js.indexOf('\n  }', start) + 4;
+  const start = scanSrc.indexOf('  async function loadMatrix(');
+  const end = scanSrc.indexOf('\n  }', start) + 4;
   assert.ok(start >= 0 && end > start);
-  assert.doesNotMatch(js.slice(start, end), /diag-card/);
+  assert.doesNotMatch(scanSrc.slice(start, end), /diag-card/);
 });
 
 test('app tile opens information without changing Cloak Keys selection', () => {
-  const start = js.indexOf('        const activate = () => {', js.indexOf('const bed = document.querySelector'));
-  const end = js.indexOf('\n        };', start);
+  const start = switchboard.indexOf('        const activate = () => {', switchboard.indexOf('const bed = document.querySelector'));
+  const end = switchboard.indexOf('\n        };', start);
   assert.ok(start >= 0 && end > start);
   const state = { acSelected: new Set(['other']), acOpenApp: null };
-  const activate = new Function('state', 'k', 'renderAppConnect', '$', 'setOverview', 'document', js.slice(start, end + 10) + '\nreturn activate;')(
+  const activate = new Function('state', 'k', 'renderAppConnect', '$', 'setOverview', 'document', switchboard.slice(start, end + 10) + '\nreturn activate;')(
     state, { id: 'first', selectable: true, focusable: true }, () => {}, () => ({ inert: false }), () => {}, { querySelector: () => null });
   activate();
   assert.equal(state.acOpenApp, 'first');
   assert.deepEqual([...state.acSelected], ['other']);
   activate();
   assert.deepEqual([...state.acSelected], ['other']);
-  assert.match(js, /Use in Cloak Keys/);
+  assert.match(switchboard, /Use in Cloak Keys/);
 });
 
 test('changing either Discovery filter preserves the other selection', () => {
-  assert.match(js, /filterDiscovery\(state\.acStatus,\s*e\.target\.value\)/);
-  assert.match(js, /filterDiscovery\(id,\s*state\.acTierFilter\)/);
+  assert.match(switchboard, /filterDiscovery\(state\.acStatus,\s*e\.target\.value\)/);
+  assert.match(switchboard, /filterDiscovery\(id,\s*state\.acTierFilter\)/);
 });

@@ -565,7 +565,7 @@ test('scan cache: serves a fresh result, expires on TTL, force bypasses, invalid
 
 test('scan cache: wired into /admin/apps/scan, and the Rescan sends force=1 (contract)', () => {
   const server = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'service', 'server.js'), 'utf8');
-  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'composer.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'features', 'discovery', 'scan.js'), 'utf8');
   assert.match(server, /require\('\.\/scanCache'\)|require\("\.\/scanCache"\)/, 'server.js uses scanCache');
   assert.match(server, /scanResultCache\.get\(/, 'the scan handler goes through the cache');
   assert.match(server, /scanResultCache\.invalidate\(\)/, 'mutations invalidate the cache');

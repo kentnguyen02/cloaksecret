@@ -8,6 +8,7 @@ const { createHistoryRows } = require('../../src/composer/historyRows');
 const { historyAttention } = require('../../src/composer/historyView');
 
 const source = fs.readFileSync(path.join(__dirname, '../../src/composer/composer.js'), 'utf8');
+const history = fs.readFileSync(path.join(__dirname, '../../src/composer/features/history/index.js'), 'utf8');
 const start = source.indexOf('// ---- pure-logic (unit-tested; keep DOM-free) ----');
 const end = source.indexOf('// ---- end pure-logic (unit-tested) ----');
 
@@ -21,8 +22,8 @@ test('activity target resolution follows the current credential location without
 });
 
 test('receipt deep links clear the previous History page and cursor before lookup', async () => {
-  const start = source.indexOf('  async function openHistoryReceipt(');
-  const end = source.indexOf('  async function openHistoryTarget(', start);
+  const start = history.indexOf('  async function openHistoryReceipt(');
+  const end = history.indexOf('  async function loadHistory(', start);
   assert.ok(start !== -1 && end > start);
   const hist = {
     showAll: false, type: 'keys', events: [{ id: 'filtered-row', ts: '2026-12-14T10:00:00Z' }],
@@ -47,7 +48,7 @@ test('receipt deep links clear the previous History page and cursor before looku
     return new Promise(resolve => { resolveLookup = resolve; });
   };
   const openHistoryReceipt = new Function('hist', '$', 'syncHistoryFilters', 'showTab', 'api', 'authHeaders', 'renderHistory', 'HIST_DEFAULT_LIMIT',
-    `${source.slice(start, end)}\nreturn openHistoryReceipt;`)(hist, $, () => {}, () => {}, api, () => ({}), renderHistory, 200);
+    `${history.slice(start, end)}\nreturn openHistoryReceipt;`)(hist, $, () => {}, () => {}, api, () => ({}), renderHistory, 200);
 
   const pending = openHistoryReceipt('receipt-target');
   const beforeLookup = {
@@ -74,15 +75,16 @@ test('receipt deep links clear the previous History page and cursor before looku
 });
 
 test('Repair confirms a saved endpoint without asking for a URL or a private override plan', () => {
-  const start = source.indexOf('  function fixClick(');
-  const end = source.indexOf('  function startFixEditor(', start);
+  const actions = fs.readFileSync(path.join(__dirname, '../../src/composer/features/vault/actions.js'), 'utf8');
+  const start = actions.indexOf('  function fixClick(');
+  const end = actions.indexOf('  function startFixEditor(', start);
   assert.ok(start >= 0 && end > start);
   const key = { kind: 'ref', action: 'repair', baseUrl: null, refUrl: 'http://localhost/proxy/v1' };
   const row = { dataset: { app: 'demo' } };
   const calls = [];
   let confirm;
   const click = new Function('askConfirm', 'runFix', 'startFixEditor',
-    source.slice(start, end) + '\nreturn fixClick;')(
+    actions.slice(start, end) + '\nreturn fixClick;')(
     (_, callback) => { confirm = callback; }, (...args) => calls.push(args),
     () => assert.fail('Repair should reuse the saved endpoint'));
   click(key, row, null);
@@ -93,7 +95,7 @@ test('Repair confirms a saved endpoint without asking for a URL or a private ove
 
 test('History target navigation clears Vault and Unassigned filters before rendering and focuses the row', async () => {
   const start = source.indexOf('  async function openHistoryTarget(');
-  const end = source.indexOf('  async function loadHistory(', start);
+  const end = source.indexOf('\n  }', start) + 4;
   assert.ok(start !== -1 && end > start);
 
   for (const target of [
@@ -240,8 +242,11 @@ test('scan refresh renders the visible view and catches up hidden views once', (
 });
 
 test('scan loading marks views dirty and tab switching flushes the active view', () => {
-  const load = source.slice(source.indexOf('  async function loadMatrix('), source.indexOf('  async function rescanAll('));
-  const tab = source.slice(source.indexOf('  function showTab('), source.indexOf('  function startHistoryPolling('));
+  const scanSrc = fs.readFileSync(path.join(__dirname, '../../src/composer/features/discovery/scan.js'), 'utf8');
+  const load = scanSrc.slice(scanSrc.indexOf('  async function loadMatrix('), scanSrc.indexOf('  async function rescanAll('));
+  const navigation = fs.readFileSync(path.join(__dirname, '../../src/composer/layout/navigation.js'), 'utf8');
+  const tabStart = navigation.indexOf('  function showTab(');
+  const tab = navigation.slice(tabStart, navigation.indexOf('\n  }', tabStart) + 4);
   assert.match(load, /markScanViewsDirty\(\)/);
   assert.doesNotMatch(load, /\brenderMatrix\(\)|\brenderAppConnect\(\)/);
   assert.match(tab, /flushScanViews\(active\)/);

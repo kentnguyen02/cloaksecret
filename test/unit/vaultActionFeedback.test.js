@@ -5,13 +5,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 
-const source = fs.readFileSync(path.join(__dirname, '../../src/composer/composer.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../../src/composer/features/vault/actions.js'), 'utf8');
+const history = fs.readFileSync(path.join(__dirname, '../../src/composer/features/history/index.js'), 'utf8');
 
 function loadAction(name, next, dependencies) {
   const start = source.indexOf(`  async function ${name}(`);
   const end = source.indexOf(next, start);
   assert.ok(start >= 0 && end > start);
-  const historyAction = source.slice(source.indexOf('  function toastHistoryAction('), source.indexOf('  async function openHistoryReceipt('));
+  const historyAction = history.slice(history.indexOf('  function toastHistoryAction('), history.indexOf('  async function openHistoryReceipt('));
   return new Function(...Object.keys(dependencies), historyAction + source.slice(start, end) + `\nreturn ${name};`)(
     ...Object.values(dependencies));
 }
@@ -55,7 +56,7 @@ test('Vault Cloak shows its result while follow-up refresh is pending', async ()
 
 test('Vault Fix shows its result while follow-up refresh is pending', async () => {
   const { calls, release, dependencies } = fixture({ scan: {}, status: 'cloaked' });
-  const run = loadAction('runFix', '  // Owner-only recovery:', dependencies);
+  const run = loadAction('runFix', '  // Global REPAIR (owner-ratified', dependencies);
   const done = run({ file: 'test.json', context: 'provider.test', mask: 'sk-…', keyId: 'test-key' },
     { dataset: { app: 'test' } }, null);
   try {

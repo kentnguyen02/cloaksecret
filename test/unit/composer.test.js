@@ -15,6 +15,14 @@ const path = require('node:path');
 // key-status word, and 'total key working' is the strict per-key truth, N of total
 // keys 'cloaked'. Key facts roll up through the same STATUS_MAP the Vault matrix uses.
 const composerSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'composer.js'), 'utf8').replace(/\r\n/g, '\n');
+const keySetup = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'features/connections/keySetup.js'), 'utf8').replace(/\r\n/g, '\n');
+const conveyor = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'features/connections/conveyor.js'), 'utf8').replace(/\r\n/g, '\n');
+const switchboard = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'features/discovery/switchboard.js'), 'utf8').replace(/\r\n/g, '\n');
+const vaultSummary = fs.readFileSync(path.join(__dirname, '../../src/composer/features/vault/summary.js'), 'utf8');
+const vaultTable = fs.readFileSync(path.join(__dirname, '../../src/composer/features/vault/index.js'), 'utf8');
+const vaultRows = fs.readFileSync(path.join(__dirname, '../../src/composer/features/vault/rows.js'), 'utf8');
+const vaultCredentials = fs.readFileSync(path.join(__dirname, '../../src/composer/features/vault/credentials.js'), 'utf8');
+const editors = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'features/vault/editors.js'), 'utf8');
 const composerCss = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
 const pureStart = composerSrc.indexOf('// ---- pure-logic (unit-tested; keep DOM-free) ----');
 const pureEnd = composerSrc.indexOf('// ---- end pure-logic (unit-tested) ----');
@@ -69,19 +77,21 @@ function cloakKeysHarness(confirm = () => false) {
   let copyError = false;
   const api = (route, options) => { const payload = JSON.parse(options.body); calls.push({ route, payload }); return respond(route, payload); };
   const navigator = { clipboard: { writeText: async text => { if (copyError) throw new Error('denied'); copied.push(text); } } };
-  const start = composerSrc.indexOf('  function acSecret()');
-  const end = composerSrc.indexOf('  function acFacts(');
-  const fn = name => {
-    const start = composerSrc.search(new RegExp('  (?:async )?function ' + name + '\\('));
+  const start = keySetup.indexOf('  function acSecret()');
+  const end = keySetup.indexOf('  function acFacts(');
+  const fn = (name, source = keySetup) => {
+    const start = source.search(new RegExp('  (?:async )?function ' + name + '\\('));
     assert.ok(start >= 0, name + ' exists');
-    return composerSrc.slice(start, composerSrc.indexOf('\n  }', start) + 4);
+    return source.slice(start, source.indexOf('\n  }', start) + 4);
   };
-  const cloakStart = composerSrc.indexOf("  const acCloakOnly = $('btn-ac-cloak-only');");
-  const cloakEnd = composerSrc.indexOf('  async function acDisconnect(', cloakStart);
-  const inputStart = composerSrc.indexOf("  acEndpoint.addEventListener('input'");
-  const inputEnd = composerSrc.indexOf('\n\n', inputStart);
-  const code = fn('keysOf') + fn('receiveShieldCopy') + composerSrc.slice(start, end) + fn('acFacts') + fn('acLaneModel') + fn('acResolvedProtocol') + fn('acReceiptData') + fn('renderAcReceipt') + fn('acWriteToApps') +
-    fn('renderAcConveyor') + fn('acFocusKey') + fn('acRestoreFocus') + fn('acHandoffText') + composerSrc.slice(cloakStart, cloakEnd) + composerSrc.slice(inputStart, inputEnd);
+  const cloakStart = keySetup.indexOf("    const acCloakOnly = $('btn-ac-cloak-only');");
+  const cloakEnd = keySetup.indexOf('\n  }', cloakStart);
+  const inputStart = keySetup.indexOf("    acEndpoint.addEventListener('input'");
+  const inputEnd = keySetup.indexOf('\n    if (acKey)', inputStart);
+  const code = fn('keysOf', composerSrc) + fn('receiveShieldCopy') + keySetup.slice(start, end) + fn('acFacts') + fn('acLaneModel', conveyor) +
+    fn('acResolvedProtocol') + fn('acReceiptData') + fn('renderAcReceipt') + fn('acWriteToApps') + fn('renderAcConveyor', conveyor) +
+    fn('acFocusKey', switchboard) + fn('acRestoreFocus', switchboard) + fn('acHandoffText') +
+    keySetup.slice(cloakStart, cloakEnd) + keySetup.slice(inputStart, inputEnd);
   const askConfirm = (text, accept, cancel) => confirm(text) ? accept() : cancel();
   const flow = new Function('state', '$', 'document', 'api', 'navigator', 'setStatus', 'setTimeout', 'clearTimeout', 'askConfirm', 'resolveProtocol', 'customProviderId', 'builtinMatches',
     `const acKey = $('ac-key'), acEndpoint = $('ac-endpoint'), acProtocol = $('ac-protocol'), acReceipt = $('ac-receipt'), acStrip = $('ac-strip'), acWrite = $('btn-ac-write');
@@ -707,8 +717,8 @@ test('Locate config fills Hermes file roles when those files are present', () =>
 
 function consumerStateHarness(state) {
   const fn = name => {
-    const start = composerSrc.indexOf('  function ' + name + '(');
-    return composerSrc.slice(start, composerSrc.indexOf('\n  }', start) + 4);
+    const start = vaultSummary.indexOf('  function ' + name + '(');
+    return vaultSummary.slice(start, vaultSummary.indexOf('\n  }', start) + 4);
   };
   return new Function('state',
     composerSrc.slice(pureStart, pureEnd) + fn('scannedRefSet') + fn('unassignedCreds') +
@@ -755,18 +765,19 @@ test('consumer removal hides ledger rows across dashboard views and keeps shared
 });
 
 test('Unassigned refresh retains rows excluded by the active search so clearing can restore them', () => {
-  const start = composerSrc.indexOf('  function renderUnassigned()');
-  const end = composerSrc.indexOf('\n  }', start) + 4;
+  const unassigned = fs.readFileSync(path.join(__dirname, '../../src/composer/features/unassigned/index.js'), 'utf8');
+  const start = unassigned.indexOf('  function renderUnassigned()');
+  const end = unassigned.indexOf('\n  }', start) + 4;
   const rows = [];
   const tbody = { children: rows, firstElementChild: null, querySelectorAll: () => [], insertBefore(row) { rows.push(row); } };
-  const reconcileStart = composerSrc.indexOf('  function reconcileActionRows(');
-  const reconcileEnd = composerSrc.indexOf('\n  }', reconcileStart) + 4;
-  const reconcile = new Function('document', `${composerSrc.slice(reconcileStart, reconcileEnd)}; return reconcileActionRows;`)({ activeElement: null });
+  const reconcileStart = editors.indexOf('  function reconcileActionRows(');
+  const reconcileEnd = editors.indexOf('\n  }', reconcileStart) + 4;
+  const reconcile = new Function('document', `${editors.slice(reconcileStart, reconcileEnd)}; return reconcileActionRows;`)({ activeElement: null });
   const el = { classList: { toggle() {}, remove() {} } };
   const state = { unassignedQuery: 'alpha', unassigned: [{ id: 'a', label: 'alpha' }, { id: 'b', label: 'beta' }] };
   let filtered = 0;
   const render = new Function('$', 'state', 'clearInlineRevealTimers', 'unassignedRow', 'unassignedMatches', 'restoreKebab', 'filterUnassignedRows', 'reconcileActionRows',
-    `${composerSrc.slice(start, end)}; return renderUnassigned;`)(id => id === 'unassigned-body' ? tbody : el, state, () => {}, c => c,
+    `${unassigned.slice(start, end)}; return renderUnassigned;`)(id => id === 'unassigned-body' ? tbody : el, state, () => {}, c => c,
     (c, q) => c.label.includes(q), () => {}, () => filtered++, reconcile);
   render();
   assert.deepEqual(rows.map(row => row.id), ['a', 'b'], 'search does not discard nonmatching rows on refresh');
@@ -775,8 +786,9 @@ test('Unassigned refresh retains rows excluded by the active search so clearing 
 
 test('Vault builds expandable app rows for file and service keys and keeps empty apps collapsed', () => {
   const fn = name => {
-    const start = composerSrc.indexOf('  function ' + name + '(');
-    return composerSrc.slice(start, composerSrc.indexOf('\n  }', start) + 4);
+    const source = { acFacts: keySetup, mkBtn: composerSrc }[name] || vaultRows;
+    const start = source.indexOf('  function ' + name + '(');
+    return source.slice(start, source.indexOf('\n  }', start) + 4);
   };
   const document = { createElement: () => ({
     children: [], dataset: {}, style: {}, classList: { add() {} },
@@ -808,10 +820,10 @@ test('Vault builds expandable app rows for file and service keys and keeps empty
 });
 
 test('Vault filtering keeps matching app and key rows and reports empty results without rebuilding', () => {
-  const helperStart = composerSrc.indexOf('  function syncFilteredRow(');
-  const helperEnd = composerSrc.indexOf('\n  }', helperStart) + 4;
-  const start = composerSrc.indexOf('  function applyVaultFilter()');
-  const end = composerSrc.indexOf('\n  }', start) + 4;
+  const helperStart = vaultTable.indexOf('  function syncFilteredRow(');
+  const helperEnd = vaultTable.indexOf('\n  }', helperStart) + 4;
+  const start = vaultTable.indexOf('  function applyVaultFilter()');
+  const end = vaultTable.indexOf('\n  }', start) + 4;
   const row = (dataset = {}) => {
     const result = { dataset, filtered: false, firstElementChild: { textContent: '' } };
     result.classList = {
@@ -840,11 +852,12 @@ test('Vault filtering keeps matching app and key rows and reports empty results 
   [detailCloaked.providerSlot, detailRaw.providerSlot] = state.scan.apps[0].configs[0].keys;
   let announces = 0;
   const helpers = ['keysOf', 'acFacts', 'vaultFilterLabel'].map(name => {
-    const at = composerSrc.indexOf('  function ' + name + '(');
-    return composerSrc.slice(at, composerSrc.indexOf('\n  }', at) + 4);
+    const source = { acFacts: keySetup, keysOf: composerSrc }[name] || vaultTable;
+    const at = source.indexOf('  function ' + name + '(');
+    return source.slice(at, source.indexOf('\n  }', at) + 4);
   }).join('\n') + composerSrc.match(/const isRealKey = .*?;/)[0];
   const apply = new Function('state', '$', 'statusGroup', 'infoRow', 'announceFilter',
-    `${composerSrc.slice(helperStart, helperEnd)}\n${helpers}\n${composerSrc.slice(start, end)}; return applyVaultFilter;`)(state, () => body, key => key.status,
+    `${vaultTable.slice(helperStart, helperEnd)}\n${helpers}\n${vaultTable.slice(start, end)}; return applyVaultFilter;`)(state, () => body, key => key.status,
     (cls, text) => ({ className: cls, dataset: {}, firstElementChild: { textContent: text }, remove() { body.children.splice(body.children.indexOf(this), 1); } }), () => announces++);
   apply();
   assert.equal(detailCloaked.filtered, true);
@@ -866,8 +879,8 @@ test('Vault filtering keeps matching app and key rows and reports empty results 
 });
 
 test('filtering out a parent removes its action panel and clears its open menu', () => {
-  const start = composerSrc.indexOf('  function syncFilteredRow(');
-  const end = composerSrc.indexOf('\n  }', start) + 4;
+  const start = vaultTable.indexOf('  function syncFilteredRow(');
+  const end = vaultTable.indexOf('\n  }', start) + 4;
   assert.ok(start !== -1 && end > start, 'the filtered-row synchronization helper exists');
   const classes = (...initial) => {
     const values = new Set(initial);
@@ -886,9 +899,9 @@ test('filtering out a parent removes its action panel and clears its open menu',
   let sibling = extra;
   const row = { get nextElementSibling() { return sibling; }, querySelectorAll: () => [wrapper] };
   const state = { openKebab: 'cred:qa-a' };
-  const discardStart = composerSrc.indexOf('  function discardActionPanel(');
-  const discardEnd = composerSrc.indexOf('\n  }', discardStart) + 4;
-  const sync = new Function('state', `${composerSrc.slice(discardStart, discardEnd)}\n${composerSrc.slice(start, end)}; return syncFilteredRow;`)(state);
+  const discardStart = editors.indexOf('  function discardActionPanel(');
+  const discardEnd = editors.indexOf('\n  }', discardStart) + 4;
+  const sync = new Function('state', `${editors.slice(discardStart, discardEnd)}\n${vaultTable.slice(start, end)}; return syncFilteredRow;`)(state);
 
   sync(row, false);
   assert.equal(extra.removed, true, 'filtering out the owner removes its action panel');
@@ -904,12 +917,12 @@ test('filtering out a parent removes its action panel and clears its open menu',
 });
 
 test('async action completion only closes the panel it started in', () => {
-  const start = composerSrc.indexOf('  function closeActionPanel(');
-  const end = composerSrc.indexOf('\n  }', start) + 4;
+  const start = editors.indexOf('  function closeActionPanel(');
+  const end = editors.indexOf('\n  }', start) + 4;
   assert.ok(start !== -1 && end > start, 'the exact-panel close helper exists');
-  const discardStart = composerSrc.indexOf('  function discardActionPanel(');
-  const discardEnd = composerSrc.indexOf('\n  }', discardStart) + 4;
-  const close = new Function(`${composerSrc.slice(discardStart, discardEnd)}\n${composerSrc.slice(start, end)}; return closeActionPanel;`)();
+  const discardStart = editors.indexOf('  function discardActionPanel(');
+  const discardEnd = editors.indexOf('\n  }', discardStart) + 4;
+  const close = new Function(`${editors.slice(discardStart, discardEnd)}\n${editors.slice(start, end)}; return closeActionPanel;`)();
   const owner = { nextElementSibling: null };
   const parent = {};
   const panel = {
@@ -942,14 +955,17 @@ test('Discovery readback failure invalidates cached toggle metadata before reope
 });
 
 test('action editors keep usage-only refreshes but reject changed, hidden, or removed owners', () => {
-  const start = composerSrc.indexOf('  function actionEditorOwner(');
+  const start = editors.indexOf('  function actionEditorOwner(');
   assert.ok(start !== -1, 'actionEditorOwner exists');
-  const end = composerSrc.indexOf('\n  }', start) + 4;
+  const end = editors.indexOf('\n  }', start) + 4;
   const state = { creds: [{ id: 'qa-a', reference: 'reference-a', routing: 'proxy', provider: 'openai', usage: { count: 1 } }], unassignedQuery: '', filter: null, openApps: new Set() };
   const row = { dataset: { cred: 'qa-a' }, classList: { contains: name => name === 'unassigned' } };
+  const source = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'features/unassigned/index.js'), 'utf8');
+  const createUnassigned = new Function(source + '\nreturn createComposerUnassigned;')();
+  const { unassignedMatches } = createUnassigned({ $: () => ({ addEventListener() {} }) });
   const owner = new Function('state', 'unassignedCreds', 'unassignedMatches', 'statusGroup',
-    `${composerSrc.slice(start, end)}; return actionEditorOwner;`)(state, () => state.creds,
-    (cred, query) => !query || cred.provider.includes(query), key => key.status);
+    `${editors.slice(start, end)}; return actionEditorOwner;`)(state, () => state.creds,
+    unassignedMatches, key => key.status);
   const first = owner(row, 'rotate');
   assert.equal(first.cred.id, 'qa-a');
   state.creds = [{ ...state.creds[0], usage: { count: 9 } }];
@@ -971,9 +987,9 @@ test('action editors keep usage-only refreshes but reject changed, hidden, or re
 
 test('connection testing ignores duplicate clicks and replaces old success after a refusal', async () => {
   const fn = name => {
-    const start = composerSrc.search(new RegExp('  (?:async )?function ' + name + '\\('));
+    const start = vaultCredentials.search(new RegExp('  (?:async )?function ' + name + '\\('));
     assert.ok(start !== -1, name);
-    return composerSrc.slice(start, composerSrc.indexOf('\n  }', start) + 4);
+    return vaultCredentials.slice(start, vaultCredentials.indexOf('\n  }', start) + 4);
   };
   const element = () => ({
     children: [], dataset: {},
@@ -1002,8 +1018,8 @@ test('connection testing ignores duplicate clicks and replaces old success after
 });
 
 test('action menus open to keyboard navigation, cycle focus, and return focus on Escape', () => {
-  const start = composerSrc.indexOf('  function bindKebabKeyboard(');
-  const end = composerSrc.indexOf('\n  }', start) + 4;
+  const start = vaultRows.indexOf('  function bindKebabKeyboard(');
+  const end = vaultRows.indexOf('\n  }', start) + 4;
   assert.ok(start !== -1 && end > start, 'the keyboard menu behavior exists');
   const make = () => {
     const classes = new Set();
@@ -1024,7 +1040,7 @@ test('action menus open to keyboard navigation, cycle focus, and return focus on
   menu.querySelectorAll = () => [first, second, disabled];
   let closed = 0;
   kebab.addEventListener('click', () => menu.classList.add('show'));
-  const bind = new Function('menu', 'kebab', 'document', 'closeMenu', `${composerSrc.slice(start, end)}; return bindKebabKeyboard;`)();
+  const bind = new Function('menu', 'kebab', 'document', 'closeMenu', `${vaultRows.slice(start, end)}; return bindKebabKeyboard;`)();
   bind(menu, kebab, document, () => { closed++; menu.classList.remove('show'); });
   const press = (target, key) => {
     let prevented = false;
@@ -1044,8 +1060,8 @@ test('action menus open to keyboard navigation, cycle focus, and return focus on
 });
 
 test('provider toggle works with Enter and Space and announces its current state', () => {
-  const start = composerSrc.indexOf('  function bindProviderToggle(');
-  const end = composerSrc.indexOf('\n  }', start) + 4;
+  const start = vaultRows.indexOf('  function bindProviderToggle(');
+  const end = vaultRows.indexOf('\n  }', start) + 4;
   assert.ok(start !== -1 && end > start, 'the provider toggle keyboard behavior exists');
   const classes = new Set();
   const events = {};
@@ -1057,7 +1073,7 @@ test('provider toggle works with Enter and Space and announces its current state
   const state = { provIdShown: new Set() };
   let shown = 'Example Provider';
   const render = () => { el.textContent = state.provIdShown.has('key-1') ? 'api.example.test' : 'Example Provider'; shown = el.textContent; };
-  const bind = new Function('state', `${composerSrc.slice(start, end)}; return bindProviderToggle;`)(state);
+  const bind = new Function('state', `${vaultRows.slice(start, end)}; return bindProviderToggle;`)(state);
   bind(el, 'key-1', 'Example Provider', 'api.example.test', render);
 
   assert.equal(el.attrs.role, 'button');
@@ -1129,11 +1145,12 @@ test('unassigned keys put recent creations first even when an older key was copi
 });
 
 test('the version badge reloads once after confirmed install and stays put on failure', async () => {
-  const block = composerSrc.indexOf('const UPDATE_POLL_MS =');
-  const start = composerSrc.indexOf("pill.addEventListener('click', async () =>", block);
-  const end = composerSrc.indexOf('setInterval(loadVersion', start);
+  const updates = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'features/settings/updates.js'), 'utf8');
+  const block = updates.indexOf('const UPDATE_POLL_MS =');
+  const start = updates.indexOf("pill.addEventListener('click', async () =>", block);
+  const end = updates.indexOf('setInterval(loadVersion', start);
   assert.ok(block >= 0 && start > block && end > start);
-  const handler = composerSrc.slice(start, composerSrc.lastIndexOf('});', end) + 3);
+  const handler = updates.slice(start, updates.lastIndexOf('});', end) + 3);
   for (const verified of [true, false]) {
     const steps = [];
     let click;
@@ -1157,8 +1174,9 @@ test('the version badge reloads once after confirmed install and stays put on fa
 });
 
 test('tab arrow navigation focuses Docs without selecting Home or losing the current pane', () => {
-  const start = composerSrc.indexOf('  // Roving tabindex + arrow-key navigation');
-  const end = composerSrc.indexOf('  // Attention/All toggle', start);
+  const navigation = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'layout/navigation.js'), 'utf8');
+  const start = navigation.indexOf('  // Roving tabindex + arrow-key navigation');
+  const end = navigation.indexOf('  return { showTab, syncNavIndicator };', start);
   assert.ok(start !== -1 && end > start, 'the tablist arrow handler exists');
   const buttons = new Map(['home', 'vault', 'unassigned', 'history', 'docs'].map(name => [
     `tab-btn-${name}`, { id: `tab-btn-${name}`, focus() { document.activeElement = this; } },
@@ -1168,7 +1186,7 @@ test('tab arrow navigation focuses Docs without selecting Home or losing the cur
   let handler = null;
   const $ = id => id === 'tabs' ? { addEventListener(name, fn) { if (name === 'keydown') handler = fn; } } : buttons.get(id);
   const showTab = name => { selected.push(name); if (!['home', 'vault', 'unassigned', 'history'].includes(name)) document.activeElement = buttons.get('tab-btn-home'); };
-  new Function('$', 'document', 'showTab', `${composerSrc.slice(start, end)};`)( $, document, showTab);
+  new Function('$', 'document', 'showTab', `${navigation.slice(start, end)};`)( $, document, showTab);
   const press = key => {
     let prevented = false;
     handler({ key, preventDefault() { prevented = true; } });
@@ -1200,10 +1218,11 @@ test('stable list reconciliation reuses unchanged node identity and replaces onl
 });
 
 test('leaving History discards a pending response instead of rebuilding the hidden tab', async () => {
-  const stopStart = composerSrc.indexOf('  function stopHistoryPolling()');
-  const stopEnd = composerSrc.indexOf('\n  }', stopStart) + 4;
-  const loadStart = composerSrc.indexOf('  async function loadHistory(');
-  const loadEnd = composerSrc.indexOf("\n  $('tab-btn-home')", loadStart);
+  const history = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'features/history/index.js'), 'utf8');
+  const stopStart = history.indexOf('  function stopHistoryPolling()');
+  const stopEnd = history.indexOf('\n  }', stopStart) + 4;
+  const loadStart = history.indexOf('  async function loadHistory(');
+  const loadEnd = history.indexOf('  function setHistoryVisible(', loadStart);
   let finish;
   const pending = new Promise(resolve => { finish = resolve; });
   let renders = 0;
@@ -1211,7 +1230,7 @@ test('leaving History discards a pending response instead of rebuilding the hidd
   const error = { classList: { add() {}, remove() {} } };
   const { loadHistory, stopHistoryPolling } = new Function('hist', '$', 'api', 'authHeaders',
     'renderHistory', 'historyIntegrityNotice', 'toast', 'URLSearchParams',
-    `${composerSrc.slice(stopStart, stopEnd)}\n${composerSrc.slice(loadStart, loadEnd)}
+    `${history.slice(stopStart, stopEnd)}\n${history.slice(loadStart, loadEnd)}
 return { loadHistory, stopHistoryPolling };`)(hist, () => error, () => pending, () => ({}),
     () => { renders++; }, () => ({ key: '', text: '' }), () => {}, URLSearchParams);
   const loading = loadHistory();
@@ -1252,8 +1271,9 @@ test('override refusals explain unavailable actions and are excluded from bulk c
   ];
   const state = { scan: { apps: [{ configs: [{ keys }] }] } };
   const fn = name => {
-    const start = composerSrc.indexOf('  function ' + name + '(');
-    return composerSrc.slice(start, composerSrc.indexOf('\n  }', start) + 4);
+    const source = { acFacts: keySetup, keysOf: composerSrc }[name] || vaultSummary;
+    const start = source.indexOf('  function ' + name + '(');
+    return source.slice(start, source.indexOf('\n  }', start) + 4);
   };
   const action = new Function('isIgnored', fn('keyAction') + '\nreturn keyAction;')((_, k) => k.ignored);
   assert.deepEqual(keys.map(k => action('demo', k)), ['cloak', 'manual', 'repair', 'manual', null, null]);
@@ -1266,8 +1286,8 @@ test('override refusals explain unavailable actions and are excluded from bulk c
 
 test('Vault ignore is local to a key and a confirmed binding becomes visible again', () => {
   const fn = name => {
-    const start = composerSrc.indexOf('  function ' + name + '(');
-    return composerSrc.slice(start, composerSrc.indexOf('\n  }', start) + 4);
+    const start = vaultTable.indexOf('  function ' + name + '(');
+    return vaultTable.slice(start, vaultTable.indexOf('\n  }', start) + 4);
   };
   const state = { scan: { connectedBindings: {} } };
   const ignored = new Set();
@@ -1350,17 +1370,17 @@ test('chevron: the expand gate is key count, not catalog metadata (owner 2026-12
   // Swept apps carry no multiProvider flag, so the old gate `!!app.multiProvider && keys.length > 1`
   // left auto-expanded multi-key rows (StepCode) with no chevron to close. Source contract, per the
   // F2 precedent: the decision lives in DOM code with no pure seam.
-  assert.match(composerSrc, /const expandable = keys\.length > 0;/);
-  assert.doesNotMatch(composerSrc, /expandable = !!app\.multiProvider/);
+  assert.match(vaultRows, /const expandable = keys\.length > 0;/);
+  assert.doesNotMatch(vaultRows, /expandable = !!app\.multiProvider/);
 });
 
 test('uniform rows: a 1-key app counts its keys and opens like every other app (owner 2026-12-03)', () => {
   // The old design painted the mask inline on the app row for single-key apps — no detail row,
   // no Copy/Fix/⋯ — while multi-key apps got the count + chevron + full key rows. The owner
   // killed the special case: every app with keys shows the count and opens the same way.
-  assert.match(composerSrc, /const expandable = keys\.length > 0;/, 'the chevron exists from the first key');
-  assert.doesNotMatch(composerSrc, /real\[0\]\.mask/, 'the inline mask paint is gone');
-  assert.match(composerSrc, /real\.length === 1 \? ' key' : ' keys'/, 'the count grammar handles one key');
+  assert.match(vaultRows, /const expandable = keys\.length > 0;/, 'the chevron exists from the first key');
+  assert.doesNotMatch(vaultRows, /real\[0\]\.mask/, 'the inline mask paint is gone');
+  assert.match(vaultRows, /real\.length === 1 \? ' key' : ' keys'/, 'the count grammar handles one key');
 });
 
 test('chevron: NO auto-open at all — drift signals stay in the (i), the chip and the header (owner 2026-12-03)', () => {
@@ -1368,8 +1388,8 @@ test('chevron: NO auto-open at all — drift signals stay in the (i), the chip a
   // loop ever re-opened — after every reload, with no click, forever. The owner killed the
   // auto-open outright: drift already carries standing signals ((i) icon, 'out of sync' chip,
   // header count), and the chevron is the only thing that opens a row.
-  assert.doesNotMatch(composerSrc, /hasDrift/, 'the drift auto-open rule is gone entirely');
-  assert.doesNotMatch(composerSrc, /userCollapsed/, 'no orphaned collapse memory (nothing re-opens)');
+  assert.doesNotMatch(composerSrc + vaultTable + vaultRows, /hasDrift/, 'the drift auto-open rule is gone entirely');
+  assert.doesNotMatch(composerSrc + vaultTable + vaultRows, /userCollapsed/, 'no orphaned collapse memory (nothing re-opens)');
 });
 
 test('drift (i) popup opens leftward from the actions lane, never widening the table', () => {
@@ -1402,7 +1422,7 @@ test('C·L·O·A·K lockup: svg glyphs drawn from the icon construction, gold do
 test('update button A: status-island motion, stacked labels, timed fill, reduced motion (owner 2026-12-12)', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
-  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'composer.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'features/settings/updates.js'), 'utf8');
   const pill = html.slice(html.indexOf('id="version-pill"'), html.indexOf('</button>', html.indexOf('id="version-pill"')));
   for (const s of ['current', 'staged', 'requesting', 'installing', 'done', 'error']) {
     assert.match(pill, new RegExp(`data-for="${s}"`), `a ${s} label is stacked in the pill`);
@@ -1493,9 +1513,9 @@ test('update control: the version pill IS the update button — one control, not
   const indexSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'index.html'), 'utf8');
   assert.doesNotMatch(indexSrc, /btn-update-available/, 'no separate update button element');
   assert.match(indexSrc, /id="version-pill"/, 'the pill stays');
-  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'composer.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'features/settings/updates.js'), 'utf8');
   assert.match(js, /version-pill[\s\S]{0,400}update-staged/, 'the pill morphs via an update-staged class');
-  assert.doesNotMatch(js, /getElementById\('btn-update-available'\)/, 'no dead button lookups');
+  assert.doesNotMatch(composerSrc + js, /getElementById\('btn-update-available'\)/, 'no dead button lookups');
   // the pill click asks the Shield to install again (one UAC from the tray).
   assert.match(js, /version-pill[\s\S]{0,600}admin\/shield\/update/, 'the pill click asks the Shield');
   const pillClick = js.slice(js.indexOf("getElementById('version-pill')"), js.indexOf("getElementById('version-pill')") + 2600);
@@ -1506,12 +1526,15 @@ test('update control: the version pill IS the update button — one control, not
 
 test('the page never trips its own honeypot: no tokenless admin call, no reload replay (owner 2026-12-04)', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'composer.js'), 'utf8');
-  const apiFn = js.slice(js.indexOf('async function api('), js.indexOf('async function api(') + 700);
+  const client = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'api/client.js'), 'utf8');
+  const apiFn = client.slice(client.indexOf('async function api('), client.indexOf('async function api(') + 700);
   assert.match(apiFn, /!state\.apiToken && path\.startsWith\('\/admin\/'\)/, 'api() refuses to send a tokenless admin request');
   assert.match(apiFn, /status: 401/, 'the refusal answers in the api() return shape (no throw)');
   const note = js.slice(js.indexOf('function noteDecoyHit'), js.indexOf('function noteDecoyHit') + 400);
   assert.match(note, /seed/, 'noteDecoyHit seeds silently: the first read after a reload never toasts');
-  assert.match(js, /noteDecoyHit\(body\.lastDecoyHit, state\.lastSeenDecoyHit === null\)/, 'both poll call sites seed on the first read of a page lifetime');
+  const shield = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'features/shield/index.js'), 'utf8');
+  assert.match(js, /noteDecoyHit\(body\.lastDecoyHit, state\.lastSeenDecoyHit === null\)/, 'status poll seeds on the first read of a page lifetime');
+  assert.match(shield, /noteDecoyHit\(body\.lastDecoyHit, state\.lastSeenDecoyHit === null\)/, 'Shield poll seeds on the first read of a page lifetime');
 });
 
 test('scan-time honesty: the panel shows the real scan time, date-aware (owner 2026-12-04 #4)', () => {
@@ -1597,13 +1620,14 @@ test('half width: wordmark fades at 1010px, the band stays 46px, the toast ellip
 test('half width navbar: one pill with prev/title/next, full-circle cycle both ways (owner 2026-12-07)', () => {
   const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
   const html = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'index.html'), 'utf8');
+  const navigation = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'layout/navigation.js'), 'utf8');
   const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'composer.js'), 'utf8');
   assert.match(html, /id="nav-compact"/, 'the compact pill exists');
   assert.match(html, /id="nav-compact-prev"/, 'left chevron');
   assert.match(html, /id="nav-compact-title"/, 'one title, the current tab');
   assert.match(html, /id="nav-compact-next"/, 'right chevron');
   // the order is every section, Docs included, so the cycle is a full circle
-  assert.match(js, /const NAV_ORDER = \['home', 'vault', 'unassigned', 'history', 'docs'\]/, 'cycle order');
+  assert.match(navigation, /const NAV_ORDER = \['home', 'vault', 'unassigned', 'history', 'docs'\]/, 'cycle order');
   const start = js.indexOf('// ---- pure-logic (unit-tested; keep DOM-free) ----');
   const end = js.indexOf('// ---- end pure-logic (unit-tested) ----');
   const block = js.slice(start, end);
@@ -1612,7 +1636,7 @@ test('half width navbar: one pill with prev/title/next, full-circle cycle both w
   assert.equal(cycleIndex(0, -1, 5), 4, 'Home → Docs wraps backward');
   assert.equal(cycleIndex(0, 1, 5), 1, 'plain step');
   // Docs is a real page, not a pane: › from History follows the Docs tab's own link
-  assert.match(js, /name === 'docs'[\s\S]{0,500}window\.location\.href/, 'Docs navigates instead of pretending to be a pane');
+  assert.match(navigation, /name === 'docs'[\s\S]{0,500}window\.location\.href/, 'Docs navigates instead of pretending to be a pane');
   // the title slides in the direction of travel
   assert.match(css, /\.nav-compact-title\.slide-next \{[^}]*animation:/, 'forward slide');
   assert.match(css, /\.nav-compact-title\.slide-prev \{[^}]*animation:/, 'backward slide');
@@ -1620,7 +1644,7 @@ test('half width navbar: one pill with prev/title/next, full-circle cycle both w
   const arrow = css.match(/\.nav-compact-arrow:hover, \.nav-compact-arrow:focus-visible \{[^}]*\}/);
   assert.ok(arrow, 'chevrons have a bright state');
   // arrow keys cycle while focus is in the compact control
-  assert.match(js, /nav-compact[\s\S]{0,700}ArrowLeft[\s\S]{0,200}ArrowRight/, 'left/right keys step the cycle');
+  assert.match(navigation, /nav-compact[\s\S]{0,700}ArrowLeft[\s\S]{0,200}ArrowRight/, 'left/right keys step the cycle');
   // the full rail folds away exactly at the wordmark breakpoint
   const narrow = css.match(/@media \(max-width: 1010px\)\s*\{[\s\S]*?\n\}/)[0];
   assert.match(narrow, /#tabs \{ display: none; \}/, 'the rail hides at half width');
@@ -1670,7 +1694,7 @@ test('home curve: the depth is a tonal recess, no drawn line (owner 2026-12-07)'
 
 test('light theme gentle wake: espresso ink, visible lines, kicker labels; shadow, numerals, focus ring rolled back (owner 2026-12-07)', () => {
   const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
-  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'composer.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'layout/navigation.js'), 'utf8');
   const block = (sel) => {
     const at = css.indexOf(sel);
     assert.ok(at >= 0, `${sel} exists`);
@@ -1703,7 +1727,7 @@ test('light theme gentle wake: espresso ink, visible lines, kicker labels; shado
 test('toast: the line itself opens the log; action and chevron stay outside it (owner 2026-12-07)', () => {
   const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
   const html = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'index.html'), 'utf8');
-  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'composer.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'components/notifications.js'), 'utf8');
   assert.doesNotMatch(html, /id="toast-open"/, 'the paper-stack opener is gone');
   assert.doesNotMatch(html, /class="toast-stack"/, 'its icon is gone too');
   const open = html.indexOf('id="toast-line-open"');
@@ -1713,14 +1737,14 @@ test('toast: the line itself opens the log; action and chevron stay outside it (
   assert.doesNotMatch(line, /toast-action/, 'no button inside the line button');
   assert.doesNotMatch(line, /toast-collapse/, 'no chevron inside the line button');
   assert.match(js, /\$\('toast-line-open'\)\.addEventListener\('click', \(\) => setToastLogOpen\(true\)\)/, 'the line opens the log');
-  assert.doesNotMatch(js, /\$\('toast-open'\)/, 'no dead opener lookups');
+  assert.doesNotMatch(composerSrc + js, /\$\('toast-open'\)/, 'no dead opener lookups');
   assert.doesNotMatch(css, /\.toast-open/, 'the old opener CSS is deleted');
 });
 
 test('tab peek: hover/focus tells each tab story, desktop only, theme-aware card (owner 2026-12-07)', () => {
   const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
   const html = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'index.html'), 'utf8');
-  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'composer.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'layout/navigation.js'), 'utf8');
   assert.match(html, /id="nav-peek"/, 'the peek layer exists');
   assert.match(html, /role="tooltip"/, 'it is a tooltip');
   assert.match(html, /id="nav-peek-title"/, 'tab name');
@@ -1733,12 +1757,12 @@ test('tab peek: hover/focus tells each tab story, desktop only, theme-aware card
 });
 
 test('discover apps: the focus border follows the open dossier, not the composer pick set', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'composer.js'), 'utf8');
+  const js = switchboard;
   assert.match(js, /k\.id === state\.acOpenApp \? ' is-focused' : ''/, 'focus border = the open app');
   assert.match(js, /pick\.setAttribute\('aria-pressed', String\(k\.id === state\.acOpenApp\)\)/, 'pressed = the open app');
   assert.doesNotMatch(js, /k\.picked \? ' is-focused'/, 'the focus border does not read the pick set');
   // the pick set still drives the Cloak Keys magnet and the write action
-  assert.match(js, /const picked = \[\.\.\.state\.acSelected\]/, 'the magnet keeps the pick set');
+  assert.match(conveyor, /const picked = \[\.\.\.state\.acSelected\]/, 'the magnet keeps the pick set');
 });
 
 test('discover apps: the info card sits below the bank rail so the grid never shifts (owner 2026-12-07)', () => {
@@ -1752,7 +1776,7 @@ test('discover apps: the info card sits below the bank rail so the grid never sh
 });
 
 test('discover apps: honest scanning, empty, error and filter states + a stable 9-slot frame (owner 2026-12-07)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'composer.js'), 'utf8');
+  const js = switchboard;
   assert.match(js, /const loading = !state\.scan && !state\.scanError/, 'loading = no scan yet, no error');
   assert.match(js, /bed\.setAttribute\('aria-busy', String\(loading\)\)/, 'the bed reports busy while loading');
   assert.match(js, /empty\.textContent = 'Scanning installed apps…'/, 'loading is labeled scanning');
@@ -1776,7 +1800,7 @@ test('discover apps: the pane has its own width rules, not viewport media (owner
 });
 
 test('discover apps: focus survives an internal rebuild, never silently to body (owner 2026-12-07)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'composer.js'), 'utf8');
+  const js = switchboard;
   assert.match(js, /function acFocusKey\(el\)/, 'the focus trail exists');
   assert.match(js, /function acRestoreFocus\(key\)/, 'the restore exists');
   assert.match(js, /const focusKey = acFocusKey\(document\.activeElement\)/, 'captured before the rebuild');
@@ -1835,13 +1859,14 @@ test('reload flash: the last good scan paints instantly from the cache (owner 20
   assert.equal(loadScanCache(store), null, 'a wrong version is refused');
   // wire-in
   assert.match(js, /loadScanCache\(localStorage\)/, 'boot paints the cache before the network chain');
-  assert.match(js, /saveScanCache\(localStorage/, 'loadMatrix saves a fresh good scan');
+  const scanSrc = fs.readFileSync(path.join(__dirname, '../../src/composer/features/discovery/scan.js'), 'utf8');
+  assert.match(scanSrc, /saveScanCache\(localStorage/, 'loadMatrix saves a fresh good scan');
 });
 
 test('reload cache: the save carries the merged credentials, not the previous generation', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'composer.js'), 'utf8');
-  const save = js.indexOf('saveScanCache(localStorage');
-  const merge = js.indexOf('state.creds = credRes.value.body.credentials');
+  const scanSrc = fs.readFileSync(path.join(__dirname, '../../src/composer/features/discovery/scan.js'), 'utf8');
+  const save = scanSrc.indexOf('saveScanCache(localStorage');
+  const merge = scanSrc.indexOf('state.creds = credRes.value.body.credentials');
   assert.ok(save !== -1, 'loadMatrix still saves the cache');
   assert.ok(merge !== -1, 'loadMatrix still merges the fetched credentials');
   assert.ok(save > merge, 'the cache save runs after the merge: a reload paints the new scan with the new credentials');
@@ -1972,8 +1997,9 @@ test('storm fix: requestNow() mid-flight keeps its bypass — the queued run is 
 
 test('storm fix: the Rescan is the REAL button and goes through the bypass', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'composer.js'), 'utf8');
-  const start = js.indexOf('async function rescanAll');
-  const rescan = js.slice(start, js.indexOf("  $('btn-refresh-stored').addEventListener", start));
+  const scanSrc = fs.readFileSync(path.join(__dirname, '../../src/composer/features/discovery/scan.js'), 'utf8');
+  const start = scanSrc.indexOf('async function rescanAll');
+  const rescan = scanSrc.slice(start, scanSrc.indexOf("  $('btn-refresh-stored').addEventListener", start));
   assert.match(rescan, /scanReload\.requestNow\(\)/, 'rescanAll goes through the bypass');
   assert.doesNotMatch(rescan, /await loadMatrix\(\)/, 'rescanAll never reads the throttled/cached path');
   assert.doesNotMatch(js, /btn-ac-rescan/, 'no dead Rescan wiring');
@@ -1995,7 +2021,7 @@ test('navbar (owner 2026-12-04): demo port 100% — OLED rail/pill/beam/chips ve
   const root = path.join(__dirname, '..', '..');
   const css = fs.readFileSync(path.join(root, 'src', 'composer', 'style.css'), 'utf8');
   const html = fs.readFileSync(path.join(root, 'src', 'composer', 'index.html'), 'utf8');
-  const js = fs.readFileSync(path.join(root, 'src', 'composer', 'composer.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'layout/navigation.js'), 'utf8');
   const block = (sel) => {
     const at = css.indexOf(sel);
     assert.ok(at >= 0, `${sel} exists`);
@@ -2799,10 +2825,11 @@ test('other skip reasons keep their plain text, no vendor attribution forced in'
   const test = require('node:test');
   const assert = require('node:assert/strict');
   const source = require('node:fs').readFileSync(require.resolve('../../src/composer/composer.js'), 'utf8');
-  function extract(name) {
-    const start = source.indexOf('  function ' + name + '(');
+  const discovery = require('node:fs').readFileSync(require.resolve('../../src/composer/features/discovery/index.js'), 'utf8');
+  function extract(name, text = source) {
+    const start = text.indexOf('  function ' + name + '(');
     assert.notEqual(start, -1, name);
-    return source.slice(start, source.indexOf('\n  }', start) + 4);
+    return text.slice(start, text.indexOf('\n  }', start) + 4);
   }
   test('startup welcomes once and prioritizes a Shield capture or storage warning', () => {
     for (const [body, match] of [[{}, /Welcome/], [{shieldCapture:{}}, /Shield/], [{storageMode:'weak-fallback'}, /Windows/]]) {
@@ -2825,7 +2852,7 @@ test('other skip reasons keep their plain text, no vendor attribution forced in'
   });
   test('Deep Scan announces the terminal outcome once, without replaying old jobs', () => {
     const jobs = new Map(), notices = [], requests = new Set();
-    const track = new Function('state', 'toast', extract('acDeepScanUi') + extract('acRememberDeepScanJob') + extract('trackDeepScan') + ';return trackDeepScan;')({acDeepJobs:jobs,acDeepRequests:requests,scan:{apps:[]}}, (...args) => notices.push(args));
+    const track = new Function('state', 'toast', extract('acDeepScanUi') + extract('acRememberDeepScanJob') + extract('trackDeepScan', discovery) + ';return trackDeepScan;')({acDeepJobs:jobs,acDeepRequests:requests,scan:{apps:[]}}, (...args) => notices.push(args));
     const job = { appId:'demo', operationId:'a', status:'completed', sequence:1 };
     track(job);
     track({...job,status:'running',sequence:2,operationId:'b'});
@@ -2843,7 +2870,7 @@ test('other skip reasons keep their plain text, no vendor attribution forced in'
 
 require('node:test')('Vault error keeps service details out of toast and skips duplicate admin notice', () => {
   const assert = require('node:assert/strict');
-  const js = require('node:fs').readFileSync(require.resolve('../../src/composer/composer.js'), 'utf8');
+  const js = require('node:fs').readFileSync(require.resolve('../../src/composer/features/vault/credentials.js'), 'utf8');
   const start = js.indexOf('  function panelError(');
   const notices = [];
   const panel = new Function('toast', js.slice(start, js.indexOf('\n  }', start)+4)+';return panelError;')((...args) => notices.push(args));

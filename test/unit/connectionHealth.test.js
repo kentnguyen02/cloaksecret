@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const source = require('node:fs').readFileSync(require.resolve('../../src/composer/composer'), 'utf8');
+const source = require('node:fs').readFileSync(require.resolve('../../src/composer/features/vault/credentials'), 'utf8');
 test('health separates app evidence from the credential probe and ignores stale results', () => {
   const code = source.match(/  function connectionHealth\([\s\S]*?\n  }/);
   assert.ok(code);

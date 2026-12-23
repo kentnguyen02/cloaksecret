@@ -4,6 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../../src/composer/composer.js'), 'utf8');
+const home = fs.readFileSync(path.join(__dirname, '../../src/composer/features/home/index.js'), 'utf8');
+const diagnostics = fs.readFileSync(path.join(__dirname, '../../src/composer/features/diagnostics/index.js'), 'utf8');
 
 function harness(api = async () => ({ status: 200, body: { checks: [] } }), options = {}) {
   const nodes = new Map();
@@ -22,10 +24,10 @@ function harness(api = async () => ({ status: 200, body: { checks: [] } }), opti
   $('btn-diagnostics').textContent = 'Run diagnostics';
   $('btn-restart').textContent = 'Restart service';
   const notices = [];
-  let slice = source.slice(source.indexOf('  // ---------------------------------------------------------------- diagnostics + restart'), source.indexOf('  // ---------------------------------------------------------------- toast'));
+  let slice = diagnostics.slice(diagnostics.indexOf('  // ---------------------------------------------------------------- diagnostics + restart'), diagnostics.lastIndexOf('\n};'));
   slice = slice.replaceAll('15000', '30').replaceAll('1000', '1');
   const pure = source.slice(source.indexOf('// ---- pure-logic (unit-tested; keep DOM-free) ----'), source.indexOf('// ---- end pure-logic (unit-tested) ----'));
-  const overview = source.slice(source.indexOf('  function setOverview(action)'), source.indexOf('  function showComposerPane('));
+  const overview = home.slice(home.indexOf('  function setOverview(action)'), home.indexOf('  function showComposerPane('));
   const controls = new Function('$', 'document', 'api', 'authHeaders', 'mkBtn', 'toast', 'showNeedsAdminHint', 'setService', 'setStatus', 'sessionStorage', 'state', 'checkService', 'fetch', 'navbarCheck', `${pure}\n${overview}\n${slice}\nreturn { runDiagnostics, doRestart, setOverview };`)(
     $, { createElement: node }, api, () => ({}), (label, cls, click) => ({ textContent: label, click }),
     (...args) => notices.push(args), () => notices.push(['admin']),

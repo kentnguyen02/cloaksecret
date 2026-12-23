@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const src = fs.readFileSync('src/composer/composer.js','utf8');
+const keySetup = fs.readFileSync('src/composer/features/connections/keySetup.js', 'utf8');
 const { planProviderRemoval } = require('../../src/cloak-core/appInventory');
 test('remove a single standalone env slot, reject drift and duplicates', () => {
   const target = { format:'env', context:'TEST_API_KEY', value:'fixture', status:'raw' };
@@ -12,15 +12,17 @@ test('remove a single standalone env slot, reject drift and duplicates', () => {
   assert.throws(()=>planProviderRemoval(text,{...target,boundFile:'config.yaml'}));
 });
 test('unassigned pages clamp after filtering', () => {
-  const part = src.match(/function keyPage\([\s\S]*?\n  }/);
+  const unassigned = fs.readFileSync('src/composer/features/unassigned/index.js', 'utf8');
+  const part = unassigned.match(/function keyPage\([\s\S]*?\n  }/);
   assert.ok(part);
   const page = Function('return '+part[0])();
   assert.deepEqual(page(98,10,11),{index:9,start:90,end:98});
   assert.deepEqual(page(0,50,4),{index:0,start:0,end:0});
 });
 test('missing endpoint editor remains owned through refresh and confirms in a modal', () => {
-  assert.ok(src.includes("beginActionEditor(row, td, 'fix')"));
-  assert.ok(src.includes('dlg.showModal()'));
+  const actions = fs.readFileSync('src/composer/features/vault/actions.js', 'utf8');
+  assert.ok(actions.includes("beginActionEditor(row, td, 'fix')"));
+  assert.ok(keySetup.includes('dlg.showModal()'));
 });
 test('OpenCode permission failures have a distinct safe reason', async () => {
   const { discoverService } = require('../../src/service/serviceDiscovery');
