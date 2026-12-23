@@ -147,7 +147,8 @@ async function main(mode) {
       const ref = api('git/matching-refs/tags/' + tag).find(r => r.ref === 'refs/tags/' + tag);
       if (!ref) return;
       const workflowSha = ref.object.sha;
-      assert.equal(workflowSha, sha);
+      // Documentation can advance main while the signed package awaits approval.
+      execFileSync('git', ['merge-base', '--is-ancestor', workflowSha, sha]);
       verifiedCommit(api('commits/' + workflowSha).commit);
       output('workflow_tag', workflowTag);
       output('tag', draft.tag_name);

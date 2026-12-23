@@ -27,7 +27,7 @@ const images = new Map([
   ],
   [
     "assets/dashboard.png",
-    "49785ad49d513748cd1e2ee6356a38749f210224"
+    "b895417b0bb10c6aad279b21d67191f18ed5d99f"
   ],
   [
     "assets/playground.gif",

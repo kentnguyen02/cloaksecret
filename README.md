@@ -1,8 +1,8 @@
 # Cloak
 
 [![Windows tests](https://github.com/kentnguyen02/cloaksecret/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/kentnguyen02/cloaksecret/actions/workflows/test.yml)
-[![GitHub release](https://img.shields.io/github/v/release/kentnguyen02/cloaksecret?include_prereleases&label=GitHub)](https://github.com/kentnguyen02/cloaksecret/releases)
-[![npm latest](https://img.shields.io/npm/v/cloaksecret/latest?label=npm%20latest)](https://www.npmjs.com/package/cloaksecret)
+![Windows 11 x64](https://img.shields.io/badge/Windows_11-x64-2563eb)
+![Node.js 22 or 24](https://img.shields.io/badge/Node.js-22_or_24-39834c)
 
 **Keep API keys out of AI app configuration files on Windows.**
 
@@ -12,19 +12,21 @@ The proxy gets the key from an encrypted Vault on your PC and adds it to request
 
 [Install](#install-the-beta-with-npm) · [Try the Playground](#see-what-changes) · [Recovery][support] · [Security][security]
 
-![Cloak dashboard in a clean demo profile, with key setup on the left and protection status on the right](https://raw.githubusercontent.com/kentnguyen02/cloaksecret/main/assets/dashboard.png)
+![Cloak dashboard in a clean demo profile, with key setup on the left and protection status on the right](https://raw.githubusercontent.com/kentnguyen02/cloaksecret/main/assets/dashboard.png?preview=b895417b)
 
 ## Install the beta with npm
 
-For the unsigned Windows x64 installer, download `Cloak-Setup-x64.exe` and its SHA-256 file from [GitHub Releases](https://github.com/kentnguyen02/cloaksecret/releases). Setup requires Node.js x64 in Program Files.
+[npm package](https://www.npmjs.com/package/cloaksecret) · [Windows releases](https://github.com/kentnguyen02/cloaksecret/releases)
 
-Cloak is in beta. The default install and `@latest` follow the newest approved beta after release checks pass. Use Windows 11 x64 and a current release of Node.js 22 or 24. In PowerShell, run:
+Use Windows 11 x64 with Node.js 22 or 24. To install the published beta, run these commands in PowerShell.
 
 ```powershell
 node --version
 npm install -g cloaksecret@latest
 cloak --help
 ```
+
+**Windows installer:** When available, the unsigned `Cloak-Setup-x64.exe` and its SHA-256 file are listed under Windows releases. Setup requires Node.js x64 in Program Files.
 
 **Before setup:** `cloak setup` changes your user PATH, configures startup, and registers integrations for supported tools it finds.
 Use one installation method per Windows profile.
