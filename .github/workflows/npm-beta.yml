@@ -1,0 +1,100 @@
+name: Stage npm beta
+on:
+  workflow_dispatch:
+    inputs:
+      promote:
+        description: Sync latest and release the already approved beta
+        type: boolean
+        default: false
+      target:
+        description: Approved beta tag to finalize
+        type: string
+concurrency: npm-beta
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+jobs:
+  stage:
+    if: '!inputs.promote'
+    runs-on: ubuntu-latest
+    environment: npm-beta
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Verify beta tag and Windows CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
+          test "$GITHUB_REF" = "refs/tags/v$version"
+          test "$(gh run list --workflow test.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)" -gt 0
+      - run: npm install --global npm@12.2.1
+      - run: npm run verify:pack
+      # Windows CI already tested this SHA. Stage the exact archive we install below.
+      - name: Pack and smoke-test the beta
+        run: |
+          archive="$(npm pack --silent --pack-destination "$RUNNER_TEMP")"
+          test "$archive" = "cloaksecret-$(node -p 'require("./package.json").version').tgz"
+          npm install --offline --no-audit --no-fund --prefix "$RUNNER_TEMP/smoke" "$RUNNER_TEMP/$archive"
+          "$RUNNER_TEMP/smoke/node_modules/.bin/cloak" --help
+          echo "archive=$RUNNER_TEMP/$archive" >> "$GITHUB_OUTPUT"
+        id: pack
+      - name: Recheck main and npm before requesting approval
+        run: node scripts/beta-release.js stage
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: npm stage publish "$ARCHIVE" --tag beta --access public --provenance
+        env:
+          ARCHIVE: ${{ steps.pack.outputs.archive }}
+
+  promote:
+    environment: npm-beta
+    if: inputs.promote
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm install --global npm@12.2.1
+      - run: node scripts/beta-release.js promote
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.target || github.ref_name }}
+
+  publish:
+    needs: promote
+    if: inputs.promote
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm install --global npm@12.2.1
+      - run: node scripts/beta-release.js publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.target || github.ref_name }}

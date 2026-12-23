@@ -1,0 +1,70 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+    tags: ['**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: full-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Least privilege: nothing here writes to the repository, so the job token gets read only.
+# Without this block the job inherits the repository default (audit 2026-11-28 F07-4).
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+        lane: [core, binding, transport, install]
+    steps:
+      # Actions are pinned to commit SHAs, not movable tags: a tag can be re-pointed at any
+      # commit, and this workflow is the only automatic gate the project has.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node scripts/test-lanes.js ${{ matrix.lane }}
+
+  checks:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Check architecture against the previous revision
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        shell: pwsh
+        run: |
+          $rootCommit = (git rev-list --parents -1 HEAD) -notmatch ' '
+          if (!$rootCommit -and $env:BASE_SHA -match '^[0-9a-f]{40}$' -and $env:BASE_SHA -notmatch '^0+$') {
+            npm.cmd run check:architecture -- --base $env:BASE_SHA
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            node scripts/check-privacy.cjs --base $env:BASE_SHA
+          } else {
+            npm run check:architecture
+          }
+      - run: npm run test:architecture
+      - run: npm run check:privacy
+      - run: npm run check
+      - run: npm run check:docs
+      - run: npm audit --omit=dev
+      - run: npm run verify:pack

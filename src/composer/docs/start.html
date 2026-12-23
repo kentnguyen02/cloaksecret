@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start here · Cloak docs</title>
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<div class="doc-shell">
+<header class="doc-top">
+  <a class="doc-brand" href="index.html" aria-label="Cloak"><img src="/icon.png?v=2" width="34" height="34" alt=""><span class="doc-word">Cloak</span></a>
+  <nav class="doc-nav" aria-label="Documentation">
+    <a href="index.html">Overview</a>
+    <a href="start.html">Start here</a>
+    <a href="how-it-works.html">How it works</a>
+    <a href="agents.html">Agents</a>
+    <a href="security.html">Security</a>
+    <a href="reference.html">Reference</a>
+    <a href="playground.html">Playground</a>
+  </nav>
+  <div class="doc-top-actions">
+    <a class="doc-back" href="/">Back to the app</a>
+    <button class="theme-toggle" type="button" aria-label="Switch theme">
+      <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+      <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+<h1>Install Cloak and protect your first key</h1>
+
+<p class="lede">In this tutorial you install Cloak, turn on the Clipboard Shield, and vault your first key. Each step ends in something you can see on your screen.</p>
+
+<p>Along the way you meet three words. The <strong>vault</strong> is Cloak's encrypted local store on this machine. A <strong>reference</strong> is an opaque <code>CLOAK_REF_…</code> placeholder that stands in for a key and carries no secret. <strong>Pairing</strong> teaches Cloak which vendor a key routes to.</p>
+
+<div class="step">
+  <h2><span class="step-num" aria-hidden="true">1</span>Check what you need</h2>
+  <p>You need a Windows machine and Node.js 22 or newer. You also need a Cloak install, either a git checkout of the project or the <code>cloaksecret</code> npm package.</p>
+  <p>For an npm install, use <code>cloak doctor</code>. For a Git checkout, use the command below. Run the read-only health check first. It reports Node, the Windows key store, the vault, the port, and the AI CLIs it finds on your PATH.</p>
+  <pre><code>node bin/cloak.js doctor</code></pre>
+  <div class="step-result"><span class="step-result-label">Result</span>Doctor prints one line per check and exits with code 1 if anything is broken. A clean report ends with a passing live self-test.</div>
+</div>
+
+<div class="step">
+  <h2><span class="step-num" aria-hidden="true">2</span>Install with <code>cloak setup</code></h2>
+  <p>Use <code>cloak setup</code> for the global npm installation. For a Git checkout, run the command below from the project folder.</p>
+  <pre><code>node bin/cloak.js setup</code></pre>
+  <p>The command installs six things:</p>
+  <ul>
+    <li>Launcher shims for the AI CLIs it finds, written into <code>%USERPROFILE%\.cloak\bin</code>, so a plain <code>gemini</code> or <code>claude</code> call runs through Cloak.</li>
+    <li>That folder, prepended to your user PATH.</li>
+    <li>A Startup folder entry (<code>CloakService.vbs</code>) that starts the background service at login.</li>
+    <li>The <code>CloakShield</code> scheduled task, so the Shield starts at login too.</li>
+    <li>MCP registration in Claude Desktop, Claude Code, Cursor, and Codex CLI, for the harnesses present on your machine.</li>
+    <li>The two agent skills (<code>cloak</code> and <code>cloak-setup</code>) into Claude Code's skill directory (<code>~/.claude/skills</code>), for a Claude Code install present on your machine. Re-running setup refreshes them in place.</li>
+  </ul>
+  <p>It also puts a <strong>Cloak Shield</strong> shortcut on your desktop. Double-clicking it restarts the Shield on the latest code and opens the dashboard.</p>
+  <div class="step-result"><span class="step-result-label">Result</span>Setup prints one line per install step, each naming what it wrote. When every step reports success, your service and Shield start by themselves at the next login.</div>
+</div>
+
+<div class="step">
+  <h2><span class="step-num" aria-hidden="true">3</span>Turn on SYSTEM-isolated storage</h2>
+  <p>By default the vault lives in your own user profile. The stronger deployment moves the vault out of your profile's reach. One elevated script migrates the vault to <code>C:\ProgramData\Cloak\vault</code>, restricts that folder to SYSTEM and Administrators, and runs the service as the scheduled task <code>CloakService</code> under NT AUTHORITY\SYSTEM.</p>
+  <p>The command below is for a source checkout, run from the project folder. It is not a command for a global npm installation.</p>
+    <pre><code>powershell -ExecutionPolicy Bypass -File scripts\setup-isolation.ps1</code></pre>
+  <p>Review <a href="security.html">isolation limits</a> before approving the Windows prompt. Setup checks standalone credentials and verifies the destination count. An existing app binding or route requires review first. Preserve both profiles if migration stops.</p>
+  <p>What this isolation buys you, and what it does not, is covered in <a href="security.html#isolation">Security: isolation mode</a>.</p>
+  <div class="step-result"><span class="step-result-label">Result</span>The dashboard opens at the same address as before, and the service now runs as SYSTEM with the vault sealed in ProgramData.</div>
+</div>
+
+<div class="step">
+  <h2><span class="step-num" aria-hidden="true">4</span>Start the Shield and copy a key</h2>
+  <p>Double-click the <strong>Cloak Shield</strong> desktop shortcut. A green shield icon appears in the tray.</p>
+  <p>Copy any API key, from an editor, a chat, or a terminal. The Shield detects the key-shaped text and swaps it for a reference within milliseconds, before any app can paste it.</p>
+  <div class="toast"><span class="toast-title">Cloak Shield</span>Swapped 1 key (openai) → safe reference. Copy the vendor URL next to pair it. Not a secret key? Copy it again to undo (10 mins).</div>
+  <p>The toast names the provider it detected. The tail of the toast changes with the situation: an undo hint when the swap is rewindable, and a pairing hint while the key waits for its vendor URL.</p>
+  <p>Tried it with a fake key? Right-click the tray icon and press <strong>Undo last cloak</strong> within 10 minutes. The original text returns to the clipboard and the fake vault entry is deleted.</p>
+  <div class="step-result"><span class="step-result-label">Result</span>The toast reports the swap. Whatever you paste next holds the reference, never the key.</div>
+</div>
+
+<div class="step">
+  <h2><span class="step-num" aria-hidden="true">5</span>Pair the vendor URL</h2>
+  <p>A reference becomes a working credential when Cloak knows which vendor it routes to. You teach it with a copy, in any order. The vendor URL comes from the vendor's own docs or dashboard.</p>
+  <h3>URL first</h3>
+  <p>Copy the vendor's page or dashboard URL. Then copy the key.</p>
+  <div class="toast"><span class="toast-title">Cloak Shield</span>Saved api.example.com. Copy your secret next. They'll pair automatically. (Ignore if your next copy isn't a secret.)</div>
+  <h3>Key first</h3>
+  <p>Copy the key. It gets cloaked and waits in an in-memory pairing buffer for 10 minutes. Then copy the vendor URL, and they pair by themselves.</p>
+  <h3>Both in one copy</h3>
+  <p>Select the key and its URL together, and copy once. The key is cloaked and paired in a single step.</p>
+  <p>Every completed pairing answers with the two facts your app config needs:</p>
+  <div class="toast"><span class="toast-title">Cloak Shield: paired</span>Paired with api.example.com. App base URL: http://127.0.0.1:8787/proxy/v1 — API key: your CLOAK_REF_…</div>
+  <div class="step-result"><span class="step-result-label">Result</span>The paired toast names the host and prints the base URL and the key slot for your app config.</div>
+</div>
+
+<div class="step">
+  <h2><span class="step-num" aria-hidden="true">6</span>Verify in the Vault tab</h2>
+  <p>Open the dashboard and switch to the <strong>Vault</strong> tab. The app row lists your scanned AI tools, with their key rows nested underneath. Your cloaked key row shows the reference in the key cell, the provider, and the base URL it routes through.</p>
+  <p>The overview above the table counts the same key in four tiles — Exposed, Cloaked, Missing, Out of sync — plus the Unassigned tab. Your key now sits under <strong>Cloaked</strong>. Press the tile and the table filters to the rows it counts. Every app row shows the key count and a chevron; open it to see the key row with Copy, Test, and the more-actions menu.</p>
+  <p>Press <strong>Test</strong> on the row for the one-click verdict, or try it in the <a href="playground.html#test">Playground</a>.</p>
+  <div class="step-result"><span class="step-result-label">Result</span>The Protected tile counts your key, and the row shows the reference instead of the raw value.</div>
+</div>
+
+<div class="callout callout--warn">
+  <p><span class="callout-title">Demo mode.</span> <code>npm run demo</code> starts an offline playground with a fake vendor and a mock model, for trying Cloak with no real keys. The demo files ship only in a git checkout. An installed npm package cannot start demo mode, Use the in-app <a href="playground.html">Playground</a> for examples with sample data.</p>
+</div>
+
+<section id="remove">
+  <h2>Removal and recovery</h2>
+  <p>Keep Cloak running. Stop model requests and open any app whose service manages credentials. Rescan in Vault. Check every app you used with Cloak, including manually configured tools that scans may miss.</p>
+  <p>For keys originally imported from an app, Disconnect returns the key and endpoint to that app. This can put a readable key back on disk. For a provider installed from Cloak, Disconnect only pauses its binding. Setup removal restores its direct connection in the same slot after confirmation.</p>
+  <p>To restore all managed app connections while keeping Cloak installed, open <strong>Settings → Restore your original credentials</strong>. Review the plaintext warning before confirming.</p>
+  <p>To remove npm setup, use <code>cloak uninstall-setup</code>. For a Git checkout, run the command below.</p>
+  <pre><code>node bin/cloak.js uninstall-setup</code></pre>
+  <p>Review the listed apps before confirming. If setup is retained, check Vault and History. Earlier restores may already have completed. Resolve conflicts before retrying. After success, verify each app without the proxy before stopping the service separately. This command keeps the encrypted Vault and does not remove a SYSTEM service installation.</p>
+</section>
+</main>
+
+<footer class="doc-foot">
+  <p>Deleting a credential locally does not revoke it at the provider. Revoke keys in the provider console.</p>
+  <p>Served locally by your Cloak service. The Playground calls your local Cloak service.</p>
+  <p>Last validated 2026-12-03.</p>
+</footer>
+</div>
+<script src="docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { candidate, approved } = require('../../scripts/beta-release');
+
+const version = '0.2.23-beta.1';
+const lock = { version, packages: { '': { version } } };
+const registry = { 'dist-tags': { beta: '0.2.9-beta.1' }, versions: {} };
+
+test('only a newer, unpublished beta with matching manifests is staged', () => {
+  assert.equal(candidate(version, lock, registry), true);
+  assert.equal(candidate(version, lock, { ...registry, versions: { [version]: {} } }), false);
+  assert.equal(candidate(version, lock, { ...registry, 'dist-tags': { beta: '0.2.24-beta.1' } }), false);
+  assert.equal(candidate('0.2.23', lock, registry), false);
+  assert.throws(() => candidate(version, { ...lock, version: '0.2.21' }, registry));
+  assert.throws(() => candidate(version, { ...lock, packages: {} }, registry));
+});
+
+test('publication requires the current beta and exact tarball integrity', () => {
+  const live = { 'dist-tags': { beta: version }, versions: { [version]: { dist: { integrity: 'sha512-test' } } } };
+  assert.equal(approved(version, registry, 'sha512-test'), false);
+  assert.equal(approved(version, live, 'sha512-test'), true);
+  assert.throws(() => approved(version, live, 'sha512-other'));
+});
+
+test('latest follows the verified beta once and never replaces stable or newer releases', async () => {
+  const { syncLatest } = require('../../scripts/beta-release');
+  const tags = { beta: version, latest: '0.2.13-beta.1' };
+  const live = { 'dist-tags': tags, versions: { [version]: { dist: { integrity: 'sha512-test' } } } };
+  const calls = [];
+  const add = value => { calls.push(value); tags.latest = value; };
+  const sync = (digest = 'sha512-test') => syncLatest(version, digest, async () => live, add);
+  await assert.rejects(sync('bad'));
+  tags.beta = '0.2.22-beta.1';
+  await assert.rejects(sync());
+  tags.beta = version;
+  for (const blocked of ['0.1.0', '0.2.24-beta.1']) {
+    tags.latest = blocked;
+    await assert.rejects(sync());
+  }
+  assert.deepEqual(calls, []);
+  tags.latest = '0.2.13-beta.1';
+  await sync();
+  await sync();
+  assert.deepEqual(calls, [version]);
+  tags.latest = '0.2.13-beta.1';
+  await assert.rejects(syncLatest(version, 'sha512-test', async () => live, () => {}));
+});
+
+test('release workflows can read drafts and only dispatch on verified commits', () => {
+  const fs = require('node:fs');
+  const release = fs.readFileSync('.github/workflows/release.yml', 'utf8');
+  const npm = fs.readFileSync('.github/workflows/npm-beta.yml', 'utf8');
+  assert.match(release.split('  finalize:')[1].split('    steps:')[0], /contents: write/);
+  for (const job of ['promote', 'publish']) {
+    assert.match(npm.split('\n  ' + job + ':')[1].split('    steps:')[0], /contents: write/);
+  }
+  assert.match(npm, /npm stage publish .*--tag beta/);
+  assert.doesNotMatch(npm, /npm publish /);
+  const { verifiedCommit } = require('../../scripts/beta-release');
+  assert.throws(() => verifiedCommit({ verification: { verified: false } }));
+  assert.throws(() => verifiedCommit({}));
+  verifiedCommit({ verification: { verified: true } });
+});
+
+test('npm 12 pack metadata identifies the exact approved archive', () => {
+  const { archiveIntegrity } = require('../../scripts/beta-release');
+  const pack = { id: 'cloaksecret@' + version, integrity: 'sha512-test' };
+  assert.equal(archiveIntegrity({ cloaksecret: pack }, version), pack.integrity);
+  assert.throws(() => archiveIntegrity({ cloaksecret: pack }, '0.2.22-beta.1'));
+  assert.throws(() => archiveIntegrity({}, version));
+});
+
+test('commit hook counts production edits only and skips reversals', t => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { execFileSync } = require('node:child_process');
+  const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'cloak-version-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
+  git('init', '-q');
+  git('config', 'user.name', 'Test');
+  git('config', 'user.email', 'test@example.invalid');
+  git('config', 'commit.gpgsign', 'false');
+  const write = (file, value) => fs.writeFileSync(path.join(root, file), value);
+  fs.mkdirSync(path.join(root, 'src'));
+  const version = '0.2.12-beta.1';
+  write('package.json', JSON.stringify({ version }, null, 2));
+  write('package-lock.json', JSON.stringify({ version, packages: { '': { version } } }, null, 2));
+  write('src/app.js', 'initial\n');
+  git('add', '.');
+  git('commit', '-qm', 'Initial');
+  const check = expected => {
+    git('add', '.');
+    execFileSync(process.execPath, [require.resolve('../../scripts/bump-version'), '--dir', root, '--hook']);
+    assert.equal(JSON.parse(git('show', ':package.json')).version, expected);
+    git('commit', '-qm', 'Change');
+  };
+  write('README.md', 'docs');
+  check(version);
+  write('src/app.js', 'changed\n');
+  check('0.2.13-beta.2');
+  write('README.md', 'more docs');
+  check('0.2.13-beta.2');
+  git('revert', '--no-commit', 'HEAD^');
+  check('0.2.13-beta.2');
+});

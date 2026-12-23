@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security and privacy · Cloak docs</title>
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<div class="doc-shell">
+<header class="doc-top">
+  <a class="doc-brand" href="index.html" aria-label="Cloak"><img src="/icon.png?v=2" width="34" height="34" alt=""><span class="doc-word">Cloak</span></a>
+  <nav class="doc-nav" aria-label="Documentation">
+    <a href="index.html">Overview</a>
+    <a href="start.html">Start here</a>
+    <a href="how-it-works.html">How it works</a>
+    <a href="agents.html">Agents</a>
+    <a href="security.html">Security</a>
+    <a href="reference.html">Reference</a>
+    <a href="playground.html">Playground</a>
+  </nav>
+  <div class="doc-top-actions">
+    <a class="doc-back" href="/">Back to the app</a>
+    <button class="theme-toggle" type="button" aria-label="Switch theme">
+      <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+      <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+<h1>Security and privacy</h1>
+
+<p class="lede"><strong>In isolation mode, a real key only leaves the vault through the Shield's confirm card, which runs as SYSTEM in your session — and the dashboard has to complete its handshake before a card is drawn at all.</strong></p>
+
+<p>That sentence is the promise, and it holds in isolation mode. The confirm card runs as the SYSTEM account in your session, and its approval travels over a pipe that only SYSTEM can open. A program under your own account can ask for a card but cannot press it. In inline development mode the card runs as you, so the promise does not hold there. Use isolation mode when the guarantee matters.</p>
+
+<p><strong>What Cloak does not claim.</strong> Cloak does not protect keys from a human who owns the machine, from admin or SYSTEM code, or from a key already exposed at a vendor. If someone sits at your keyboard, runs as administrator, or holds your plaintext from before Cloak was installed, Cloak is not the wall. A fully hijacked operating system is out of scope entirely, though even there the vault stays sealed at rest.</p>
+
+<h2>Where your key exists</h2>
+<p>The real key exists in exactly three places, and nowhere else:</p>
+<ol>
+  <li><strong>Page memory between paste and cloak.</strong> The composer keeps your plaintext in the masked key field until you cloak it, and in page memory for as long as the tab stays open, because a second cloak or another app write reuses it. It travels to the local service only when you cloak, becomes the vault write, and goes nowhere else; the page writes no copy to browser storage, and the service logs the new credential's id and provider rather than the value.</li>
+  <li><strong>The vault.</strong> The AES-256-GCM encrypted store, with its master key wrapped by Windows DPAPI, so the encryption key itself is bound to your user account.</li>
+  <li><strong>Service memory at injection time.</strong> When a proxied request flies, the service holds the real key just long enough to put it into the authorization header, then it is gone from that request path.</li>
+</ol>
+<p>Everything an agent can see in traffic and in configs holds only references: the chat message, the model reply, the <code>.env</code> file, the reference registry. The model reply is scrubbed of stored secrets on its way back, so a stored key appears there as its reference. The log files are not reference-only: a registered value, a key-shaped string and an <code>Authorization</code> header are redacted before the line is written, and a filesystem path or a stack frame in an internal-error line is not. A process running as you is inside the boundary and can read the vault directory in inline mode.</p>
+
+<h2>What leaves your machine</h2>
+<p>Only one kind of traffic leaves: the request you or your app sends to the vendor you point at, with your real key injected into it. Cloak adds nothing else to it and phones nobody. There is no telemetry, no analytics, and no update check against an outside server.</p>
+<p>Everything Cloak itself runs on three loopback transports on your own machine:</p>
+<ul>
+  <li>TCP <code>127.0.0.1:8787</code> for the dashboard, the proxy, and the admin routes.</li>
+  <li>TCP <code>127.0.0.1:8788</code> for the Shield broker, the reveal door with its keyboard-verified dialog.</li>
+  <li>The Windows named pipe (<code>\\.\pipe\cloak-secret-&lt;port&gt;</code>), the DACL-gated transport that carries whole keys to the Shield after a dialog confirms.</li>
+</ul>
+<p>These docs pages are served by your local service. The Playground calls your local Cloak service.</p>
+<p>In isolation mode a second pipe carries the confirm approval. Its access list grants only SYSTEM. The card runs as SYSTEM in your session, so a process running as you can request a card but cannot approve one. The card never contains the key.</p>
+
+<h2>The four tokens</h2>
+<p>Four token identities divide the authority, each one minimal on purpose:</p>
+<ul>
+  <li><strong>admin.</strong> Minted memory-only through <code>cloak admin-link</code> with a UAC prompt. It holds everything, including key rotation, re-pointing a destination, and the full-authority reveal. Destructive and redirecting operations live here so an ordinary page cannot do them.</li>
+  <li><strong>page.</strong> The dashboard's token, minted at every service boot and handed over loopback to any caller that asks. The page keeps it in <code>sessionStorage</code> for the tab, so a reload does not need a second handshake. It reads metadata, history, and the running version and commit, creates credentials, toggles the Shield, swaps and scrubs, writes app configs, and deletes credentials. It cannot read a real key, redirect one, control the Shield's clipboard behavior, mutate decoys, or approve its own confirmations.</li>
+  <li><strong>shield.</strong> The tray app's token, kept in a DPAPI-protected file. It runs the clipboard swap path, reports liveness, requests the confirm card, and fetches whole keys over the secret pipe once that card has been answered. In isolation mode the card is SYSTEM-owned and the token cannot approve it, even if stolen. Over plain TCP it can do none of the whole-key work. The token file is minted at every boot whether or not a Shield ever starts, so what gates a real reveal is the running broker process the service pinned, not the presence of the file.</li>
+  <li><strong>mcp.</strong> The MCP server's token, also DPAPI-wrapped and never written into harness configs. It classifies tokens and reads vault metadata. It cannot create, delete, list for browsing, or reveal anything.</li>
+</ul>
+
+<div class="callout callout--warn">
+  <p><span class="callout-title">The page token is weak by design, and here is what that means.</span> Any program on your machine can fetch a valid page token from <code>/session/page-token</code>. The service hands one to any loopback caller. A leaked page token lets a program read your vault metadata and audit history, create credentials, turn the Shield off, and delete credentials. It never lets that program read a key, redirect one, or approve a reveal. Deleting metadata is sabotage, not theft. The attacker cannot read what it deletes. A stronger protection needs an OS-trusted handshake between your browser and the service, which does not exist on Windows today. The enforce-mode identity layer stops unknown tokenless probers with a decoy world and a stun, but a stolen page token is a real token and still works. This trade is reviewed and accepted, and it is the reason reveal and rotation live behind the tray dialog or the admin link.</p>
+</div>
+
+<h2 id="isolation">Isolation mode</h2>
+<p>The stronger deployment removes the vault from your user profile. A scheduled task named <code>CloakService</code> runs the service as NT AUTHORITY\SYSTEM, and the vault moves to <code>C:\ProgramData\Cloak\vault</code> with its folder ACL restricted to SYSTEM and Administrators. A process running as your user account is denied by the file system before it reaches any vault file.</p>
+<p>Isolation setup runs with Windows administrator privileges. A one-time key authorizes migration of standalone credentials. Existing routes and app bindings need review before switching modes. Setup preserves legacy accounts and previous recovery copies. Keep the original Vault if migration fails. Read <a href="start.html#remove">Removal and recovery</a> before stopping a service.</p>
+
+<h2>Risks and honest limits</h2>
+<p>These limits are real today. Each one names its consequence so you can judge your own exposure.</p>
+<ul>
+  <li><strong>Detection is heuristic.</strong> Cloak recognizes key shapes and high-entropy strings, so an unusual or novel key format can pass through unswapped. Your fallbacks are deliberate. Select the text and cloak it by hand in the composer. Any send that still carries a detected uncloaked secret stops for your explicit "Send anyway (unprotected)" confirmation.</li>
+  <li><strong>Hand-typed keys are invisible to the Shield.</strong> The Shield watches the clipboard, so a key you type character by character into a chat is unprotected. Type keys into app configs and vault them from there instead.</li>
+  <li><strong>Deleting a credential is not revoking it.</strong> A local delete removes the mapping and the stored value. The key itself is still live at the vendor until you revoke it in the provider console.</li>
+  <li><strong>Rotation applies to the selected connection.</strong> Rotate key on an app row preserves its reference and endpoint. If the key is shared, Cloak saves the replacement separately and moves only the selected binding. Other apps keep using the original key. Create the replacement in the provider console, test this connection, and keep the old key active while any app still uses it.</li>
+  <li><strong>The vault caps a secret at 16384 characters.</strong> A longer value is refused rather than stored partially, so oversized certificates and blobs need a different home.</li>
+  <li><strong>Cloak is Windows-only.</strong> The Shield, DPAPI wrapping, and the SYSTEM isolation all rest on Windows APIs. Other platforms have no support today.</li>
+  <li><strong>Host-level compromise is out of scope.</strong> Malware running as administrator or as SYSTEM can read what SYSTEM can read. Endpoint security owns that layer. Cloak's promise starts below it.</li>
+  <li><strong>Inline mode has a weaker confirm.</strong> The SYSTEM card boundary is active only in isolation mode. In inline development mode the card runs as your own account, so a process running as you can drive it. The isolation setup is what turns the card into a real boundary.</li>
+  <li><strong>Page delete is immediate.</strong> A page token can delete a credential with no second human step, and every app using that reference stops working. The risk is sabotage by a local program, not disclosure. The review accepted this trade to keep your own deletes friction-free.</li>
+  <li><strong>The undo slot is one.</strong> The Shield remembers a single undo, so a second swap replaces the first one's window. Undo the swap you care about before making the next copy.</li>
+  <li><strong>App tiles trust the catalog's icon string.</strong> A catalog icon is written into the tile as markup, and the icons are code-owned SVG today, so the value is HTML by convention rather than by check. A future icon source that is not an <code>&lt;svg&gt;</code> element and not a <code>data:image</code> URI would be parsed as HTML.</li>
+  <li><strong>The enforce-mode identity layer is not on by default.</strong> The decoy world it serves to tokenless probers, and the stun it applies to a process that keeps reaching for real keys, run only in enforce mode. The service reads that mode from an <code>identity-mode.json</code> file beside the app folder; the installer writes it, and a checkout started with <code>npm start</code> has none, so it runs in observe mode: the door does not fire and a tokenless probe just gets a 401.</li>
+</ul>
+
+</main>
+
+<footer class="doc-foot">
+  <p>Deleting a credential locally does not revoke it at the provider. Revoke keys in the provider console.</p>
+  <p>Served locally by your Cloak service. The Playground calls your local Cloak service.</p>
+  <p>Last validated 2026-12-03.</p>
+</footer>
+</div>
+<script src="docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+{
+  "name": "cloaksecret",
+  "version": "0.2.12-beta.1",
+  "private": false,
+  "description": "Cloak - inline secret-protection layer for AI agents. Clipboard Shield, isolated vault, policy proxy, MCP server. Paste-time key protection on Windows.",
+  "license": "GPL-3.0-only",
+  "author": {
+    "name": "Nguyen Phuc Nguyen",
+    "url": "https://github.com/kentnguyen02"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kentnguyen02/cloaksecret.git"
+  },
+  "homepage": "https://github.com/kentnguyen02/cloaksecret",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "cloak": "bin/cloak.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "skills/",
+    "README.md",
+    "SECURITY.md",
+    "PRIVACY.md",
+    "SUPPORT.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "assets/cloak-shield.ico",
+    "scripts/cloak-paths.ps1",
+    "scripts/install-app-code.ps1",
+    "scripts/register-service-task.ps1",
+    "scripts/restart-shield.ps1",
+    "scripts/setup-isolation.ps1",
+    "scripts/bump-version.js",
+    "scripts/check-agent-text.js",
+    "scripts/check-css-usage.js",
+    "scripts/check-syntax.js",
+    "scripts/migrate-push.js",
+    "scripts/prepublish-gate.js",
+    "scripts/verify-pack.js"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "scripts": {
+    "start": "node bin/cloak.js",
+    "demo": "node bin/cloak.js --demo",
+    "check": "node scripts/check-syntax.js && node scripts/check-css-usage.js",
+    "check:docs": "node scripts/check-agent-text.js",
+    "verify:pack": "node scripts/verify-pack.js",
+    "prepublishOnly": "node scripts/prepublish-gate.js",
+    "bump": "node scripts/bump-version.js",
+    "test:quick": "node scripts/test-lanes.js quick",
+    "test:standard": "node scripts/test-lanes.js standard",
+    "test": "node --test --test-concurrency=1 --test-timeout=90000 \"test/unit/*.test.js\" \"test/integration/*.test.js\"",
+    "check:architecture": "node scripts/check-architecture.js",
+    "test:architecture": "node --test --test-concurrency=1 \"test/architecture/*.test.js\"",
+    "verify": "npm run check:privacy && npm run check:architecture && npm run test:architecture && npm run check && npm run check:docs && npm test && npm run verify:pack",
+    "check:privacy": "node scripts/check-privacy.cjs"
+  },
+  "devDependencies": {}
+}

@@ -1,0 +1,3319 @@
+/* =============================================================================
+   Cloak Composer — token layer + two themes (build contract §9, 2026-11-08;
+   shared surface styles)
+   DEFAULT: Cream & Terracotta (light) — terracotta owns primary/selected/focus,
+   blue is info-only. Aesthetics: SOFT EXTRUDED light surfaces (neumorphism),
+   ONE connected Home chassis; inset wells are LIGHT recesses with a thin DARK
+   high-contrast edge. DARK: Ocean Dark (deep-ocean gradients + sparse star sky);
+   the near-black OLED well treatment survives ONLY in the dark theme.
+   Token value-swaps ONLY: html[data-theme] replaces values; components never
+   hardcode a theme color. Radii scale: 20 (panels) / 14 (wells) / 13 (controls) / 9 (small).
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* --- shell surfaces (Cream & Terracotta) --- */
+  --bg: #f7f0e4;
+  --bg-canvas:
+    radial-gradient(900px 480px at 8% -10%, rgba(217, 119, 78, 0.20), transparent 60%),
+    radial-gradient(800px 420px at 100% 0%, rgba(240, 200, 140, 0.45), transparent 60%),
+    linear-gradient(180deg, #f9f3e8 0%, #f2e8d6 100%);
+  --panel: #fffbf4;
+  --panel-deep: #f4ecdd;
+  --ink: #2c2118;
+  /* gentle wake: deeper espresso text and visible edges; the
+     dark theme redefines all four in its own block, so this is light only. */
+  --muted: #4f4135;   /* was #5f5045 */
+  --dim: #5d4f40;    /* was #6f6050 */
+  --line: #d9c7a9;
+  --line-soft: #e7d9c0;
+  --muted-bg: #f1e7d3;
+  --chip: #f4ecdd;
+
+  /* --- neumorphic pair (light highlight / warm shadow) + shared soft shadows ---
+         Light direction: TOP-LEFT highlight, bottom-right shade, everywhere. --- */
+  --neu-hi: rgba(255, 255, 255, 0.95);
+  --neu-lo: rgba(163, 120, 79, 0.36);
+  --sh-chassis:
+    8px 8px 20px var(--neu-lo),
+    -8px -8px 20px var(--neu-hi),
+    0 10px 26px rgba(120, 80, 40, 0.10);
+  --sh-btn: 2px 2px 5px var(--neu-lo), -2px -2px 5px var(--neu-hi);
+  --sh-chip: 1.5px 1.5px 4px rgba(166, 125, 86, 0.22), -1.5px -1.5px 4px rgba(255, 255, 255, 0.8);
+  --sh-neu-out:
+    3px 3px 6px rgba(146, 104, 62, 0.42),
+    -3px -3px 6px rgba(255, 255, 255, 1),
+    7px 7px 14px rgba(146, 104, 62, 0.30),
+    -7px -7px 14px rgba(255, 255, 255, 0.85);
+  --sh-neu-in: inset 3.5px 3.5px 8px rgba(148, 106, 64, 0.42), inset -3.5px -3.5px 8px rgba(255, 255, 255, 0.92);
+  --sh-field: inset 2px 2px 5px rgba(163, 120, 79, 0.28), inset -2px -2px 5px rgba(255, 255, 255, 0.85);
+  --sh-press: inset 0 3px 8px rgba(0, 0, 0, 0.4);
+  --seam: var(--line);
+  --seam-hi: rgba(255, 255, 255, 0.75);
+
+  /* --- primary: terracotta (all primary/selected/focus states in light) --- */
+  --accent: #bd5833;
+  --accent-text: #8f3a1c; /* accent as TEXT on tinted surfaces (links) — 5.0:1 vs 3.7:1 */
+  --accent-ink: #ffffff;
+  --accent-soft: #f7e3d7;
+  --accent-line: #d98a63;
+  /* morning crema: the bright "first sip" used sparingly in
+     light only; as text it rides the darker ink so it stays AA. */
+  --crema: #e0a23c;
+  --crema-ink: #a86a12;
+  /* update control: a solid Dark roast face with negative
+     letters in the app canvas cream. */
+  --brand-word-color: #3B2E26;
+  --update-face: #3B2E26;
+  --update-ink: var(--bg);
+  /* one terracotta material: every solid clay fill paints this
+     token in both themes, so changing it changes the whole app. */
+  --clay-primary-bg:
+    var(--clay-grain) 0 0 / 180px 180px repeat,
+    radial-gradient(130% 150% at 28% 12%, rgba(255, 214, 190, .18) 0%, rgba(255, 214, 190, 0) 48%),
+    linear-gradient(165deg, #c2623a 0%, #a84e2c 50%, #8a3b1f 100%);
+  --clay-blend: soft-light, normal, normal;
+  /* clay material: the navbar chip's matte terracotta + grain,
+     shared by every solid terracotta object in light mode. */
+  --clay-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  --update-bg: #a8421f; /* white text keeps >6:1 on the small header update controls */
+  --sh-clay-primary:
+    inset 0 2px 3px rgba(255, 255, 255, 0.55),
+    inset 0 -5px 8px rgba(110, 40, 15, 0.30),
+    0 6px 14px rgba(190, 90, 50, 0.30);
+  /* button-only variant: the drop shadow loses 3 px of lift and
+     blur (6/14 -> 3/11) so the primary reads level with its secondary neighbours;
+     .brand-ico keeps the original --sh-clay-primary */
+  --sh-clay-primary-btn:
+    inset 0 2px 3px rgba(255, 255, 255, 0.55),
+    inset 0 -5px 8px rgba(110, 40, 15, 0.30),
+    0 3px 11px rgba(190, 90, 50, 0.30);
+  --focus-ring: #b4502a;
+
+  /* --- semantic (terracotta light theme; blue reserved for info) --- */
+  --ok: #17644a;   /* AA contrast on tinted soft */
+  --ok-soft: #e0f0e8;
+  --danger: #bf2f48;
+  --danger-soft: #f7e3e6;
+  --warn: #8a570d;  /* AA contrast on tinted soft */
+  --warn-soft: #f7ecd7;
+  --amber: #8a570d;      /* drift (i) tokens — were referenced but never defined, so the
+                            fallback (#7a4b08) rendered dark-brown-on-dark in Ocean Dark */
+  --amber-soft: #f7ecd7;
+  --info: #2b5ea7;
+  --info-soft: #e8eef7;
+  --ok-glow: rgba(28, 127, 92, 0.55);
+  --warn-glow: rgba(168, 106, 18, 0.5);
+
+  /* --- recessed wells: LIGHT neumorphic insets; dark edge on the editable well.
+         The near-black OLED values exist ONLY in html[data-theme="dark"]. --- */
+  --well-bg: #ede2cd;
+  --well-line: #dccdb2;
+  --well-edge: #33251a;
+  --well-text: #2c2118;
+  --well-muted: #66584a; /* was #8a7a68 (3.2:1) — fails AA */
+  --feed-bubble: #fbf5ea;
+  --mark-raw-fg: #8a4d00;
+  --mark-raw-bg: rgba(217, 140, 30, 0.16);
+  --mark-ok-fg: #0e6b52;
+  --mark-ok-bg: rgba(20, 128, 96, 0.13);
+  --sh-well:
+    inset 2px 2px 4px rgba(140, 98, 58, 0.50),
+    inset -2px -2px 4px rgba(255, 255, 255, 0.90),
+    inset 6px 6px 14px rgba(140, 98, 58, 0.42),
+    inset -6px -6px 14px rgba(255, 255, 255, 0.95);
+
+  /* --- shape + shadow (radii 20/14/13/9) --- */
+  --r-panel: 20px;
+  --r-well: 14px;
+  --r-ctrl: 13px;
+  --r-sm: 9px;
+  --shadow-menu: 0 6px 20px rgba(60, 35, 15, 0.18);
+
+  --mono: ui-monospace, "Cascadia Code", Consolas, "SF Mono", monospace;
+  --star-display: none;
+}
+
+/* ---------------------------------------------------------------------------
+   OCEAN DARK (dark) — same token names, swapped values only. This is the ONLY
+   theme with the near-black OLED well treatment.
+   --------------------------------------------------------------------------- */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #040814;
+  --bg-canvas:
+    radial-gradient(ellipse 80% 52% at 20% 8%, rgba(36, 56, 108, 0.16), transparent 58%),
+    radial-gradient(ellipse 70% 48% at 84% 18%, rgba(44, 62, 114, 0.12), transparent 56%),
+    radial-gradient(ellipse 70% 58% at 50% 96%, rgba(18, 32, 68, 0.18), transparent 64%),
+    linear-gradient(180deg, #040814 0%, #070e20 48%, #040917 100%);
+  --panel: rgba(20, 26, 40, 0.89);
+  --panel-deep: #0f1524;
+  --ink: #d8d0c6;
+  --brand-word-color: #d68f58;
+  --update-face: var(--brand-word-color);
+  --update-ink: var(--bg);
+  --muted: #8896b0;
+  --dim: #65738e;
+  --line: rgba(148, 168, 206, 0.2);
+  --line-soft: rgba(148, 168, 206, 0.12);
+  --muted-bg: rgba(148, 168, 206, 0.08);
+  --chip: #1a2030;
+
+  --neu-hi: rgba(210, 224, 245, 0.06);
+  --neu-lo: rgba(0, 0, 0, 0.5);
+  --sh-chassis: 0 14px 32px rgba(0, 0, 0, 0.42);
+  --sh-btn: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --sh-chip: none;
+  --sh-neu-out: 0 3px 8px rgba(0, 0, 0, 0.4);
+  --sh-neu-in: inset 0 3px 8px rgba(0, 0, 0, 0.5);
+  --sh-field: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+  --sh-press: inset 0 3px 8px rgba(0, 0, 0, 0.4);
+  --seam: rgba(148, 168, 206, 0.14);
+  --seam-hi: rgba(0, 0, 0, 0.4);
+
+  /* Midnight Copper accent family (owner combo 2026-12-01) */
+  --accent: #cf724d;
+  --accent-ink: #fff8f3;
+  --accent-soft: rgba(214, 120, 82, 0.16);
+  --accent-line: rgba(229, 147, 111, 0.4);
+  --clay-primary-bg:
+    var(--clay-grain) 0 0 / 180px 180px repeat,
+    radial-gradient(130% 150% at 28% 12%, rgba(255, 196, 168, .14) 0%, rgba(255, 196, 168, 0) 48%),
+    linear-gradient(165deg, #b05e3c 0%, #8f4728 52%, #6f321b 100%);
+  --update-bg: #b55938;
+  --sh-clay-primary:
+    inset 0 2px 3px rgba(255, 255, 255, 0.28),
+    inset 0 -5px 8px rgba(0, 0, 0, 0.35),
+    0 6px 14px rgba(120, 45, 20, 0.45);
+  --sh-clay-primary-btn:
+    inset 0 2px 3px rgba(255, 255, 255, 0.28),
+    inset 0 -5px 8px rgba(0, 0, 0, 0.35),
+    0 3px 11px rgba(120, 45, 20, 0.4);
+  --focus-ring: #e5936f;
+
+  --ok: #79cfa9;
+  --ok-soft: rgba(109, 201, 164, 0.14);
+  --danger: #e48492;
+  --danger-soft: rgba(223, 131, 148, 0.14);
+  --warn: #e2be84;
+  --warn-soft: rgba(229, 178, 108, 0.14);
+  --amber: #e89d7c;                    /* drift (i) tokens — Midnight Copper pair */
+  --amber-soft: rgba(229, 147, 111, 0.14);
+  --info: #7ccce0;                     /* Ready keeps the cool ice-cyan (spec §6 note) */
+  --info-soft: rgba(124, 204, 224, 0.14);
+  --ok-glow: rgba(109, 201, 164, 0.55);
+  --warn-glow: rgba(212, 166, 92, 0.5);
+
+  /* Smoked Copper OLED wells: near-black in the DARK theme only */
+  --well-bg: #0d111b;
+  --well-line: rgba(164, 178, 208, 0.12);
+  --well-edge: rgba(226, 146, 110, 0.34);
+  --well-text: #c4bcb1;
+  --well-muted: #8a95ab;
+  --feed-bubble: #141926;
+  --mark-raw-fg: #e495a4;
+  --mark-raw-bg: rgba(223, 131, 148, 0.20);
+  --mark-ok-fg: #79cfa9;
+  --mark-ok-bg: rgba(109, 201, 164, 0.15);
+  --sh-well: inset 0 4px 12px rgba(0, 0, 0, 0.72);
+
+  --shadow-menu: 0 6px 20px rgba(0, 0, 0, 0.55);
+
+  --star-display: block;
+}
+
+/* sparse static star field — Ocean Dark only */
+.stars {
+  display: var(--star-display);
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, var(--accent-ink), transparent),
+    radial-gradient(1px 1px at 34% 62%, var(--ink), transparent),
+    radial-gradient(1.5px 1.5px at 58% 28%, var(--accent-ink), transparent),
+    radial-gradient(1px 1px at 79% 74%, var(--ink), transparent),
+    radial-gradient(1px 1px at 91% 12%, var(--accent-ink), transparent),
+    radial-gradient(1.5px 1.5px at 22% 86%, var(--ink), transparent);
+  background-size: 420px 380px;
+  opacity: 0.5;
+}
+
+/* =============================================================================
+   BASE
+   ========================================================================== */
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  background: var(--bg-canvas) fixed, var(--bg);
+  background-attachment: fixed;
+  color: var(--ink);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  /* the tabs rail must sit on the header's true center.
+     space-between only centers a middle child when the side blocks are equal
+     width (brand ≪ status pills pushed it left). 1fr auto 1fr pins it;
+   minmax(0, 1fr) lets the sides shrink so the wordmark can collapse. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  position: relative;
+  z-index: 2;
+}
+
+header .brand { justify-self: start; }
+header .header-right { justify-self: end; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand h1 { font-size: 17px; margin: 0; white-space: nowrap; }
+.brand-ico {
+  width: 34px; height: 34px; border-radius: var(--r-ctrl);
+  display: grid; place-items: center; flex: none;
+  background: var(--clay-primary-bg);
+  box-shadow: var(--sh-clay-primary);
+  color: var(--accent-ink);
+}
+/* gold C icon (raster) fills the whole brand chip; PNG corners are transparent */
+.brand-ico { background: transparent; box-shadow: none; overflow: hidden; }
+.brand-ico img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: var(--r-ctrl); }
+
+.header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* compact always-visible service pill: state dot only, NO scan time (owner spec) */
+/* The ONE connection indicator: the former big hero pill,
+   now compact in the app header. Full honest line + the animation (spinner whilst
+   connecting → tick → first-visit glow). The small duplicate chip is retired. */
+#navbar-check {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 12.5px; font-weight: 600;
+  /* the chip is back ("bring the chip back") — the exact pre-9027c27
+     values, the build in his crop. Still a status span, never a control. */
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--panel-deep);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  box-shadow: var(--sh-btn);
+  min-height: 28px;
+  white-space: nowrap;
+}
+#navbar-check .navbar-check-spin {
+  width: 11px; height: 11px; flex: none;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  border-top-color: var(--accent);
+  animation: navbar-check-spin 0.9s linear infinite;
+}
+@keyframes navbar-check-spin { to { transform: rotate(360deg); } }
+#navbar-check .navbar-check-tick { display: none; color: var(--ok); }
+#navbar-check[data-state="ok"] {
+  background: var(--ok-soft);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+#navbar-check[data-state="ok"] .navbar-check-spin { display: none; }
+#navbar-check[data-state="ok"] .navbar-check-tick { display: inline-flex; }
+#navbar-check[data-state="error"] {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+  font-size: 11.5px;
+}
+#navbar-check[data-state="error"] .navbar-check-spin { display: none; }
+#navbar-check[data-state="error"] .navbar-check-tick { display: none; }
+#navbar-check[data-state="restarting"] {
+  border-color: var(--accent-line);
+}
+/* the one restrained glow on the connecting→tick moment (contract §7) */
+#navbar-check.just-connected { animation: navbar-check-glow 1.4s ease-out 1; }
+@keyframes navbar-check-glow {
+  0% { box-shadow: 0 0 0 0 var(--ok-glow); }
+  100% { box-shadow: 0 0 0 8px transparent; }
+}
+/* first-load prune: the honest line shows on load, then the
+   words collapse to zero width and the chip shrinks to the tick, saving navbar
+   space. The text stays in the DOM; the aria-label carries the full status. */
+#navbar-check-text { overflow: hidden; white-space: nowrap; }
+#navbar-check.pruned { padding: 5px 8px; gap: 0; }
+#navbar-check.pruned #navbar-check-text {
+  max-width: 0; opacity: 0; margin: 0; padding: 0;
+}
+#navbar-check:not(.pruned) #navbar-check-text {
+  transition: max-width .28s ease, opacity .28s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  #navbar-check, #navbar-check-text, #navbar-check.pruned #navbar-check-text { transition: none; }
+}
+
+main {
+  width: min(1180px, 96vw);
+  margin: 16px auto 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.muted { color: var(--muted); }
+.small { font-size: 11px; padding: 3px 8px; }
+.small-note { font-size: 11px; color: var(--muted); margin: 6px 0 0; }
+.hidden { display: none; }
+
+/* =============================================================================
+   TABS — Home | Vault | Unassigned | History, with count badges (contract §2)
+   ========================================================================== */
+
+/* Tactile rail navbar: recessed rail; the active item is a raised keycap.
+   Light and dark share the demo's 34px tab geometry; light keeps the cream rail + clay
+   terracotta chip. The demo's OLED layers are in the DOM in both themes but inert in light.
+   Dark ports the demo 1:1; the ONLY hue change is the green top trace -> terracotta (owner). */
+.tabs {
+  position: relative;
+  display: inline-flex; align-items: center;
+  /* concentric corners: the inner radius is always outer radius minus
+     the padding, and both stay linked. Equal padding on all four sides, so the gap around
+     the first/last tab is the same above, below and at the ends. */
+  --pad: 4px;
+  --r-out: 14px;
+  padding: var(--pad); border-radius: var(--r-out);
+  background: linear-gradient(180deg, var(--muted-bg) 0%, var(--chip) 100%);
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 2px 6px color-mix(in srgb, var(--ink) 10%, transparent),
+    inset 0 1px 0 var(--seam-hi),
+    0 1px 0 var(--seam-hi);
+  overflow: hidden;
+  user-select: none;
+}
+.nav-tabs-row { position: relative; z-index: 5; display: inline-flex; align-items: center; flex-wrap: nowrap; gap: 2px; }
+.tab {
+  position: relative; z-index: 6;
+  background: none; border: 0; box-shadow: none; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 34px; padding: 0 11px; border-radius: calc(var(--r-out) - var(--pad)); gap: 6px; cursor: pointer;
+  font-family: inherit; font-size: 13px; font-weight: 500; color: var(--muted);
+  transition: all 140ms ease; /* light keeps its approved tactile transition */
+}
+.tab:hover { color: var(--ink); }
+/* zero layout-shift bold reservation (demo .tab-label) */
+.tab .tab-label { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
+.tab .tab-label::after {
+  content: attr(data-label); font-weight: 600; height: 0;
+  visibility: hidden; overflow: hidden; user-select: none; pointer-events: none;
+}
+.tab.active {
+  /* The light theme uses a matte terracotta surface. */
+  color: #fff4ec;
+  font-weight: 600;
+  border: 1px solid rgba(150, 82, 52, .55);
+  border-radius: calc(var(--r-out) - var(--pad)); /* concentric with the rail */
+  box-shadow:
+    0 2px 6px rgba(120, 58, 32, .26),
+    0 1px 1px rgba(120, 58, 32, .22),
+    inset 0 1px 0 rgba(255, 228, 214, .30),
+    inset 0 -2px 3px rgba(95, 42, 22, .20);
+  text-shadow: 0 1px 1px rgba(90, 30, 10, .35);
+  transition: background .2s, box-shadow .2s, transform .1s;
+  padding: 0 11px;
+  position: relative;
+}
+.tab.active:hover {
+  color: #fff4ec;
+  filter: brightness(1.06);
+  box-shadow:
+    0 3px 8px rgba(120, 58, 32, .30),
+    inset 0 1px 0 rgba(255, 232, 220, .35),
+    inset 0 -2px 3px rgba(95, 42, 22, .22);
+}
+
+/* One clay material for every solid terracotta object, both themes: all buttons ride --clay-primary-bg, the active tab's color. */
+.tab.active:active { transform: translateY(1px); }
+.tab .tab-cnt {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 19px; padding: 0 5.5px; margin-left: 0;
+  font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+  font-variant-numeric: tabular-nums; line-height: 1;
+  background: none; border: 0; border-radius: 999px;
+  color: #481A16; /* the count = warning red #481A16, and the white vanilla chip is dead */
+}
+.tab.active .tab-cnt { background: none; color: #481A16; border-color: transparent; }
+.tab .tab-cnt.attn { background: none; color: #481A16; border-color: transparent; }
+.tab .tab-cnt.info { background: none; color: #481A16; border-color: transparent; }
+
+/* demo instrument layers — rendered in the DOM, switched off in light */
+.oled-health-trace, .nav-hover-ghost, .nav-active-pill, .nav-optical-beam { display: none; }
+
+/* ---- dark = the demo's OLED instrument, verbatim. The ONLY hue change: the demo's
+   green top health trace is terracotta. ---- */
+html[data-theme="dark"] .tabs {
+  padding: var(--pad); border-radius: var(--r-out);
+  background: linear-gradient(180deg, #0d1322 0%, #090e1a 100%);
+  border: 1px solid rgba(148, 168, 198, 0.15);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.65);
+}
+html[data-theme="dark"] .nav-tabs-row { flex-wrap: nowrap; gap: 2px; }
+html[data-theme="dark"] .tab {
+  /* the demo tab has NO border of its own (the pill layer owns the rim); the light
+     base border would add 2px per tab and break the demo geometry */
+  height: 34px; padding: 0 11px; border: 0; border-radius: calc(var(--r-out) - var(--pad)); gap: 6px;
+  font-size: 13px; font-weight: 500; color: #a5998c;
+  background: transparent; box-shadow: none;
+  transition: color 200ms ease; /* demo tab motion */
+}
+html[data-theme="dark"] .tab:hover { color: #e2d8cb; }
+html[data-theme="dark"] .tab.active {
+  color: #d7e7ec; font-weight: 600; padding: 0 11px;
+  background: transparent; border-color: transparent; box-shadow: none;
+}
+html[data-theme="dark"] .oled-health-trace {
+  display: block; position: absolute; top: 0; left: 14px; right: 14px;
+  height: 1.5px; border-radius: 999px; opacity: 1;
+  pointer-events: none; z-index: 9;
+  background: linear-gradient(90deg, transparent 0%, rgba(238, 146, 105, 0.55) 32%, rgba(238, 146, 105, 0.95) 50%, rgba(238, 146, 105, 0.55) 68%, transparent 100%);
+  transition: opacity 240ms ease, background 260ms ease;
+}
+html[data-theme="dark"] .nav-hover-ghost {
+  display: block; position: absolute; top: var(--pad); left: 0; height: calc(100% - var(--pad) * 2);
+  width: 0; border-radius: calc(var(--r-out) - var(--pad)); background: rgba(255, 245, 232, 0.06);
+  opacity: 0; pointer-events: none; z-index: 2;
+  transition: opacity 170ms ease, background-color 220ms ease;
+  will-change: transform, width;
+}
+html[data-theme="dark"] .nav-active-pill {
+  display: block; position: absolute; top: var(--pad); left: 0; height: calc(100% - var(--pad) * 2);
+  width: 0; border-radius: calc(var(--r-out) - var(--pad)); pointer-events: none; z-index: 3;
+  background: linear-gradient(180deg, #1b2438 0%, #151d2e 100%);
+  border: 1px solid rgba(229, 147, 111, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 230, 0.12), 0 4px 12px -4px rgba(0, 0, 0, 0.72);
+  transition: background 240ms ease, border-color 240ms ease, box-shadow 240ms ease, opacity 200ms ease;
+  will-change: transform, width;
+}
+html[data-theme="dark"] .nav-optical-beam {
+  display: block; position: absolute; bottom: var(--pad); left: 0; height: 2px;
+  width: 0; border-radius: calc(var(--r-out) - var(--pad)); opacity: 1; pointer-events: none; z-index: 8;
+  background: linear-gradient(90deg, #ae5535, #e5936f, #ae5535);
+  box-shadow: 0 0 8px rgba(214, 120, 82, 0.3);
+  will-change: transform, width;
+  transition: opacity 220ms ease, background 220ms ease, box-shadow 220ms ease;
+}
+html[data-theme="dark"] .tab .tab-cnt {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 19px; padding: 0 5.5px; margin-left: 0;
+  border-radius: 999px; border: 1px solid rgba(255, 245, 232, 0.14);
+  font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+  font-variant-numeric: tabular-nums; line-height: 1;
+  background: rgba(255, 245, 232, 0.08); color: #d6cbc0;
+}
+html[data-theme="dark"] .tab.active .tab-cnt { background: rgba(255, 245, 232, 0.08); color: #d6cbc0; border-color: rgba(255, 245, 232, 0.14); }
+html[data-theme="dark"] .tab .tab-cnt.attn { background: rgba(224, 90, 84, 0.18); color: #ff9c96; border-color: rgba(224, 90, 84, 0.42); }
+html[data-theme="dark"] .tab .tab-cnt.info { background: rgba(255, 245, 232, 0.08); color: #d6cbc0; border-color: rgba(255, 245, 232, 0.14); }
+
+/* the demo shrinks the rail on narrow screens (line-for-line from the lab) */
+@media (max-width: 640px) {
+  html[data-theme] .tab { height: 31px; padding: 0 7px; font-size: 11.5px; gap: 4px; }
+  html[data-theme] .tab.active { padding: 0 7px; }
+}
+
+/* below ~760px the rail can outgrow the two 1fr columns; wrap instead of
+   fighting the grid (centering only matters on the real desktop width) */
+@media (max-width: 760px) {
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; }
+  header .header-right { justify-self: auto; }
+}
+
+/* half width: the rail folds into one pill - prev | title | next.
+   The pill inherits the RAIL's own material: same 44px height, 14px outer curve,
+   4px pad, beige in light and OLED navy in dark. Base is hidden; the 1010px block
+   swaps it in for #tabs. */
+.nav-compact {
+  display: none; align-items: center; gap: 2px; padding: 4px; border-radius: 14px;
+  height: 44px; position: relative;
+  background: linear-gradient(180deg, var(--muted-bg) 0%, var(--chip) 100%);
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 2px 6px color-mix(in srgb, var(--ink) 10%, transparent),
+    inset 0 1px 0 var(--seam-hi),
+    0 1px 0 var(--seam-hi);
+}
+.nav-compact-arrow {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 34px; padding: 0; border: 0; border-radius: 10px; background: none;
+  color: var(--muted); font: 600 16px/1 var(--mono); cursor: pointer;
+  transition: color .15s ease, background .15s ease, transform .1s ease;
+}
+.nav-compact-arrow:hover, .nav-compact-arrow:focus-visible { color: var(--ink); background: var(--muted-bg); outline: none; }
+.nav-compact-arrow:focus-visible { box-shadow: 0 0 0 2px var(--focus-ring); }
+.nav-compact-arrow:active { color: var(--accent); transform: translateY(1px); }
+/* the title wears the active tab's chip (clay in light, OLED pill in dark) */
+.nav-compact-title {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 74px; height: 34px; padding: 0 14px; border-radius: 10px;
+  font-size: 12.5px; font-weight: 600; color: #fff4ec;
+  border: 1px solid rgba(150, 82, 52, .55);
+  box-shadow:
+    0 2px 6px rgba(120, 58, 32, .26),
+    0 1px 1px rgba(120, 58, 32, .22),
+    inset 0 1px 0 rgba(255, 228, 214, .30),
+    inset 0 -2px 3px rgba(95, 42, 22, .20);
+  text-shadow: 0 1px 1px rgba(90, 30, 10, .35);
+  white-space: nowrap; overflow: hidden;
+}
+html[data-theme="dark"] .nav-compact {
+  background: linear-gradient(180deg, #0d1322 0%, #090e1a 100%);
+  border-color: rgba(148, 168, 198, 0.15);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.65);
+}
+/* the rail's terracotta top trace, same geometry as .oled-health-trace */
+html[data-theme="dark"] .nav-compact::before {
+  content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 1.5px;
+  border-radius: 999px; pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(238, 146, 105, 0.55) 32%, rgba(238, 146, 105, 0.95) 50%, rgba(238, 146, 105, 0.55) 68%, transparent 100%);
+}
+html[data-theme="dark"] .nav-compact-title {
+  background: linear-gradient(180deg, #1b2438 0%, #151d2e 100%);
+  background-blend-mode: normal;
+  color: #d7e7ec; border-color: rgba(229, 147, 111, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 230, 0.12), 0 4px 12px -4px rgba(0, 0, 0, 0.72);
+  text-shadow: none;
+}
+/* the copper beam under the active title, as in the full rail */
+html[data-theme="dark"] .nav-compact-title::after {
+  content: ""; position: absolute; left: 12px; right: 12px; bottom: 4px; height: 2px;
+  border-radius: 999px; pointer-events: none;
+  background: linear-gradient(90deg, #ae5535, #e5936f, #ae5535);
+  box-shadow: 0 0 8px rgba(214, 120, 82, 0.3);
+}
+html[data-theme="dark"] .nav-compact-arrow { color: #a5998c; }
+html[data-theme="dark"] .nav-compact-arrow:hover, html[data-theme="dark"] .nav-compact-arrow:focus-visible {
+  color: #e2d8cb; background: rgba(255, 245, 232, 0.06);
+}
+html[data-theme="dark"] .nav-compact-arrow:active { color: #e5936f; }
+/* the title slides in from the direction of travel; Docs → Home keeps going */
+.nav-compact-title.slide-next { animation: compactNext .24s cubic-bezier(.22, 1, .36, 1); }
+.nav-compact-title.slide-prev { animation: compactPrev .24s cubic-bezier(.22, 1, .36, 1); }
+@keyframes compactNext { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+@keyframes compactPrev { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .nav-compact-title.slide-next, .nav-compact-title.slide-prev { animation: none; }
+}
+
+/* tab peek: the floating story card under a hovered/focused tab.
+   Desktop only - composer.js gates it at the 1010px breakpoint. */
+.nav-peek {
+  position: fixed; top: 0; left: 0; z-index: 80; pointer-events: none;
+  opacity: 0; transform: translate3d(-50%, -6px, 0) scale(0.96);
+  transition: opacity 160ms ease, transform 210ms cubic-bezier(.22, 1, .36, 1), left 210ms cubic-bezier(.22, 1, .36, 1);
+  will-change: left, transform, opacity;
+}
+.nav-peek.is-visible { opacity: 1; transform: translate3d(-50%, 0, 0) scale(1); }
+.nav-peek-card {
+  position: relative; display: inline-flex; align-items: center; gap: 8px;
+  padding: 6.5px 11.5px; border-radius: 10px; white-space: nowrap;
+}
+.nav-peek-caret {
+  position: absolute; top: -5px; left: 50%; width: 9px; height: 9px;
+  transform: translateX(-50%) rotate(45deg);
+}
+.nav-peek-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.nav-peek-title { font: 10px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.nav-peek-sep { opacity: .5; }
+.nav-peek-detail { font-size: 11.5px; font-weight: 500; }
+/* dark: the demo's OLED card */
+html[data-theme="dark"] .nav-peek-card {
+  background: linear-gradient(180deg, #1f1c18 0%, #141210 100%);
+  border: 1px solid rgba(255, 244, 228, 0.13); color: #f4ece0;
+  box-shadow: 0 14px 28px -8px rgba(16, 11, 6, 0.54), inset 0 1px 0 rgba(255, 244, 228, 0.1);
+}
+html[data-theme="dark"] .nav-peek-caret { background: #1f1c18; border-left: 1px solid rgba(255, 244, 228, 0.13); border-top: 1px solid rgba(255, 244, 228, 0.13); }
+html[data-theme="dark"] .nav-peek-title { color: #a5998c; }
+/* light: the same card on the app's own panel material */
+html[data-theme="light"] .nav-peek-card {
+  background: var(--panel); border: 1px solid var(--line); color: var(--ink);
+  box-shadow: 0 12px 24px -8px color-mix(in srgb, var(--ink) 26%, transparent), inset 0 1px 0 var(--seam-hi);
+}
+html[data-theme="light"] .nav-peek-caret { background: var(--panel); border-left: 1px solid var(--line); border-top: 1px solid var(--line); }
+html[data-theme="light"] .nav-peek-title { color: var(--muted); }
+
+.tab-pane { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tab-pane.hidden { display: none; }
+
+/* =============================================================================
+   HERO — brand line + the BIG service pill (owner verbatim spec, contract §3)
+   ========================================================================== */
+
+.hero {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  box-shadow: var(--sh-chassis);
+  padding: 18px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.hero-title { font-size: 21px; font-weight: 700; margin: 0; }
+/* =============================================================================
+   HOME — ONE neumorphic chassis ("the 3 components of
+   the home must be link together as a whole... it look better than bento").
+   The composer, protection overview and warn strip are SECTIONS of one soft
+   extruded body; sections are separated by subtle inset seams (one dark
+   hairline + one light hairline = a groove), never by card gaps. Narrow
+   viewports stack the sections, each keeping a visible seam so they never blur
+   into one blob.
+   ========================================================================== */
+
+.chassis {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: stretch;
+  background: var(--panel);
+  border-radius: var(--r-panel);
+  box-shadow: var(--sh-chassis);
+  overflow: hidden; /* section tints never poke past the soft corners */
+}
+.sec-composer { grid-column: span 7; }
+/* the overview tile hugs its own content. Without
+   align-self it stretches to the App Connect tile's height and the
+   margin-top:auto actions row (Cloak all / Repair / scan strip) gets pushed
+   to the bottom, leaving a big gap under the stat tiles. */
+.sec-overview { grid-column: span 5; align-self: start; }
+.sec-warn { grid-column: 1 / -1; }
+
+.chassis-sec {
+  position: relative;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.chassis-sec h2 { font-size: 15px; margin: 0; }
+.tile-actions { display: flex; gap: 8px; margin-top: auto; }
+.tile-actions > button { flex: 1; }
+
+/* seams: a groove drawn on a pseudo-element so animations (flash) never eat it */
+.chassis-sec::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sec-composer::before {
+  box-shadow: inset -1px 0 0 var(--seam), inset -2px 0 0 var(--seam-hi);
+}
+.sec-warn::before {
+  box-shadow: inset 0 1px 0 var(--seam), inset 0 2px 0 var(--seam-hi);
+}
+@media (max-width: 1080px) {
+  .sec-composer { grid-column: 1 / -1; }
+  .sec-overview { grid-column: 1 / -1; }
+  .sec-composer::before {
+    box-shadow: inset 0 -1px 0 var(--seam), inset 0 -2px 0 var(--seam-hi);
+  }
+}
+
+/* --- dual-well composer: LIGHT neumorphic inset wells (the two
+       dark rectangles die in light mode; OLED survives only in Ocean Dark).
+       Micro-labels sit ABOVE their own well, left-aligned to it, exactly the
+       width of the well block (mono, uppercase, letterspaced; the hint rides
+       right after the label, never justified across the full split). --- */
+
+.well-block { display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1; }
+/* Sentence-case pane headings: plain words, one
+   line each — the uppercase mono micro-label style is retired. */
+.well-label {
+  display: flex; align-items: baseline; justify-content: flex-start; gap: 10px;
+  font-size: 12.5px; line-height: 1.4; font-weight: 600;
+  color: var(--ink);
+}
+.well {
+  background: var(--well-bg);
+  color: var(--well-text);
+  border: 1px solid var(--well-line);
+  border-radius: var(--r-well);
+  box-shadow: var(--sh-well);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+/* the ONE dark high-contrast line: a THIN 1.5px frame around the editable well
+   in light mode — an accent, not a dominating border (owner screenshots). */
+/* no dark border lines — depth comes from the inset shadow pair. */
+.well-edit { border: none; }
+/* wells back at their natural 170px floor — the stretch-fill
+   is RETIRED (the gap reads better to the owner); the dead space above the buttons stays. */
+/* Placeholders read as EXAMPLES, never as content: plain —
+   no italic — and one step back from the ink. The color stays at/above the 4.5:1 floor
+   (a lighter grey would fail WCAG AA), so the recession comes from tone + one line. */
+/* Shortcut hint removed */
+
+/* (i) reveals the hidden overview warning */
+.info-btn {
+  border-radius: 999px; width: 22px; min-width: 22px; height: 22px; padding: 0;
+  font-style: italic; font-weight: 700; line-height: 1;
+}
+
+/* --- overview: 4 stat filter tiles (Home + Vault) — extruded soft toggles,
+       pressed = pressed INTO the surface --- */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.stat {
+  appearance: none;
+  text-align: left;
+  cursor: pointer;
+  /* demo tile, demo shape + explicit outline + soft float */
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+  padding: 16px 18px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--panel);
+  box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.28), 0 2px 6px -2px rgba(0, 0, 0, 0.14);
+  color: var(--ink);
+  font: inherit;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+/* dark tiles take the demo's own stat-tile gradient (Midnight Copper spec §1) */
+html[data-theme="dark"] .stat {
+  background: linear-gradient(180deg, rgba(25, 33, 50, 0.85) 0%, rgba(20, 27, 42, 0.9) 100%);
+  border-color: rgba(148, 168, 198, 0.1);
+}
+.stat:hover { transform: translateY(-1px); }
+.stat[aria-pressed="true"] {
+  box-shadow: var(--sh-neu-in), 0 0 0 1.5px var(--accent);
+  transform: none;
+}
+.stat-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12.5px; font-weight: 700; }
+.stat b { font: 700 24px/1.1 var(--mono); }
+.vault-stats .stat b { font-size: 26px; }
+.vault-stats .stat-top { font-size: 13.5px; }
+.vault-stats .stat .sub { font-size: 12px; margin-top: 2px; }
+.stat .sub { font-size: 11.5px; color: var(--muted); }
+
+/* gentle wake, light only: the label recedes into a
+   kicker. The tile shadow, numeral size and focus ring were rolled back on
+   request. */
+html:not([data-theme="dark"]) .stat-top {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.stat--r b { color: var(--danger); }
+.stat--g b { color: var(--ok); }
+.stat--a b { color: var(--warn); }
+.stat--m b { color: var(--accent); }
+/* Unassigned is a saved-key total, not a warning: info tone, never danger/amber. */
+.stat--i b { color: var(--info); }
+
+/* the 5th tile takes the full row instead of leaving a dead half-cell */
+.stat--full { grid-column: 1 / -1; }
+
+/* --- service line inside the Overview section (diagnostics + restart live here) --- */
+.svc-line {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+}
+.svc-health { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+.svc-actions { display: flex; gap: 6px; }
+
+.diag-card {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 10px 12px;
+  background: var(--panel-deep);
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctrl);
+  box-shadow: var(--sh-btn);
+  font-size: 12.5px;
+}
+.diag-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.diag-row .diag-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.diag-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.diag-dot.diag-ok { background: var(--ok); }
+.diag-dot.diag-warn { background: var(--warn); }
+.diag-dot.diag-fail { background: var(--danger); }
+.diag-note { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+.diag-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; }
+
+/* --- warn strip: the chassis's bottom seam section (no own card chrome).
+       Its single Fix control is a FOCUS LINK (scroll + flash the Overview
+       Fix-all) — never a second fix action. --- */
+.warn-strip {
+  position: relative; /* anchors the .sec-warn seam pseudo-element */
+  min-width: 0;
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+  padding: 12px 18px;
+  background: var(--warn-soft);
+  color: var(--ink);
+  font-size: 13px;
+}
+.warn-strip b { color: var(--warn); }
+.warn-strip.hidden { display: none; }
+.warn-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.warn-link {
+  background: none; border: none; box-shadow: none;
+  color: var(--warn); font-weight: 700; cursor: pointer;
+  text-decoration: underline; font: inherit;
+  padding: 4px 6px;
+}
+.warn-link:hover { color: var(--ink); }
+.warn-strip.flash, #tile-overview.flash { animation: warn-flash 1.2s ease-out 1; }
+/* Audit 2026-11-10 #7: the revocation honesty line was the quietest text on the page
+   (11px muted inside the strip). Body size in ink — "Revoke it in the provider console"
+   reads with the weight its risk deserves. */
+.warn-strip .small-note { font-size: 13px; color: var(--ink); margin-top: 2px; }
+@keyframes warn-flash {
+  0% { box-shadow: 0 0 0 0 var(--warn-glow); }
+  100% { box-shadow: 0 0 0 12px transparent; }
+}
+
+/* =============================================================================
+   BUTTONS — clay system on the primary/danger classes; secondary/default get
+   the soft neumorphic extrusion (light theme). 6 states: hover / active /
+   pressed / on / disabled / focus ring.
+   ========================================================================== */
+
+button {
+  font: inherit;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  padding: 7px 14px;
+  cursor: pointer;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--sh-btn);
+}
+button.primary {
+  background: var(--clay-primary-bg);
+  /* a transparent 1px border keeps the outer box identical to the secondary buttons */
+  border: 1px solid transparent;
+  color: var(--accent-ink);
+  box-shadow: var(--sh-clay-primary-btn);
+  font-weight: 600;
+}
+button.primary:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
+button.primary:active:not(:disabled) { transform: translateY(1px); box-shadow: var(--sh-press); }
+button.primary:disabled {
+  /* 7A inert clay: no gradient, no shadow, still a button shape
+     but visibly not one you can press. */
+  opacity: 1; cursor: not-allowed; box-shadow: none; transform: none; font-weight: 600;
+  background: #d8c3b2; color: #8a7364; border-color: #c9b3a1;
+  background-blend-mode: normal;
+}
+html[data-theme="dark"] button.primary:disabled {
+  background: #3a2e28; color: #8f7c70; border-color: #4a3a32;
+}
+button.secondary { color: var(--muted); }
+button.secondary:hover:not(:disabled) { color: var(--ink); border-color: var(--accent-line); }
+button.secondary:active:not(:disabled) { transform: translateY(1px); box-shadow: var(--sh-neu-in); }
+button.danger { background: var(--danger); border-color: var(--danger); color: var(--accent-ink); }
+button:disabled { opacity: 0.6; cursor: default; }
+
+/* Shield switch in the header — the MASTER control:
+   ON = the Shield process runs in this session (tray icon) + armed; OFF =
+   stopped (tray icon gone). Honest states: on / off / not-running /
+   starting… / stopping… Liveness always wins the display. */
+.shield-switch {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--panel); border: 1px solid var(--line);
+  padding: 4px 10px 4px 6px; border-radius: 999px;
+}
+.shield-track {
+  width: 30px; height: 16px; border-radius: 999px;
+  background: var(--muted-bg); border: 1px solid var(--line);
+  display: inline-flex; align-items: center; padding: 1px;
+  transition: background 0.15s ease;
+}
+.shield-knob {
+  width: 12px; height: 12px; border-radius: 50%;
+  background: var(--dim); transition: transform 0.15s ease, background 0.15s ease;
+}
+.shield-switch[aria-pressed="true"] .shield-track { background: var(--ok-soft); border-color: var(--ok); }
+.shield-switch[aria-pressed="true"] .shield-knob { transform: translateX(14px); background: var(--ok); }
+.shield-switch[aria-pressed="true"] .shield-label { color: var(--ok); font-weight: 600; }
+.shield-switch[data-state="starting"] .shield-track,
+.shield-switch[data-state="stopping"] .shield-track { background: var(--warn-soft); border-color: var(--warn); }
+.shield-switch[data-state="starting"] .shield-knob,
+.shield-switch[data-state="stopping"] .shield-knob { background: var(--warn); }
+.shield-switch[data-state="starting"] .shield-label,
+.shield-switch[data-state="stopping"] .shield-label { color: var(--warn); font-weight: 600; }
+/* Audit 2026-11-10 #2: Shield OFF is the most important fact in a security tool — the
+   old grey OFF read exactly like a disabled setting. OFF / not-running get the danger
+   treatment (not protecting = red); retry stays amber (uncertain, not known-off). */
+.shield-switch[data-state="off"] .shield-track,
+.shield-switch[data-state="not-running"] .shield-track { background: var(--danger-soft); border-color: var(--danger); }
+.shield-switch[data-state="off"] .shield-knob,
+.shield-switch[data-state="not-running"] .shield-knob { background: var(--danger); }
+.shield-switch[data-state="off"] .shield-label { color: var(--danger); font-weight: 600; }
+.shield-switch[data-state="not-running"] .shield-label { color: var(--danger); font-weight: 600; font-style: italic; }
+.shield-switch[data-state="unknown"] .shield-track { background: var(--warn-soft); border-color: var(--warn); }
+.shield-switch[data-state="unknown"] .shield-knob { background: var(--warn); }
+.shield-switch[data-state="unknown"] .shield-label { color: var(--warn); font-weight: 600; font-style: italic; }
+.shield-switch[data-state="retry"] .shield-track { background: var(--warn-soft); border-color: var(--warn); }
+.shield-switch[data-state="retry"] .shield-knob { background: var(--warn); }
+.shield-switch[data-state="retry"] .shield-label { color: var(--warn); font-weight: 600; }
+.shield-label { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+/* Icon-only theme toggle (, from the glass-light-toggle
+   experiment): frosted pill, edge-lit; the knob slides sun-left ↔ moon-right and the
+   two icons crossfade. Neutral rim only — no colored halos. */
+.theme-toggle {
+  position: relative;
+  width: 40px; height: 24px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--well-bg);
+  box-shadow: var(--sh-btn), inset 0 1px 0 0 rgba(255, 255, 255, 0.55);
+  cursor: pointer;
+  flex: none;
+}
+.theme-toggle .tt-knob {
+  position: absolute; top: 1px; left: 1px;
+  width: 20px; height: 20px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 3px rgba(44, 33, 24, 0.18);
+  transition: transform 0.25s ease;
+}
+.theme-toggle .tt-sun { color: var(--warn); opacity: 0; transition: opacity 0.2s ease; }
+.theme-toggle .tt-moon { color: var(--dim); opacity: 1; position: absolute; transition: opacity 0.2s ease; }
+html[data-theme="dark"] .theme-toggle {
+  background: var(--well-bg);
+  box-shadow: var(--sh-btn), inset 0 1px 0 0 rgba(255, 255, 255, 0.10);
+}
+html[data-theme="dark"] .theme-toggle .tt-knob { transform: translateX(16px); }
+html[data-theme="dark"] .theme-toggle .tt-sun { opacity: 1; color: var(--well-text); }
+html[data-theme="dark"] .theme-toggle .tt-moon { opacity: 0; }
+
+/* focus ring everywhere (terracotta in light, ocean blue in dark) */
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 4px; }
+
+/* =============================================================================
+   DASHBOARD TABLE (Vault tab + reuse)
+   ========================================================================== */
+
+.stored-panel {
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--panel);
+  box-shadow: var(--sh-chassis);
+  padding: 26px 28px; /* demo spacing — the compact 12/16 read as crowded */
+}
+.stored-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap;
+}
+.stored-head h2 { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+.stored-sub { margin-top: 3px; font-size: 13px; line-height: 1.5; }
+.stored-head-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+/* demo toolbar buttons: chunky clay-sm, not mini */
+.stored-head-actions button { min-height: 30px; padding: 6px 12px; font-size: 12.5px; border-radius: var(--r-sm); }
+.stored-head-actions button.primary { min-height: 34px; padding: 8px 14px; font-weight: 700; }
+
+.search-box {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--muted);
+}
+.search-box input {
+  font: 13px var(--mono);
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--sh-field);
+  min-width: 240px;
+}
+.search-box input:focus { outline: 2px solid var(--accent-line); outline-offset: -1px; }
+
+/* --- 2026-11-10 production polish: numeric alignment --- */
+.hist-time, .svc-health, .usage-col, .status-cell { font-variant-numeric: tabular-nums; }
+
+/* universal endpoint bar: the SAME recessed treatment as the wells — a pressed-in
+   neumorphic inset with the thin dark high-contrast line in light mode; the flat
+   1px OLED frame returns only in the dark theme */
+.universal-url {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 13px;
+  background: var(--well-bg);
+  color: var(--well-text);
+  border: none; margin-bottom: 18px;
+  border-radius: var(--r-well);
+  box-shadow: var(--sh-well);
+  padding: 10px 16px;
+}
+html[data-theme="dark"] .universal-url { border-width: 1px; }
+.universal-url code {
+  background: var(--feed-bubble);
+  border: 1px solid var(--well-line);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12.5px;
+  color: var(--mark-ok-fg);
+}
+.universal-url code.inline { padding: 1px 5px; }
+.universal-url .muted { color: var(--well-muted); }
+
+.vault-controls { display: flex; flex-direction: column; gap: 8px; }
+.vault-stats { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.vault-controls { margin-bottom: 16px; }
+@media (max-width: 900px) { .vault-stats { grid-template-columns: 1fr 1fr; } }
+.dash-table-wrap { overflow-x: auto; }
+.dash-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+}
+.dash-table th {
+  text-align: left;
+  font-size: 11.5px;
+  color: var(--muted);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--muted-bg);
+  font-weight: 600;
+  font-family: var(--mono);
+}
+#dash-table { table-layout: fixed; }
+.dash-table .th-app { width: 18%; }
+.dash-table .th-key { width: 32%; }
+.dash-table .th-prov { width: 12%; text-align: center; }
+.dash-table .th-url { width: 20%; }
+.dash-table .th-status { width: 18%; text-align: right; }
+/* Unassigned is 4 columns by default (owner spec 2026-11-09): Key | Reference |
+   Provider | Status — these widths mirror #unassigned-table .detail-inner exactly. */
+#unassigned-table .th-app { width: 26%; }
+#unassigned-table .th-key { width: 26%; }
+#unassigned-table .th-prov { width: 14%; }
+#unassigned-table .th-status { width: 34%; text-align: right; }
+/* Expanded mode (Usage column visible): widths mirror the show-usage grids above. */
+#unassigned-table.show-usage .th-app { width: 22%; }
+#unassigned-table.show-usage .th-key { width: 22%; }
+#unassigned-table.show-usage .th-prov { width: 12%; }
+#unassigned-table.show-usage .th-usage { width: 14%; }
+#unassigned-table.show-usage .th-status { width: 30%; }
+.dash-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: middle;
+}
+
+/* ---- app row ---------------------------------------------------------------------------- */
+
+.dash-app > td { padding: 0 10px; }
+.dash-app { border-bottom: 1px solid var(--line-soft); }
+.app-lbl { display: flex; align-items: center; gap: 10px; padding: 11px 0; min-width: 0; }
+.app-ico {
+  width: 24px; height: 24px; border-radius: 6px;
+  display: grid; place-items: center;
+  font-size: 12px; font-weight: 700;
+  background: var(--accent-soft); border: 1px solid var(--accent-line);
+  color: var(--accent-text); font-family: var(--mono); flex: none;
+}
+.app-ico svg { width: 15px; height: 15px; display: block; }
+.app-name { font-weight: 600; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.key-cell { font-family: var(--mono); font-size: 11.5px; color: var(--muted); min-width: 0; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.key-cell b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.key-cell .none, .url-cell .none { color: var(--dim); font-style: italic; }
+.key-cell .prov { margin-top: 2px; font-size: 11px; color: var(--dim); font-family: var(--mono); word-break: break-all; white-space: normal; }
+.key-cell .ref-short { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; display: inline-block; vertical-align: bottom; }
+/* Click-to-reveal key cells (Unassigned tab, owner spec 2026-11-11): hover promises the
+   reveal, click shows the real key in this cell for 15 s, then it auto re-masks to the tag.
+   Nothing is ever copied — see audit 2026-11-10 H3. */
+.key-cell .ref-short.revealable { cursor: pointer; }
+.key-cell .ref-short.revealed-inline { color: var(--danger); white-space: normal; word-break: break-all; }
+
+.pchip {
+  font-size: 12px; font-weight: 500;
+  background: var(--muted-bg); border: 1px solid var(--line);
+  color: var(--ink);
+  padding: 3px 10px; border-radius: 6px;
+  white-space: nowrap; font-family: var(--mono);
+  max-width: 220px; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: var(--sh-chip);
+}
+.pchip.opens {
+  border-color: var(--accent-line); color: var(--accent-text);
+  background: var(--accent-soft); cursor: pointer;
+}
+.pchip.opens:hover { border-color: var(--accent); }
+.chev {
+  width: 8px; height: 12px; color: var(--dim);
+  transition: transform .12s;
+  background: none; border: none; cursor: pointer; padding: 4px;
+  display: inline-grid; place-items: center;
+  box-shadow: none;
+}
+.chev svg {
+  width: 8px; height: 12px;
+  stroke: currentColor; fill: none;
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+tr.open .chev { transform: rotate(90deg); }
+tr.open .pchip.opens { border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); }
+
+.url-cell { font-family: var(--mono); font-size: 12px; color: var(--dim); overflow: hidden; overflow-wrap: anywhere; }
+.url-cell .u-proxy { color: var(--ok); }
+/* Owner rule 2026-11-30: a not-yet-cloaked key's real provider url is flagged RED. */
+.url-cell .u-proxy.raw { color: var(--danger, #c0392b); }
+
+.status-cell { text-align: right; white-space: nowrap; padding-right: 10px; }
+
+/* ---- unified badges: tinted chip + dot + explicit text (raw / ok / warn / info / mute) --- */
+
+.chip {
+  font-size: 11px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 6px;
+  font-family: var(--mono);
+  border: 1px solid transparent;
+  white-space: nowrap;
+  box-shadow: var(--sh-chip);
+}
+.chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.chip.raw { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-soft); }
+.chip.ok { background: var(--ok-soft); color: var(--ok); }
+.chip.cloaked { background: var(--ok-soft); color: var(--ok); }
+.chip.stale { background: var(--warn-soft); color: var(--warn); }
+.chip.drift { background: var(--warn-soft); color: var(--warn); } /* emitted by the per-app status chips — was unstyled */
+.chip.warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
+.chip.info { background: var(--info-soft); color: var(--info); }
+
+/* drift (i) notice — build contract §5: honest mismatch wording + [doc] button */
+
+/* ---- expanded key rows (5 lanes) + unassigned rows -------------------------------------- */
+
+tbody tr.dash-detail { display: none; }
+tbody tr.dash-detail.open { display: table-row; }
+/* vault stat filter: non-matching rows stay out of the table entirely */
+tr.filtered-out { display: none !important; }
+tr.dash-detail > td,
+tr.unassigned > td,
+tr.dash-extra > td {
+  background: var(--panel-deep);
+  /* NO left-indent hack here: the row grids mirror the header widths exactly, so a
+     padding-left would push every lane off its header (the 2026-11-09 mismatch). */
+  padding: 4px 10px 10px;
+  border-bottom: 1px solid var(--line-soft);
+}
+tr.unassigned > td { padding-top: 8px; }
+tr.dash-row:hover > td { background: var(--panel-deep); }
+
+.detail-inner {
+  display: grid;
+  /* Column widths MIRROR the table headers (th % widths). Header and rows can no longer
+     disagree — the owner's 2026-11-09 mismatch (content one column to the right) came
+     from grid fractions drifting away from the header's fixed percentages. */
+  gap: 0; align-items: center; padding: 4px 0;
+}
+/* Lane spacing without grid gap (gaps push % columns past 100%). */
+.detail-inner > * { min-width: 0; padding-right: 14px; }
+/* Vault key rows: [App indent | API key mask | Current provider | Ref URL | Usage | Status].
+   Usage is a hidden column by default (owner spec 2026-11-09): the table-level
+   "Usage ▸" sign expands the table, re-ratios the grid and reveals the lane. */
+/* Header order is App | Key | Provider | Url | STATUS | USAGE (Status 20%, Usage 13%) —
+   the grid used to swap the last two, so a revealed Usage lane took the Status width. */
+/* Unassigned rows: [Key | Reference | Provider | Usage | Status]. */
+#unassigned-table .detail-inner { grid-template-columns: 26% 26% 14% 34%; }
+#unassigned-table.show-usage .detail-inner { grid-template-columns: 22% 22% 12% 14% 30%; }
+
+/* Usage column: hidden until its table carries .show-usage. */
+.usage-col { display: none; }
+#dash-table.show-usage .usage-col,
+#unassigned-table.show-usage .usage-col { display: block; }
+#dash-table.show-usage td.usage-col,
+#unassigned-table.show-usage td.usage-col { display: table-cell; }
+th.th-usage { display: none; }
+#dash-table.show-usage th.th-usage,
+#unassigned-table.show-usage th.th-usage { display: table-cell; }
+
+/* Status + actions lane (owner spec 2026-11-09): status words with the actions under.
+   Content hugs the RIGHT edge to match the right-aligned `Status` header and the
+   right-aligned app-row `.status-cell` (2026-11-10 polish: left-vs-right drift made
+   the column read one lane off at wide widths). */
+.status-lane {
+  display: flex; flex-direction: column; gap: 6px;
+  align-items: flex-end; min-width: 0;
+}
+.status-line { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.status-lane .k-actions { justify-content: flex-end; }
+/* Full reference text (Unassigned) — always readable, wraps instead of truncating. */
+.ref-cell {
+  font-family: var(--mono); font-size: 12px; color: var(--muted);
+  word-break: break-all; line-height: 1.45;
+}
+.detail-inner .pchip { cursor: default; max-width: 100%; }
+.prov-col { display: flex; flex-direction: column; gap: 3px; align-items: center; min-width: 0; }
+.shared {
+  font-size: 11px; color: var(--info);
+  background: var(--info-soft); border-radius: 5px;
+  padding: 1px 7px; white-space: nowrap;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+}
+
+.usage { font-size: 12px; color: var(--muted); white-space: nowrap; font-family: var(--mono); }
+
+/* "filter this" cursor hint for the stat cards: a tiny label that
+   rides next to the cursor while hovering — the filter affordance is finally visible */
+.stat-hint {
+  position: fixed; z-index: 60; pointer-events: none;
+  background: var(--ink); color: var(--panel);
+  font: 600 11.5px var(--mono); line-height: 1;
+  padding: 4px 8px; border-radius: 6px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  white-space: nowrap;
+}
+/* "click to reveal" cursor hint for the reveal hotspots: the Vault
+   blank cells and the Unassigned Key column promise the reveal before the first click.
+   Use high contrast (the first version used an undefined color token and
+   was nearly invisible): solid ink background, panel text, accent border, no transparency. */
+.reveal-hint {
+  background: var(--ink); color: var(--panel);
+  border: 1px solid var(--accent);
+}
+
+/* The Vault row's blank App-column cell is the reveal hotspot: blank
+   by default, the raw key renders inside it during a reveal, blank again after.
+   The revealed value is a long UNBROKEN token: without min-width:0 on the grid item and
+   overflow-wrap on the text it spills across the neighboring lanes (caught by the owner
+   in Ocean Dark, 2026-11-13) — the key stays INSIDE its own box. */
+.reveal-slot { min-height: 20px; min-width: 0; max-width: 100%; }
+.revealable { cursor: pointer; }
+/* Owner bug 2026-12-02 (C2): the reveal waits on the service — the cell says so, so one
+   click is honest and re-clicks (which burn the server limiter) stop. */
+.reveal-busy { opacity: 0.45; cursor: progress; }
+.revealed-inline {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+/* the 15 s countdown rides after a revealed key — small gap, then [15]. */
+.reveal-count { margin-left: 6px; font-family: var(--mono); font-size: 11px; color: var(--dim); white-space: nowrap; }
+
+/* Decoy chip (owner design 2026-11-13): fake tokens are marked for the OWNER only - a
+   quiet outline chip, deliberately calmer than the provider chip next to it. */
+.dchip {
+  font: 600 10.5px var(--mono);
+  padding: 2px 7px; border-radius: 999px;
+  color: var(--muted); border: 1px dashed var(--muted);
+  background: transparent;
+  width: fit-content;
+}
+.uchip {
+  font: 600 10.5px var(--mono);
+  padding: 2px 7px; border-radius: 999px;
+  color: var(--amber, #b26a00); border: 1px solid currentColor;
+  background: transparent;
+  width: fit-content;
+  white-space: nowrap;
+  margin-left: 6px;
+  cursor: default;
+}
+.usage b { color: var(--ink); font-weight: 600; }
+.conn {
+  font-size: 12px; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 5px;
+  color: var(--dim); font-family: var(--mono);
+}
+.conn::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.conn.working { color: var(--ok); }
+.conn.rejected { color: var(--danger); }
+.conn-slot { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 0; }
+.conn-slot .test-steps { white-space: normal; }
+
+/* ---- per-key actions -------------------------------------------------------------------- */
+
+.k-actions {
+  display: inline-flex; gap: 6px; align-items: center;
+  justify-content: flex-end; position: relative; flex-wrap: wrap;
+}
+button.kebab { opacity: .6; transition: opacity .12s; font-family: var(--mono); }
+button.pchip { border: 0; background: none; color: inherit; font: inherit; padding: 0; cursor: pointer; }
+tr:hover button.kebab, .menu-open button.kebab, tr:focus-within button.kebab, button.kebab:focus-visible { opacity: 1; }
+.k-menu {
+  position: absolute; right: 0; top: 100%; margin-top: 4px; z-index: 20;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: var(--shadow-menu);
+  padding: 4px; display: none; min-width: 150px;
+}
+.k-menu.show { display: block; }
+.k-menu button {
+  display: block; width: 100%; text-align: left;
+  background: none; border: none; box-shadow: none; font: inherit; font-size: 12.5px;
+  padding: 7px 10px; border-radius: 6px; cursor: pointer; color: var(--ink);
+}
+.k-menu button:hover { background: var(--accent-soft); color: var(--accent-text); }
+.k-menu button.danger { color: var(--danger); }
+.k-menu button.danger:hover { background: var(--danger-soft); }
+
+tr.dash-zero > td, tr.dash-error-row > td { padding: 12px 10px; font-size: 12.5px; }
+tr.dash-zero > td { color: var(--muted); }
+tr.dash-error-row > td { color: var(--danger); background: var(--danger-soft); }
+
+/* ---- test steps, forms ------------------------------------------------------------------- */
+
+.test-steps { display: flex; flex-wrap: wrap; gap: 6px; }
+.step-chip {
+  font-size: 11.5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.step-chip.ok { border-color: var(--ok); color: var(--ok); }
+.step-chip.fail { border-color: var(--danger); color: var(--danger); background: var(--danger-soft); }
+
+.test-hint { font-size: 12px; line-height: 1.45; max-width: 320px; }
+.test-hint.ok { color: var(--ok); }
+.test-hint.fail { color: var(--warn); }
+
+/* Inline panel (rotate / pair / fix): note on top, then input + buttons on ONE line.
+   The panel animates in so switching from a reveal reads as a state change, not a
+   broken click that closed everything. */
+.refresh-box { max-width: 640px; display: flex; flex-direction: column; gap: 8px; animation: panel-in .18s ease-out; }
+@keyframes panel-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .refresh-box { animation: none; } }
+.refresh-box p { margin: 0; font-size: 12.5px; color: var(--muted); }
+.refresh-field-row { display: flex; align-items: center; gap: 8px; }
+.refresh-box input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--sh-field);
+}
+.refresh-actions { display: flex; align-items: center; gap: 8px; }
+.refresh-actions .small { margin: 0; }
+/* Inline panel error (rotate/pair/discovery results now render here instead of the
+   Home-only #status line) + the discovery toggle's current-state line. */
+.refresh-box .panel-error { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--danger); }
+.discovery-state { font-size: 12.5px; color: var(--ink); font-family: var(--mono); }
+
+
+
+/* =============================================================================
+   DIALOG / SUGGESTION / STATUS / REPLY
+   ========================================================================== */
+
+.dialog {
+  border: 1px solid var(--danger);
+  background: var(--danger-soft);
+  border-radius: var(--r-ctrl);
+  padding: 12px;
+  font-size: 14px;
+}
+.dialog.hidden { display: none; }
+/* .diag-card sets display:flex LATER in this sheet than .hidden — without this override
+   the diagnostics card renders as an empty pill even when hidden (2026-11-10 polish). */
+.diag-card.hidden { display: none; }
+.dialog-actions { display: flex; gap: 8px; margin-top: 8px; }
+
+.note {
+  background: var(--warn-soft);
+  border: 1px solid var(--warn);
+  color: var(--warn);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.actions {
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  flex-wrap: wrap; /* audit #4: the hint yields its line before a button ever splits */
+}
+.actions > button { white-space: nowrap; }
+.hint { color: var(--muted); font-size: 12px; margin-right: auto; }
+
+.status { min-height: 20px; font-size: 14px; }
+.status[data-state="cloaked"] { color: var(--ok); }
+.status[data-state="warn"] { color: var(--warn); }
+.status[data-state="error"] { color: var(--danger); }
+
+/* =============================================================================
+   HISTORY — All/attention toggle + the chat feed in the recessed well
+   (light theme: soft light inset; Ocean Dark: the OLED well)
+   ========================================================================== */
+
+#tab-history {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  box-shadow: var(--sh-chassis);
+  padding: 14px;
+}
+
+.hist-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.hist-head h2 { font-size: 15px; margin: 0; }
+.hist-types { display: flex; gap: 4px; flex-wrap: wrap; margin: 10px 0 12px; }
+.hist-types .hist-type { background: transparent; box-shadow: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); padding: 5px 9px; font: inherit; font-size: 12px; cursor: pointer; }
+.hist-types .hist-type.active { color: var(--accent-text); border-bottom-color: var(--accent); font-weight: 650; }
+.hist-app { color: var(--accent-text); font-weight: 650; background: var(--accent-soft); padding: 0 2px; border-radius: 3px; }
+html[data-theme="dark"] .hist-app, html[data-theme="dark"] .hist-types .hist-type.active { color: var(--accent); }
+.hist-app.hist-app-unknown, html[data-theme="dark"] .hist-app.hist-app-unknown { color: var(--muted); background: transparent; }
+.hist-return { margin-bottom: 12px; }
+.hist-detail .hist-detail { display: block; padding: 8px 0 0; border: 0; }
+.hist-target { margin-top: 10px; white-space: normal; }
+.hist-detail { overflow-wrap: anywhere; min-width: 0; }
+.hist-head-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+.seg-btn {
+  border: none; border-radius: 0;
+  box-shadow: none;
+  background: var(--panel); color: var(--muted);
+  font-size: 12px; padding: 5px 12px; cursor: pointer;
+}
+.seg-btn + .seg-btn { border-left: 1px solid var(--line); }
+.seg-btn.active { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+
+.hist-error {
+  background: var(--danger-soft); color: var(--danger);
+  border: 1px solid var(--danger); border-radius: 8px;
+  padding: 8px 12px; font-size: 13px;
+}
+
+.hist-feed {
+  display: flex; flex-direction: column; gap: 10px;
+  max-height: 66vh; overflow-y: auto;
+  background: var(--well-bg);
+  border: 1px solid var(--well-line);
+  border-radius: var(--r-well);
+  box-shadow: var(--sh-well);
+  padding: 14px;
+}
+.service-banner {
+  border: 1px solid var(--danger); border-radius: 8px;
+  padding: 8px 12px; font-size: 13px; color: var(--danger);
+  margin-bottom: 10px;
+}
+.service-banner.hidden { display: none; }
+
+.hist-empty { color: var(--well-muted); font-size: 13px; padding: 14px 6px; }
+/* Screen-reader announcements that must not take visual space. */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(1px, 1px, 1px, 1px); clip-path: inset(50%); white-space: nowrap;
+}
+.hist-foot { display: flex; justify-content: center; }
+
+.hist-item { display: flex; gap: 8px; align-items: flex-end; min-width: 0; }
+.hist-time {
+  font-family: var(--mono); font-size: 11px; color: var(--dim);
+  white-space: nowrap; margin-left: auto; flex: none;
+}
+html[data-theme="dark"] .hist-time { color: var(--well-muted); }
+.hist-bubble {
+  min-width: 0;
+  width: fit-content;
+  max-width: 72%;
+  background: var(--feed-bubble);
+  color: var(--well-text);
+  border: 1px solid var(--well-line);
+  border-left: 3px solid var(--dim);
+  border-radius: 12px 16px 12px 12px;
+  padding: 7px 11px;
+  font-size: 13px;
+}
+.hist-line, .hist-detail { overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .hist-item { flex-direction: column; align-items: stretch; gap: 3px; }
+  .hist-bubble { max-width: 100%; }
+}
+.hist-fold { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.app-cell { vertical-align: top; }
+.toast-action { margin-left: 8px; }
+.hist-bubble.hist-green { border-left-color: var(--ok); background-color: var(--ok-soft); }
+.hist-bubble.hist-amber { border-left-color: var(--warn); background-color: var(--warn-soft); }
+.hist-bubble.hist-red { border-left-color: var(--danger); background-color: var(--danger-soft); }
+
+.hist-details { margin-top: 4px; }
+.hist-detail {
+  margin-top: 6px; padding-top: 6px;
+  border-top: 1px solid var(--well-line);
+  display: flex; flex-direction: column; gap: 3px;
+}
+.hist-detail.hidden { display: none; }
+.hist-detail-title {
+  font-size: 11px; font-weight: 600; color: var(--well-muted);
+  text-transform: uppercase; letter-spacing: 0.04em; margin-top: 2px;
+}
+.hist-krow, .hist-crow {
+  font-family: var(--mono); font-size: 11px; line-height: 1.5;
+  word-break: break-all; color: var(--well-text);
+}
+.hist-v-ok { color: var(--mark-ok-fg); font-weight: 600; }
+.hist-v-fail { color: var(--mark-raw-fg); font-weight: 600; }
+.hist-v-skip { color: var(--well-muted); font-weight: 600; }
+.hist-reason { color: var(--well-muted); }
+
+/* =============================================================================
+   TOAST / A11Y / NARROW
+   ========================================================================== */
+
+.toast {
+  position: fixed; top: 96px; right: 22px;
+  transform: translateX(calc(100% + 22px));
+  background: var(--panel); color: var(--ink);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
+  border-radius: 10px; padding: 11px 16px;
+  font-size: 13px; box-shadow: var(--shadow-menu);
+  transition: transform .22s ease; z-index: 50;
+  max-width: 560px; text-align: left;
+}
+.toast.show { transform: translateX(0); pointer-events: none; }
+.toast .toast-action { pointer-events: auto; }
+.toast.toast-ok { border-left-color: var(--ok); }
+.toast.toast-warn { border-left-color: var(--warn); }
+.toast.toast-err { border-left-color: var(--danger); }
+.toast b { color: var(--ok); font-family: var(--mono); }
+.toast.toast-warn b, .toast.toast-err b { color: inherit; }
+
+/* Home notice line. The groove keeps its fixed height. */
+.hero-tools { display: flex; align-items: center; gap: 10px; min-width: 0; flex: none; }
+.hero .subtabs { margin-bottom: 0; }
+.toast-lane {
+  container: notices / inline-size;
+  display: flex; align-items: center; justify-content: flex-end;
+  flex: 1; min-width: 0; max-width: calc(var(--home-right, 100%) - var(--notice-gap, 30px));
+  --notice-rim: rgba(135, 87, 52, .44);
+}
+html[data-theme="dark"] .toast-lane { --notice-rim: rgba(229, 147, 111, .52); }
+.toast-strip {
+  /* Stay past the rightmost point of the curve. */
+  display: flex; align-items: center; gap: 7px; min-width: 0; height: 34px;
+  max-width: min(100%, 78ch, calc(var(--home-right, 100vw) - var(--notice-gap, 30px)));
+  padding: 3px 4px 3px 10px;
+  /* Complete rim with depth only on the right. */
+  border: 1px solid var(--notice-rim); border-radius: 11px;
+  background: color-mix(in srgb, var(--panel) 52%, transparent);
+  box-shadow: inset -2px 0 5px color-mix(in srgb, var(--ink) 9%, transparent);
+}
+html[data-theme="dark"] .toast-strip { box-shadow: inset -2px 0 6px rgba(0, 0, 0, .38); }
+.toast-strip[hidden], .toast-strip [hidden] { display: none; }
+.toast-strip[data-level="ok"] { --notice-mark: var(--ok); }
+.toast-strip[data-level="warn"] { --notice-mark: var(--warn); }
+.toast-strip[data-level="err"] { --notice-mark: var(--danger); }
+.toast-strip::before {
+  content: ""; flex: none; width: 3px; height: 14px; border-radius: 3px;
+  background: var(--notice-mark, var(--notice-rim));
+}
+/* The line opens the log. Keep the action and collapse buttons separate. */
+.toast-line {
+  display: flex; align-items: center; gap: 8px; min-width: 0; height: 26px;
+  margin: 0; padding: 0; background: none; border: 0; box-shadow: none;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.toast-line:hover .toast-text { text-decoration: underline; text-underline-offset: 3px; }
+.toast-line:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; border-radius: 6px; }
+.toast-time { font: 10.5px/1 var(--mono); color: var(--muted); flex: none; }
+.toast-text { font-size: 12px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.toast-text > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+#toast-repeat, #toast-unread { flex: none; white-space: nowrap; font: 600 10.5px/1.4 var(--mono); color: var(--muted); }
+#toast-repeat { color: var(--accent-text); }
+#toast-unread { padding-inline-start: 8px; border-left: 1px solid var(--notice-rim); }
+.toast-strip .toast-action {
+  flex: none; max-width: 32%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  margin: 0; padding: 0 8px; height: 24px; border-radius: 7px; font-weight: 600; line-height: 1.2;
+  background: transparent; border-color: var(--notice-rim); box-shadow: none; color: var(--ink);
+}
+.toast-strip .toast-action:hover { background: var(--panel); }
+.toast-collapse {
+  flex: none; background: none; border: 0; box-shadow: none; padding: 0; width: 22px; height: 24px;
+  color: var(--muted); font: 600 14px/1 var(--mono); cursor: pointer; border-radius: 6px;
+}
+.toast-collapse:hover { color: var(--ink); background: var(--chip); }
+.toast-collapse:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.toast-strip.collapsed .toast-line, .toast-strip.collapsed .toast-action { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .toast-text > span { animation: notice-in 180ms cubic-bezier(.22,.7,.24,1); }
+  @keyframes notice-in { from { opacity: .25; transform: translateY(3px); } }
+}
+@container notices (max-width: 460px) {
+  .toast-time { display: none; }
+  .toast-line, .toast-strip { gap: 5px; }
+}
+@container notices (max-width: 340px) {
+  #toast-unread { display: none; }
+  .toast-strip .toast-action { max-width: none; width: 25px; padding: 0; font-size: 0; }
+  .toast-strip .toast-action::before { content: '↗'; font: 14px/1 var(--mono); }
+}
+@container notices (max-width: 175px) {
+  .toast-strip { padding-inline: 5px 3px; gap: 3px; }
+  .toast-strip .toast-action, #toast-repeat { display: none; }
+  .toast-line::before { content: 'Notices'; font: 600 11px/1.2 var(--mono); }
+  .toast-text { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+}
+@container notices (max-width: 102px) {
+  .toast-line::before { content: '•••'; }
+}
+@container notices (max-width: 64px) {
+  .toast-strip:not(.collapsed) .toast-collapse { display: none; }
+}
+@media (max-width: 560px) {
+  #tab-home .hero { padding-inline: 9px; gap: 5px; --notice-gap: 12px; }
+  .hero .subtab { padding-inline: 6px; font-size: 11.5px; }
+}
+
+/* the log: the Add-an-app modal language, on the deepest surface */
+.toast-log-backdrop {
+  position: fixed; inset: 0; z-index: 80;
+  display: grid; place-items: center; padding: 20px;
+  background: color-mix(in srgb, var(--ink) 38%, transparent);
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+}
+.toast-log-backdrop[hidden] { display: none; }
+.toast-log {
+  width: min(560px, 100%); max-height: 86vh;
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 22px; border-radius: 20px;
+  background: var(--bg); color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 28px rgba(52, 34, 18, 0.18);
+}
+.toast-log-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.toast-log-head h3 { margin: 0; font-size: 16px; color: var(--ink); }
+.toast-log-close {
+  width: 28px; height: 28px; padding: 0; border-radius: 9px; cursor: pointer;
+  background: var(--chip); border: 1px solid var(--line); color: var(--muted);
+  font-size: 15px; line-height: 1;
+}
+.toast-log-close:hover { color: var(--accent-text); border-color: var(--accent-line); }
+.toast-log-sub { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.toast-log-list {
+  list-style: none; margin: 0; padding: 4px 6px; position: relative; flex: 1 1 auto;
+  max-height: 46vh; overflow-y: auto;
+  scrollbar-width: none; -ms-overflow-style: none; outline: none;
+}
+.toast-log-list::-webkit-scrollbar { display: none; }
+.toast-log-list:focus-visible { box-shadow: inset 0 0 0 2px var(--focus-ring); border-radius: 8px; }
+.toast-log-item {
+  display: flex; align-items: baseline; gap: 8px;
+  padding: 7px 8px; border-radius: 8px;
+  border-left: 2px solid transparent;
+  font-size: 12px;
+}
+.toast-log-item + .toast-log-item { border-top: 1px solid var(--line-soft); }
+.toast-log-item.toast-ok { border-left-color: var(--ok); }
+.toast-log-item.toast-warn { border-left-color: var(--warn); }
+.toast-log-item.toast-err { border-left-color: var(--danger); }
+.toast-log-item time { font: 10px/1.3 var(--mono); color: var(--dim); flex: none; }
+.toast-log-item .tli-msg { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.toast-log-item .toast-action { flex: none; margin: 0; white-space: nowrap; }
+@media (max-width: 520px) {
+  .toast-log { min-width: 0; padding: 16px; }
+  .toast-log-item { display: grid; grid-template-columns: 1fr auto; }
+  .toast-log-item .tli-msg { grid-area: 2 / 1 / 3 / -1; }
+}
+.toast-log-foot { display: flex; justify-content: flex-end; }
+.toast-log-clear {
+  background: none; border: 1px solid var(--line); border-radius: 999px;
+  color: var(--muted); font: 600 10.5px/1 var(--mono); padding: 5px 10px; cursor: pointer;
+}
+.toast-log-clear:hover { color: var(--danger); border-color: var(--danger); }
+
+footer {
+  margin-top: auto;
+  padding: 12px 20px;
+  font-size: 12px;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  position: relative;
+  z-index: 1;
+}
+footer a { color: var(--accent-text); }
+footer p { margin: 0 0 6px; }
+.footer-signature, .footer-links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.footer-brand { color: var(--brand-word-color); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+/* narrow windows: the lane indent + fixed lanes overflows — drop the indent,
+   let the lanes wrap instead (ratified narrow check) */
+@media (max-width: 1160px) {
+  tr.dash-detail > td, tr.unassigned > td, tr.dash-extra > td { padding-left: 10px; }
+  /* id-scoped so these beat the per-table width mirrors above */
+  #dash-table .detail-inner,
+  #unassigned-table .detail-inner { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .k-actions { justify-content: flex-end; }
+}
+
+.pchip-muted { color: var(--muted); font-style: italic; }
+
+/* Drift (i) icon + hover notice (owner spec 2026-11-14): icon only under the errored
+   key's row; the words (with [doc]) appear while the cursor is on the (i). */
+.drift-i { position: relative; display: inline-block; margin-top: 6px; cursor: help; }
+.drift-i-dot {
+  display: inline-block; padding: 1px 7px; border-radius: 999px;
+  font-size: 11px; font-weight: 700;
+  color: var(--amber, #7a4b08); background: var(--amber-soft, rgba(122, 75, 8, .12));
+  border: 1px solid var(--amber, #7a4b08);
+}
+.drift-i-pop {
+  /* opens LEFTWARD (owner report 2026-12-03): the (i) sits in the row's rightmost lane, so a
+     left-anchored popup extended past the table edge and forced a horizontal scrollbar. */
+  display: none; position: absolute; right: 0; bottom: calc(100% + 6px);
+  min-width: 260px; max-width: 380px; padding: 10px 12px; z-index: 40;
+  font-size: 12.5px; line-height: 1.5; border-radius: 10px;
+  background: var(--panel, #fff); color: var(--ink, #1c1c1c);
+  border: 1px solid var(--amber, #7a4b08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .14);
+}
+.drift-i-pop .doc-link, .drift-i-pop button { font-size: 12px; }
+.drift-i:hover .drift-i-pop, .drift-i:focus .drift-i-pop { display: block; }
+.pchip-toggle { cursor: pointer; }
+
+/* One obvious next action: the why + what-to-do
+   line under the overview's primary/secondary buttons. */
+.overview-why { margin-top: 8px; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+.overview-why:empty { display: none; }
+/* Unassigned one-liner: the why, without any new controls (no bulk friction). */
+@media (max-width: 420px) {
+  .stored-panel .stored-head-actions, .stored-panel .search-box { min-width:0; max-width:100%; }
+  .stored-panel .search-box input { min-width:0; width:100%; }
+  #baseurl-text { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+  .vault-stats { grid-template-columns:minmax(0,1fr); gap:6px; }
+  .vault-stats .stat { padding:8px 12px; }
+}
+.unassigned-hint { margin: 2px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+
+/* ONE update control in the header: the version pill IS the update
+   button. Current build → the quiet engraved badge below; staged build → the same pill
+   morphs to the loud clay action (the .update-staged rules near #version-pill). */
+.version-pill {
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: none; white-space: nowrap; line-height: 1.2;
+  font-size: 12px; font-weight: 700; font-family: var(--mono, monospace);
+  padding: 5px 11px; border-radius: 999px; border: 0;
+  /* one terracotta code: every clay fill rides --clay-primary-bg */
+  background: var(--clay-primary-bg); box-shadow: var(--sh-clay-primary-btn);
+  color: var(--accent-ink);
+}
+
+/* ---- v4 composer: subtabs, the key well, the Send to tiles, and the receipt.
+   Layout mirrors the demo: one compact well, square app tiles, one 1-2-3 card. ---- */
+.subtabs { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: 9px; border-radius: 10px; background: var(--muted-bg); border: 0; width: max-content; }
+.subtab { border: 0; border-radius: 7px; padding: 6px 12px; background: none; color: var(--muted); font-family: inherit; font-size: 12.5px; font-weight: 600; line-height: 1; cursor: pointer; }
+.subtab:hover { color: var(--ink); }
+.subtab.active { color: var(--accent-ink); box-shadow: var(--sh-clay-primary-btn); border-radius: var(--r-sm); padding: 8px 14px; }
+.subtab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pane[hidden] { display: none; }
+.ac-keywell { margin-bottom: 14px; }
+.composer-input { width: 100%; border: 0; background: transparent; color: var(--ink); font: 13px/1.5 var(--mono); padding: 6px 2px; outline: none; }
+.composer-input:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
+.ac-keywell .composer-input { font: 13.5px/1.6 var(--mono); padding: 12px 14px; color: var(--well-text); }
+/* A11 (audit 2026-11-28, finding F05-2): the key is a password field, so the reveal toggle
+   has to sit beside it — masked by default, the same well, keyboard reachable. */
+.key-row { display: flex; align-items: center; gap: 6px; }
+.key-row .composer-input { flex: 1 1 auto; min-width: 0; }
+.ac-keywell .input-seam { height: 0; border-top: 1px dashed var(--well-line); background: none; margin: 0; }
+.ac-model-row { display: flex; align-items: center; padding-right: 12px; }
+.ac-model-row .composer-input { flex: 1; min-width: 0; }
+#ac-find-models { flex: none; font-size: 12px; padding: 5px 9px; }
+#ac-protocol { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 6px; padding: 3px; max-width: 54%; }
+#ac-protocol option { color: CanvasText; background: Canvas; }
+.ac-keywell .input-label { display: flex; justify-content: space-between; align-items: center; font: 11px/1 var(--mono); color: var(--well-muted); padding: 10px 14px 0; text-transform: none; letter-spacing: 0; }
+.sendto { display: flex; flex-direction: column; gap: 8px; padding: 0; border: 0; border-radius: 0; background: none; margin: 16px 0 16px; } /* top margin: step 3 must clear the step-2 receipt well (owner) */
+.sendto-head { display: flex; align-items: baseline; gap: 10px; }
+.sendto-label { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.sendto-row { display: flex; align-items: center; gap: 12px; }
+@media (max-width: 420px) {
+  .sendto-row { align-items: stretch; flex-direction: column; gap: 8px; }
+  .ac-conveyor { min-width: 100%; }
+  .ac-well { min-width: 0; }
+  .app-strip.conveyor-scroll { min-width: 0; }
+  .app-tile:focus-visible { outline-offset: -2px; }
+}
+/* visible reason for dimmed conveyor tiles: the hover tooltip
+   still carries the specific tier reason, this line says the dimming is intentional. */
+.strip-note { font: 12px/1.4 var(--mono); color: var(--muted); margin: -2px 0 0 2px; }
+.step-n { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 5px; border: 0; background: var(--clay-primary-bg); color: var(--accent-ink); font: 600 10.5px/1 var(--mono); }
+.app-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+
+/* --- Step 3: Tactile Conveyor + Magnet Pin — theme tokens (the app has
+       TWO modes; components never hardcode a theme color — the lab's Cream values live
+       here as light values, Ocean Dark swaps them below, per the build contract §9). --- */
+:root {
+  --cv-well-bg: linear-gradient(180deg, #e5dac7 0%, #ede4d4 100%);
+  --cv-well-line: rgba(132, 108, 82, 0.2);
+  --cv-well-in: inset 0 2px 6px rgba(96, 75, 50, 0.14), 0 1px 0 rgba(255, 255, 255, 0.8);
+  --cv-tile-bg: linear-gradient(180deg, #ffffff 0%, #f8f2e8 100%);
+  --cv-tile-line: rgba(132, 108, 82, 0.16);
+  --cv-tile-shadow: 0 4px 10px -2px rgba(106, 80, 54, 0.14), 0 1px 2px rgba(106, 80, 54, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --cv-tile-hover-line: rgba(189, 88, 51, 0.45);
+  --cv-tile-press-shadow: 0 4px 10px -2px rgba(106, 80, 54, 0.14), 0 0 0 1px var(--accent), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --cv-paddle-bg: linear-gradient(180deg, #fdfbf7 0%, #f1e7d7 100%);
+  --cv-paddle-line: rgba(132, 108, 82, 0.24);
+  --cv-paddle-shadow: 0 2px 5px rgba(96, 75, 50, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --cv-paddle-hover-bg: #ffffff;
+  --cv-tip-bg: #2b231d;
+  --cv-tip-ink: #fbf6ee;
+  --cv-tick: rgba(120, 96, 72, 0.25);
+  --cv-tick-hot: rgba(193, 88, 50, 0.55);
+  --cv-tick-active: #d1673e;
+  --cv-tick-glow: rgba(209, 103, 62, 0.5);
+  --cv-stamp-bg: linear-gradient(145deg, #e38158, #bc532d);
+  --cv-stamp-line: #faf6ee;
+  --cv-stamp-shadow: 0 2px 5px rgba(188, 83, 45, 0.45);
+  --cv-magnet-ico-bg: #ffffff;
+  --cv-pop-shadow: 0 10px 28px -10px rgba(108, 82, 54, 0.28), 0 2px 6px -1px rgba(108, 82, 54, 0.12);
+}
+html[data-theme="dark"] {
+  --cv-well-bg: linear-gradient(180deg, #0a1426 0%, #0d1a30 100%);
+  --cv-well-line: rgba(120, 170, 255, 0.14);
+  --cv-well-in: inset 0 2px 8px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(120, 170, 255, 0.07);
+  --cv-tile-bg: linear-gradient(180deg, #17233a 0%, #111c2f 100%);
+  --cv-tile-line: rgba(120, 170, 255, 0.16);
+  --cv-tile-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --cv-tile-hover-line: rgba(224, 118, 74, 0.6);
+  --cv-tile-press-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--accent), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --cv-paddle-bg: linear-gradient(180deg, #1b2a44 0%, #142238 100%);
+  --cv-paddle-line: rgba(120, 170, 255, 0.18);
+  --cv-paddle-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --cv-paddle-hover-bg: #22334f;
+  --cv-tip-bg: #dfe9fb;
+  --cv-tip-ink: #0c1524;
+  --cv-tick: rgba(140, 185, 255, 0.22);
+  --cv-tick-hot: rgba(224, 118, 74, 0.6);
+  --cv-tick-active: #e0764a;
+  --cv-tick-glow: rgba(224, 118, 74, 0.55);
+  --cv-stamp-bg: linear-gradient(145deg, #e38158, #bc532d);
+  --cv-stamp-line: #111c2f;
+  --cv-stamp-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+  --cv-magnet-ico-bg: #17233a;
+  --cv-pop-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.6), 0 2px 6px -1px rgba(0, 0, 0, 0.4);
+}
+/* --- Tactile Conveyor + Magnet Pin (ROADMAP 2026-11-27). Well, paddles, tiles and the
+       bottom-lip scroll-ruler carry the lab's exact measurements; hover = magnetic lift,
+       NO tilt. --- */
+.app-strip.conveyor-scroll { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: 7px; padding: 3px 12px 3px; cursor: grab; scroll-behavior: smooth; scrollbar-width: none; -ms-overflow-style: none; mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%); -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%); }
+.app-strip.conveyor-scroll::-webkit-scrollbar { display: none; }
+.app-strip.conveyor-scroll.dragging { cursor: grabbing; scroll-behavior: auto; user-select: none; }
+.ac-conveyor { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ac-well { position: relative; display: flex; align-items: center; gap: 6px; height: 58px; padding: 0 4px; border: 1px solid var(--cv-well-line); border-radius: 15px; background: var(--cv-well-bg); box-shadow: var(--cv-well-in); }
+.paddle-btn { width: 24px; height: 36px; border-radius: 9px; background: var(--cv-paddle-bg); border: 1px solid var(--cv-paddle-line); box-shadow: var(--cv-paddle-shadow); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; z-index: 10; transition: transform 140ms ease, background 140ms ease, color 140ms ease; }
+.paddle-btn:hover { background: var(--cv-paddle-hover-bg); color: var(--accent); }
+.paddle-btn:active { transform: scale(0.9); }
+.paddle-btn:disabled { cursor: default; } /* the < > stay visible at both ends — the lab dims nothing */
+.paddle-btn svg { width: 14px; height: 14px; display: block; flex: none; }
+/* Mechanical scroll-ruler on the well's bottom lip: one wide active tick is the needle,
+   every tick clicks to jump (lab: "click ticks"). */
+.conveyor-ruler { position: absolute; left: 34px; right: 34px; bottom: 2px; height: 7px; display: flex; align-items: flex-end; justify-content: space-between; gap: 2px; z-index: 12; cursor: pointer; }
+.conveyor-ruler .r-tick { flex: 1; height: 3px; border-radius: 999px; background: var(--cv-tick); transition: height 160ms ease, background 160ms ease; }
+.conveyor-ruler .r-tick:hover { height: 6px; background: var(--cv-tick-hot); }
+.conveyor-ruler .r-tick.active { height: 5px; background: var(--cv-tick-active); box-shadow: 0 0 6px var(--cv-tick-glow); }
+.ac-magnet { position: relative; flex: none; }
+.ac-magnet.hidden { display: none; }
+.magnet-pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px 7px 10px; border: 1px solid transparent; border-radius: 999px; background: var(--clay-primary-bg); box-shadow: var(--sh-clay-primary-btn); color: var(--accent-ink); cursor: pointer; transition: transform 140ms ease, filter 140ms ease; }
+.magnet-pill:hover { filter: brightness(1.06); }
+.magnet-pill:active { transform: scale(0.96); }
+.magnet-pill .mp-ico { position: relative; width: 30px; height: 30px; border-radius: 50%; background: var(--cv-magnet-ico-bg); border: 1px solid var(--cv-tile-hover-line); display: grid; place-items: center; overflow: hidden; margin-left: calc(var(--i, 0) * -8px); z-index: calc(3 - var(--i, 0)); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+.magnet-pill .mp-ico .ico-img { width: 18px; height: 18px; object-fit: contain; }
+.magnet-pill .mp-ico .ico svg, .magnet-pill .mp-ico svg { width: 16px; height: 16px; }
+.mp-count { display: flex; flex-direction: column; align-items: flex-start; line-height: 1; margin-left: 10px; }
+.mp-count b { font: 700 13px/1 var(--mono); color: var(--accent-ink); }
+.magnet-popover { position: absolute; top: calc(100% + 8px); left: 0; z-index: 40; min-width: 220px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--cv-pop-shadow); padding: 10px; }
+.mp-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 7px; margin-bottom: 5px; border-bottom: 1px solid var(--line-soft); font-size: 11px; font-weight: 700; color: var(--ink); }
+.mp-clear { border: 0; background: none; color: var(--accent-text); font: 700 10px/1 var(--mono); cursor: pointer; text-decoration: underline; padding: 2px; }
+.mp-row { display: flex; align-items: center; gap: 8px; padding: 4px 2px; font-size: 12px; color: var(--ink); }
+.mp-row .mp-name { flex: 1; }
+.mp-row .mp-ico { width: 22px; height: 22px; }
+.mp-row .mp-ico .ico-img { width: 14px; height: 14px; }
+.mp-un { border: 0; background: none; color: var(--dim); cursor: pointer; padding: 3px; border-radius: 6px; display: grid; place-items: center; }
+.mp-un:hover { color: var(--danger); }
+.app-tile { position: relative; width: 44px; height: 44px; flex: none; border: 1.5px solid var(--cv-tile-line); border-radius: 12px; background: var(--cv-tile-bg); color: var(--ink); cursor: pointer; padding: 0; display: inline-flex; align-items: center; justify-content: center; user-select: none; box-shadow: var(--cv-tile-shadow); transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), border-color 180ms ease, box-shadow 180ms ease, background 180ms ease; }
+.app-tile:hover { border-color: var(--cv-tile-hover-line); transform: translateY(-5px) scale(1.09); } /* magnetic lift, NO tilt */
+.app-tile .zone { width: 100%; height: 100%; display: grid; place-items: center; }
+.app-tile .ico { display: grid; place-items: center; }
+.app-tile .ico svg { width: 22px; height: 22px; display: block; }
+.app-tile[aria-pressed="true"] { border-color: var(--accent); box-shadow: var(--cv-tile-press-shadow); }
+.app-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.app-tile:disabled, .app-tile[aria-disabled="true"] { cursor: not-allowed; opacity: .45; }
+.receipt { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 8px 14px; margin: 0; padding: 14px 15px; font: 12.5px/1.45 var(--mono); }
+.receipt dt { color: var(--well-muted); font: 11.5px/1.45 var(--mono); letter-spacing: .01em; white-space: nowrap; text-transform: none; }
+.receipt dd { margin: 0; font: 12px/1.45 var(--mono); color: var(--well-text); overflow-wrap: anywhere; }
+.receipt dd.dim { color: var(--dim); }
+.receipt dd.ref { font-size: 11.5px; color: var(--well-muted); }
+.prov-name { border: 0; border-bottom: 1px dashed var(--accent-line); background: transparent; color: var(--well-text); font: inherit; padding: 0 0 1px; outline: none; min-width: 6ch; max-width: 100%; }
+.prov-name:focus { border-bottom-color: var(--accent); }
+.chassis .actions { margin-top: 2px; }
+.dash-app.flash { animation: warn-flash 1.6s ease-out 1; }
+
+/* Path A icons: machine-extracted PNGs render as <img>; one size
+   across tiles, rows and zones. The generic tile for icon-less apps uses currentColor
+   so it follows the theme. */
+.ico-img { width: 22px; height: 22px; display: block; object-fit: contain; image-rendering: -webkit-optimize-contrast; }
+.app-tile .ico-img { width: 22px; height: 22px; }
+.app-ico .ico { display: grid; place-items: center; }
+.app-ico .ico-img { width: 15px; height: 15px; object-fit: contain; }
+
+/* =============================================================================
+   APP CONNECT SWITCHBOARD (docs/appconnect-switchboard-demo.html, ). Demo --oled-* locals map to the well tokens so the deck reads as
+   the app's recessed screen in both themes (near-black OLED lives only in
+   html[data-theme="dark"]); demo warm rgba shadows map to color-mix on --ink.
+   ========================================================================== */
+
+/* height lock (demo .main-card: exact height, zero page scroll) */
+#pane-apps {
+  min-height: var(--composer-height, 0px);
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* the pane is the query container - it is 7/12 wide on
+     desktop and full width below 1080px, so the viewport is the wrong unit */
+  container-type: inline-size;
+}
+/* the ID lock above beats the UA's [hidden] display:none (owner: switchboard
+   pane leaked under the Task composer). Re-hide it explicitly. */
+#pane-apps[hidden] { display: none; }
+
+/* ---- tier filter row (demo .filter-row / .filter-pills / .fpill) ---- */
+.ac-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-shrink: 0; }
+#btn-scan-apps::before, #ac-deep-scan::before {
+  display: inline-block; vertical-align: -.18em; margin-right: 7px; width: 15px; height: 15px;
+  content: ""; background-color: currentColor; mask: var(--scan-icon) center / contain no-repeat;
+}
+#btn-scan-apps {
+  --scan-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 10a8 8 0 1 0-.8 6M20 4v6h-6'/%3E%3C/svg%3E");
+  margin-left: auto; flex: none; min-height: 33px; min-width: 109px; border-radius: 10px; font-size: 12px; }
+#ac-endpoint-filter { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 9px; padding: 6px; font: inherit; font-size: 12px; max-width: 160px; min-height: 33px; box-shadow: var(--sh-btn); cursor: pointer; }
+.ac-tier-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ac-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 6px 8px; border-radius: 9px; cursor: pointer;
+  font-family: inherit; font-size: 11.5px; font-weight: 600; line-height: 1.3;
+  background: var(--panel); border: 1px solid var(--line); color: var(--muted);
+  transition: all 130ms ease;
+}
+.ac-chip.on {
+  /* the active tier chip wears the info-card colors —
+     light = OLED espresso, dark = Smoked Copper slate (same as .ac-deck). */
+  background: #3B2E26; color: #F7EFE4; border-color: #2E241D;
+  box-shadow: 0 1px 3px rgba(60, 40, 20, .22);
+}
+html[data-theme="dark"] .ac-chip.on {
+  background: linear-gradient(170deg, #161b28 0%, #0d111b 100%);
+  color: #c4bcb1; border-color: rgba(226, 146, 110, 0.34);
+}
+.ac-chip:hover:not(.on) { border-color: var(--accent-line); color: var(--ink); }
+.ac-count { font-size: 11.5px; color: var(--muted); }
+.ac-count strong { color: var(--ink); font-size: 12.5px; }
+
+/* Discovery pages share a fixed grid with a page rail below. */
+.ac-stage { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.ac-switchboard {
+  position: relative; flex: 1; min-width: 0;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(116px, 1fr); gap: 12px 10px; padding: 10px 10px 14px;
+  align-content: stretch;
+  border-radius: 15px;
+  background: linear-gradient(180deg, var(--muted-bg) 0%, var(--chip) 100%);
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 3px 9px color-mix(in srgb, var(--ink) 14%, transparent),
+    0 1px 0 var(--seam-hi);
+}
+/* honest state block: spans the bed, never a bare orphan line */
+.ac-empty {
+  position: absolute; inset: 42% 10% auto; z-index: 1; background: var(--panel);
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 96px; padding: 12px; border-radius: 11px;
+  border: 1px dashed var(--line); color: var(--muted);
+  font-size: 12px; text-align: center;
+}
+.ac-empty button { flex: none; }
+
+/* the pane's own width rules: two app columns when narrow,
+   stacked info rows when very narrow */
+@container (max-width: 640px) {
+  .ac-switchboard { grid-template-columns: repeat(2, 1fr); }
+}
+@container (max-width: 420px) {
+  .deck-grid { grid-template-columns: 1fr; }
+  .deck-grid .v { overflow-wrap: anywhere; }
+  .keycap-meta { display: none; }
+}
+
+/* ---- mechanical keycap (demo .mech-keycap) ---- */
+.mech-keycap {
+  --cap-edge: var(--well-line);
+  --cap-shade: color-mix(in srgb, var(--ink) 22%, transparent);
+  --cap-hi: var(--neu-hi);
+  --cap-selected: var(--accent);
+  --cap-ring: color-mix(in srgb, var(--accent) 28%, transparent);
+  --cap-selected-hi: var(--neu-hi);
+  position: relative; min-width: 0; min-height: 0; border-radius: 13px; padding: 0;
+  cursor: pointer; user-select: none;
+  display: flex; flex-direction: column; justify-content: space-between;
+  text-align: left; overflow: hidden;
+  font-family: inherit; color: var(--ink);
+  background: linear-gradient(180deg, var(--panel) 0%, var(--panel-deep) 78%, var(--chip) 100%);
+  border: 1px solid var(--line);
+  box-shadow:
+    0 2.5px 0 var(--cap-edge),
+    0 5px 10px -4px var(--cap-shade),
+    inset 0 1px 0 var(--cap-hi);
+  transition: transform 130ms cubic-bezier(.22,1,.36,1), box-shadow 130ms cubic-bezier(.22,1,.36,1),
+    border-color 150ms ease, background 150ms ease;
+}
+.mech-keycap:hover { border-color: var(--accent-line); }
+.mech-keycap:active {
+  transform: translateY(2.5px);
+  box-shadow:
+    0 1.5px 0 var(--cap-edge),
+    0 2px 4px -1px var(--cap-shade),
+    inset 0 1px 0 var(--cap-hi);
+}
+.mech-keycap.is-focused {
+  background: linear-gradient(180deg, var(--panel) 0%, var(--accent-soft) 82%,
+    color-mix(in srgb, var(--accent-soft) 70%, var(--accent-line)) 100%);
+  border-color: var(--accent); transform: translateY(2px);
+  box-shadow:
+    0 1.5px 0 var(--cap-selected),
+    0 0 0 1.5px var(--cap-ring),
+    inset 0 1px 0 var(--cap-selected-hi);
+}
+.mech-keycap.ghost {
+  background: var(--chip); border-style: dashed;
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
+  box-shadow: none; color: var(--muted);
+}
+.mech-keycap.ghost .keycap-name { color: var(--muted); }
+
+.keycap-pick {
+  display: flex; flex-direction: column; justify-content: space-between; flex: 1;
+  width: 100%; padding: 14px 12px 12px; gap: 9px; font: inherit; color: inherit;
+  background: transparent; box-shadow: none; border: 0; border-radius: inherit; text-align: left;
+}
+.keycap-pick:focus-visible, .ac-more:focus-visible { outline-offset: -3px; }
+.keycap-top { display: flex; align-items: center; gap: 10px; max-width: calc(100% - 18px); }
+.ac-app-icon, .deck-icon {
+  display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px;
+  background: linear-gradient(145deg, #fffefa, #f1ebdb); color: #272423; border: 1px solid #c9ad865e;
+  object-fit: contain; padding: 5px; box-shadow: inset 0 1px 1px #fff, 0 2px 5px #0001;
+}
+.keycap-id, .deck-identity { display: grid; min-width: 0; gap: 3px; }
+.keycap-name, .keycap-meta, .deck-type { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.keycap-name { font-size: 15px; font-weight: 700; line-height: 1.25; letter-spacing: -.3px; }
+.keycap-meta { font-size: 11.5px; line-height: 1.4; color: var(--muted); }
+.ac-coverage { display: grid; gap: 8px; width: 100%; }
+.ac-track {
+  display: block; height: 6px; overflow: hidden; border-radius: 8px;
+  background: color-mix(in srgb, var(--line) 54%, transparent); box-shadow: inset 0 1px 2px #0001;
+}
+.ac-track i { display: block; height: 100%; background: var(--ok); border-radius: inherit; box-shadow: inset 0 1px #fff3; }
+.mech-keycap .ac-track i { background: var(--setup-fill, #927458); }
+.detailed[data-status="partial"] i { background: #cc8734; }
+.ac-tally {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  gap: 3px; font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--muted);
+}
+.keycap-pick .ac-coverage { flex: 1; grid-template-rows: 1fr auto; gap: 5px; }
+.keycap-pick .ac-tally { display: grid; grid-template-rows: 1fr auto; grid-template-columns: 1fr auto; }
+.keycap-pick .ac-tally b { grid-column: 1 / -1; }
+.keycap-pick .ac-tally b::before { content: "●"; margin-right: 6px; font-size: 9px; vertical-align: 1px; }
+.keycap-pick .ac-tally b[data-tone="risk"] { color: color-mix(in srgb, var(--danger) 76%, var(--ink)); }
+.keycap-pick .ac-tally b[data-tone="safe"] { color: var(--ok); }
+.ac-tally b { font-size: 12px; font-weight: 600; }
+.detailed[data-status="ready"] b { color: var(--ok); }
+.detailed[data-status="partial"] b { color: #91590b; }
+html[data-theme="dark"] .detailed[data-status="partial"] b { color: #efb967; }
+html[data-theme="dark"] :is(.ac-tally, .keycap-meta) { color: #acb6c9; }
+@container (max-width: 720px) {
+  .keycap-pick { padding: 12px 9px 10px; }
+  .keycap-top { gap: 6px; }
+  .keycap-name { font-size: 13px; }
+  .ac-app-icon { width: 30px; height: 30px; }
+  .ac-tally, .ac-tally b { font-size: 11px; }
+}
+
+/* empty matrix slots stay sockets (demo .mech-socket-*): the grid never reflows */
+.mech-socket-empty {
+  border-radius: 11px;
+  background: linear-gradient(180deg, var(--muted-bg) 0%, var(--chip) 100%);
+  border: 1px dashed color-mix(in srgb, var(--ink) 22%, transparent);
+  box-shadow: inset 0 2px 5px color-mix(in srgb, var(--ink) 12%, transparent);
+  display: grid; place-items: center;
+}
+.mech-socket-stem {
+  width: 12px; height: 12px; border-radius: 3px;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 18%, transparent); opacity: .6;
+}
+
+/* Connection actions stay separate from opening an app. */
+.ac-more {
+  position: absolute; right: 4px; top: 7px; padding: 0; width: 28px; height: 28px;
+  background: transparent; color: var(--muted); border: none; box-shadow: none; font-size: 19px;
+}
+.ac-more:hover, .ac-options button:hover { background: var(--chip); color: var(--ink); }
+.ac-options {
+  position: fixed; inset: auto; margin: 0; width: 196px; max-width: calc(100vw - 12px);
+  color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 5px; box-shadow: 0 6px 24px #0003;
+}
+.ac-options button {
+  display: flex; gap: 7px; align-items: center; width: 100%; text-align: left;
+  background: transparent; color: inherit; border: 0; box-shadow: none; padding: 9px; font-size: 13px;
+}
+.ac-options .ac-trash { color: var(--danger); }
+.ac-options .ac-trash:hover { color: var(--danger); background: var(--danger-soft); }
+
+#discovery-body { display: flex; flex: 1; flex-direction: column; }
+.ac-deck { flex: 1 0 auto; display: flex; flex-direction: column; gap: 14px; }
+#discovery-panel {
+  /* the deck is the demo's OLED espresso screen,
+     verbatim from docs/appconnect-switchboard-demo.html (.oled-deck) —
+     never theme-mapped to a light coffee tone. */
+  background: #3B2E26; border: 1px solid #2E241D; color: #F7EFE4;
+  box-shadow:
+    inset 0 2px 10px rgba(0,0,0,.3),
+    inset 0 1px 0 rgba(255,244,230,.06),
+    0 1px 0 rgba(255,255,255,.6);
+}
+.ac-deck[hidden] { display: none; }
+.deck-top { display: flex; align-items: center; padding-top: 6px; justify-content: space-between; gap: 10px; }
+.deck-id { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.deck-icon { width: 43px; height: 43px; border-radius: 12px; }
+.deck-icon .ico { display: grid; place-items: center; }
+.deck-icon .ico svg, .deck-icon .ico-img { width: 30px; height: 30px; object-fit: contain; }
+.deck-name {
+  font-size: 20px; font-weight: 700; letter-spacing: -.5px; color: #fff5e6;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#discovery-panel { --deck-sub: #deccba; --deck-line: #ffedd327; }
+.deck-type { font-size: 12px; color: var(--deck-sub); }
+.deck-stepper { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+.deck-stepper .idx { font: 11px var(--mono); color: var(--deck-sub); white-space: nowrap; }
+.deck-stepper .btn-oled { height: 31px; min-width: 31px; padding: 0 8px; border-radius: 9px; font-size: 18px; }
+.ac-coverage.detailed {
+  background: linear-gradient(135deg, #ffffff07, transparent), #0002; padding: 11px 12px;
+  border: 1px solid var(--deck-line); border-radius: 12px; box-shadow: inset 0 2px 5px #0002;
+}
+#discovery-panel .ac-tally { font-size: 13px; font-weight: 600; color: inherit; }
+#discovery-panel .ac-tally b { color: var(--deck-sub); }
+#discovery-panel [data-status="ready"] b { color: #8ad8b2; }
+#discovery-panel [data-status="partial"] b { color: #f6be79; }
+.detailed .ac-track { height: 8px; background: #ffffff1c; }
+.detailed .ac-track i { background: #73caa1; }
+.detailed[data-status="partial"] i { background: linear-gradient(90deg, #cf8053, #f4b870); }
+.deck-grid {
+  display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  font-size: 13px; line-height: 1.5;
+}
+.deck-grid span { padding: 8px 1px; border-bottom: 1px solid var(--deck-line); }
+.deck-grid .k { color: var(--deck-sub); }
+.deck-grid .v { min-width: 0; text-align: right; font: 600 12px/1.6 var(--mono); }
+.deck-status { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.deck-discovery-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; }
+#ac-deep-status { order: -1; flex: 1 0 100%; color: var(--deck-sub); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.deck-discovery-actions button {
+  flex: 1 1 110px; padding: 8px; border-radius: 10px; font-size: 13px; min-height: 36px; font-weight: 600;
+}
+.deck-discovery-actions button.primary { flex-grow: 1.5; box-shadow: inset 0 1px 2px #fff4, 0 3px 9px #0002; }
+#ac-deep-scan {
+  --scan-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3H4v4M16 3h4v4M8 21H4v-4M16 21h4v-4M3 12h18'/%3E%3C/svg%3E");
+}
+#ac-deep-scan:disabled { opacity: .7; cursor: not-allowed; }
+.deck-dock {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+  flex-wrap: wrap; border-top: 1px solid var(--deck-line); padding-top: 10px;
+}
+.deck-technical { flex: 1; min-width: 125px; color: var(--deck-sub); font-size: 12px; }
+.deck-technical summary { cursor: pointer; line-height: 24px; }
+.deck-technical pre { margin: 5px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 11px/1.65 var(--mono); }
+.deck-technical .deck-provider-details:not([hidden]) { margin-top: 9px; border-top: 1px solid var(--deck-line); padding-top: 8px; }
+.deck-vault { border: none; box-shadow: none; background: none; padding: 4px 0; color: #f3b08a; font-size: 12px; font-weight: 600; }
+.deck-vault:hover { text-decoration: underline; }
+#tile-overview[data-open="both"] .ac-deck { gap: 8px; }
+#tile-overview[data-open="both"] .deck-grid span { padding-block: 5px; }
+
+/* ---- deck stepper buttons (demo .btn-oled) ---- */
+.btn-oled {
+  background: #4A3B31; border: 1px solid #5E4D40; color: #F7EFE4;
+  font-family: inherit; transition: all 140ms ease; cursor: pointer;
+}
+.btn-oled:hover { background: #56463A; border-color: #6E5B4C; }
+.btn-oled:active { transform: scale(.97); }
+.btn-oled:disabled { opacity: .4; cursor: default; }
+
+/* ---- hardware LED (demo led-* vocabulary) ---- */
+/* the neumorphic glow dies on the deck controls;
+   in light mode their rim is terracotta instead. Dark theme restores the
+   theme well (the espresso screen is the light-mode look — never applied
+   to dark). */
+.btn-oled { box-shadow: none; }
+html:not([data-theme="dark"]) .ac-deck .btn-oled { border-color: var(--accent); }
+
+/* Dark deck = Smoked Copper, verbatim (owner combo 2026-12-01: Midnight Copper shell
+   + Smoked Copper card). Light mode keeps the OLED espresso block above. */
+html[data-theme="dark"] #discovery-panel {
+  background:
+    radial-gradient(95% 80% at 8% 0%, rgba(224, 134, 98, 0.075) 0%, transparent 52%),
+    linear-gradient(170deg, #161b28 0%, #0d111b 100%);
+  border-color: rgba(226, 146, 110, 0.34);
+  color: #c4bcb1;
+  box-shadow:
+    0 12px 24px -14px rgba(2, 5, 14, 0.72),
+    inset 0 1px 0 rgba(244, 184, 156, 0.2);
+}
+html[data-theme="dark"] #discovery-panel { --deck-sub: #b0bdd0; --deck-line: #acbcd32e; }
+html[data-theme="dark"] .deck-name { color: #f2ebe2; }
+html[data-theme="dark"] .ac-deck .btn-oled { background: #1a2030; border-color: rgba(226, 146, 110, 0.22); color: #d8d0c6; }
+html[data-theme="dark"] .ac-deck .btn-oled:hover { background: #222a3e; }
+
+/* Switchboard keycaps in dark = the spec's Smoked Copper keycap set (§5) */
+html[data-theme="dark"] .mech-keycap {
+  background: linear-gradient(180deg, #1a2336 0%, #151d2e 100%);
+  border-color: rgba(148, 168, 198, 0.11);
+  color: #d8d0c6;
+  --cap-edge: #0b101d;
+  --cap-shade: rgba(0, 4, 14, 0.48);
+  --cap-hi: rgba(210, 224, 245, 0.06);
+  --cap-selected: #8a442b;
+  --cap-ring: rgba(224, 134, 98, 0.16);
+  --cap-selected-hi: rgba(244, 184, 156, 0.16);
+  --setup-fill: #bd927b;
+}
+html[data-theme="dark"] .mech-keycap:hover {
+  background: linear-gradient(180deg, #1f2a40 0%, #192235 100%);
+  border-color: rgba(148, 168, 198, 0.24);
+}
+html[data-theme="dark"] .mech-keycap.is-focused {
+  background:
+    radial-gradient(115% 95% at 15% 100%, rgba(224, 134, 98, 0.14) 0%, transparent 64%),
+    linear-gradient(170deg, #1b2131 0%, #101420 100%);
+  border-color: rgba(229, 147, 111, 0.72);
+}
+
+/* ---- bank rail: below the matrix, never overlapping it ---- */
+.bank-rail { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 32px; }
+.bank-center { display: flex; align-items: center; gap: 7px; }
+.bank-btn, .bank-nav {
+  min-width: 31px; height: 31px; padding: 0 8px; border-radius: 9px; font-size: 12px; font-weight: 600;
+  transition: transform 130ms ease, border-color 130ms ease;
+}
+.bank-nav { font-size: 18px; }
+.bank-rail .bank-nav:disabled { background: none; border-color: transparent; box-shadow: none; }
+.bank-btn.cur {
+  color: var(--accent-ink); border: none;
+  background: var(--clay-primary-bg);
+  box-shadow: var(--sh-clay-primary-btn);
+}
+.bank-btn.idle { background: var(--chip); color: var(--ink); border: 1px solid var(--line); }
+.bank-btn.idle:hover { border-color: var(--accent-line); }
+.bank-ell { padding: 0 4px; font-family: var(--mono); font-size: 10px; color: var(--muted); }
+
+/* Page navigation */
+.btn-cream {
+  background: var(--panel); border: 1px solid var(--line); color: var(--ink);
+  font-family: inherit; cursor: pointer; transition: all 140ms ease;
+}
+.btn-cream:hover:not(:disabled) { border-color: var(--accent-line); transform: translateY(-1px); }
+.btn-cream:active:not(:disabled) { transform: translateY(1px) scale(.98); }
+.btn-cream:disabled { opacity: .4; cursor: default; }
+@media (prefers-reduced-motion: no-preference) {
+  .mech-keycap:not(.is-focused):hover { transform: translateY(-2px); }
+  .mech-keycap:not(.is-focused):active { transform: translateY(2px); }
+  #btn-scan-apps:disabled::before { animation: discovery-spin 850ms linear infinite; }
+  @keyframes discovery-spin { to { transform: rotate(1turn); } }
+  .domino-in { animation: keycapDomino 160ms ease-out backwards; }
+  @keyframes keycapDomino { from { opacity: .55; transform: translateY(5px); } }
+}
+
+/* =============================================================================
+   ADD-APP TILE + POPUP + RELOAD (owner add-and-reload 2026-12-01,
+   docs/owner-add-and-reload.md). "Modern style with curves": large radii and soft
+   shapes from the documented scale (20 panels / 14 wells / 13 controls / 9 small),
+   colors strictly the cream/copper token vocabulary — no new colors.
+   ========================================================================== */
+
+/* ---- add tile: same chrome as an app keycap (slot 0 of every bank) ---- */
+.mech-keycap-add {
+  align-items: center; justify-content: center; gap: 4px;
+  text-align: center; cursor: pointer;
+  border-style: dashed;
+}
+.mech-keycap-add .keycap-add-plus {
+  font-size: 26px; font-weight: 700; line-height: 1;
+  color: var(--accent-text); text-align: center;
+}
+.mech-keycap-add .keycap-name { padding-right: 0; color: var(--muted); }
+.mech-keycap-add:hover { border-color: var(--accent); border-style: solid; }
+.mech-keycap-add:active { transform: translateY(2px); }
+
+/* ---- curved modal ---- */
+.ac-modal-backdrop {
+  position: fixed; inset: 0; z-index: 80;
+  display: grid; place-items: center; padding: 20px;
+  background: color-mix(in srgb, var(--ink) 38%, transparent);
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+}
+.ac-modal {
+  width: min(560px, 100%); max-height: 86vh; overflow: auto;
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 22px;
+  border-radius: 20px;
+  background: var(--panel); border: 1px solid var(--line); color: var(--ink);
+  /* kill the growing/glow effect on the popup. The shared
+     --sh-chassis is a neumorphic bloom (white + warm 20px spread) that reads as
+     a glow growing outward. The modal gets a flat, single dark elevation instead. */
+  box-shadow: 0 12px 28px rgba(52, 34, 18, 0.18);
+}
+.ac-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ac-modal-head h3 { margin: 0; font-size: 16px; color: var(--ink); }
+.ac-modal-close {
+  width: 28px; height: 28px; padding: 0; border-radius: 9px; cursor: pointer;
+  background: var(--chip); border: 1px solid var(--line); color: var(--muted);
+  font-size: 15px; line-height: 1;
+}
+.ac-modal-close:hover { color: var(--accent-text); border-color: var(--accent-line); }
+.ac-modal-sub { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+/* ---- drop zone: dragover/drop feedback ---- */
+.ac-dropzone {
+  display: grid; place-items: center; gap: 6px; padding: 22px 14px;
+  border-radius: 14px;
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: var(--muted-bg); color: var(--muted);
+  font-family: var(--mono); font-size: 10.5px; text-align: center;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.ac-dropzone.over {
+  border-color: var(--accent); border-style: solid;
+  background: var(--accent-soft); color: var(--accent-text);
+}
+.ac-dropzone svg { width: 22px; height: 22px; opacity: .8; }
+
+/* ---- directory input + Add button ---- */
+.ac-dir-row { display: flex; gap: 8px; }
+.ac-locate-field:not([hidden]) { display: grid; gap: 4px; font-size: 12px; color: var(--ink); }
+.ac-dir-input {
+  flex: 1; min-width: 0; padding: 9px 12px; border-radius: 13px;
+  font-family: var(--mono); font-size: 11px; color: var(--ink);
+  background: var(--panel-deep); border: 1px solid var(--line);
+}
+.ac-dir-input:focus {
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 1px; border-color: var(--accent-line);
+}
+.ac-add-btn, .ac-confirm-btn {
+  padding: 9px 18px; border-radius: 13px; cursor: pointer;
+  font-family: inherit; font-size: 12px; font-weight: 700;
+  background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+.ac-add-btn:hover, .ac-confirm-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.ac-add-btn:disabled, .ac-confirm-btn:disabled { opacity: .5; cursor: default; transform: none; }
+.ac-note { font-family: var(--mono); font-size: 10px; color: var(--warn); min-height: 12px; }
+.ac-note.hidden { display: none; }
+
+/* ---- report area: names, flags, sizes — never content ---- */
+.ac-report { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.ac-report-dir {
+  font-family: var(--mono); font-size: 10px; color: var(--dim); word-break: break-all;
+}
+.ac-report-hint, .ac-report-empty {
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+  padding: 12px; border-radius: 14px; background: var(--muted-bg); text-align: center;
+}
+.ac-file-row {
+  display: flex; flex-direction: column; gap: 2px; padding: 9px 12px;
+  border-radius: 13px; background: var(--panel-deep); border: 1px solid var(--line);
+}
+.ac-file-rel { font-family: var(--mono); font-size: 11px; color: var(--ink); word-break: break-all; }
+.ac-file-facts { font-family: var(--mono); font-size: 9.5px; color: var(--muted); }
+.ac-file-write { font-family: var(--mono); font-size: 9.5px; font-weight: 600; }
+.ac-file-write.can { color: var(--ok); }
+.ac-file-write.cant { color: var(--dim); }
+
+/* ---- deck footer reload (owner contract: ALWAYS rendered, visibility: hidden
+   until deck.wiped; bottom-right beside the status pill, bottom-left) ---- */
+.deck-reload {
+  margin-left: auto; flex-shrink: 0; visibility: hidden;
+  height: 24px; padding: 0 12px; border-radius: 999px;
+  font-family: var(--mono); font-size: 10px; font-weight: 600;
+}
+.deck-reload-note {
+  font-family: var(--mono); font-size: 9px; color: #7be2ae; flex-shrink: 0;
+}
+
+/* =============================================================================
+   CLAY SYSTEM — outside-in:
+   tray + sheet, header brand, composer interior, conveyor, buttons, overview.
+   Read the ladder as: canvas < tray < floor < wells < sheets. Nothing inside
+   the app floats above the tray it sits in.
+   ========================================================================== */
+
+/* ---- 1. shell: ONE tray + the composer as a sheet pressed into it ---------- */
+:root {
+  --tray-pad: 20px;
+  --tray-w: 1320px;   /* 1278 sheet + 2x20 padding + 2x1 border — one step up from the 1180 demo target: ~+50px per inner column on a 1884px window */
+  --tray-r: 22px;
+  --sheet-r: 16px;
+}
+
+header {
+  width: min(var(--tray-w), calc(100% - 32px));
+  margin: 16px auto 0;
+  padding: 12px var(--tray-pad);
+  gap: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: var(--tray-r) var(--tray-r) 0 0;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45);
+}
+
+/* the right cluster has to hold one row inside the narrower tray, or the theme
+   toggle drops to a second line and the alignment story dies */
+.header-right { gap: 6px; flex-wrap: nowrap; }
+#navbar-check { font-size: 11.5px; padding: 5px 9px; gap: 6px; }
+.shield-switch { padding: 4px 9px 4px 5px; gap: 6px; }
+@media (max-width: 480px) {
+  .header-right { max-width: 100%; min-width: 0; }
+  #navbar-check { min-width: 0; }
+  #navbar-check-text { text-overflow: ellipsis; }
+  .shield-switch, .theme-toggle { flex: none; }
+}
+/* light and dark share the demo's 34px tab geometry; no late size overrides */
+
+main {
+  width: min(var(--tray-w), calc(100% - 32px));
+  margin: 0 auto 24px;
+  padding: 0 var(--tray-pad) var(--tray-pad);
+  gap: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 var(--tray-r) var(--tray-r);
+  box-shadow:
+    0 6px 12px -4px rgba(146, 104, 62, 0.22),
+    0 18px 32px -14px rgba(146, 104, 62, 0.40);
+}
+
+.tab-pane { gap: 0; }
+#tab-vault, #tab-unassigned, #tab-history { margin-top: 0; }
+
+/* the sheet is not a card resting on the tray: it is a WELL carved into it.
+   depth comes from the inset shadow pair, not a border (same rule .well-edit
+   already follows). */
+.hero {
+  background: var(--panel-deep);
+  border: 0;
+  border-radius: 0;
+  box-shadow: inset 0 2px 8px rgba(146, 104, 62, 0.24);
+}
+.chassis {
+  background: var(--panel-deep);
+  border: 0;
+  border-radius: 0 0 var(--sheet-r) var(--sheet-r);
+  box-shadow: inset 0 -6px 6px -6px rgba(146, 104, 62, 0.16);
+}
+/* the band floor reads as a carved groove in light too:
+   one dark hairline + one light hairline, the same groove language as the
+   chassis seams. Depth only — no flat rule across the continuous surface. */
+.chassis::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 1px 0 var(--seam), inset 0 2px 0 var(--seam-hi);
+}
+
+html[data-theme="dark"] header {
+  border-color: rgba(120, 170, 255, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+html[data-theme="dark"] main {
+  border-color: rgba(120, 170, 255, 0.10);
+  box-shadow:
+    0 6px 14px -4px rgba(0, 0, 0, 0.50),
+    0 18px 34px -14px rgba(0, 0, 0, 0.60);
+}
+html[data-theme="dark"] .hero {
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.52);
+}
+html[data-theme="dark"] .chassis {
+  box-shadow: inset 0 -6px 6px -6px rgba(0, 0, 0, 0.36);
+}
+
+/* ---- 2. header brand: LOAK cut into the tray, thin terracotta version card -- */
+/* ---- 2b. C·L·O·A·K lockup: L·O·A·K are SVG glyphs drawn from the icon's own
+   construction — no font. Engraved by the same gradient pair
+   the version pill carries; gold dots echo the icon. Height 30px keeps the
+   image-3 optical size (between the 34px tile and the C's inner glyph). */
+/* icon png is a 256px canvas with ~24px transparent padding per side: at the 34px chip the
+   gold tile reads 27.6px and its right ink edge sits ~3.2px inside the box, so the CSS gap
+   (3.6px, shared with the version pill) minus that padding gives the 3.6px ink rhythm */
+.brand { gap: 3.6px; }
+.brand-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.brand-word { display: inline-flex; margin: 0; }
+/* height 25px: “smaller a bit” from the 30px state — letters now sit below the visible gold
+   tile (27.6px inside the 34px chip; the png is a 256px canvas with ~24px transparent padding
+   per side). margin-left -3.3px folds the png’s 3.19px right padding AND the viewBox -0.5 lead
+   into the 3.6px chip gap, so icon→dot1 ink gap = the 14.5em (3.6px) letter gaps.
+   Verifier-measured: all seven dot↔letter gaps 3.625px; icon→dot1 3.61px with this margin. */
+.brand-glyphs { height: 25px; width: auto; display: block; margin-left: -3.3px; }
+/* half-width: the letters fade and collapse, the C tile and version pill stay */
+.brand-glyphs { transition: opacity .25s ease, max-width .25s ease, margin-left .25s ease; }
+.brand-glyphs path { fill: url(#bgEngraveDark); }
+.brand-glyphs path.dot { fill: url(#bgGold); }
+.brand-glyphs {
+  /* dark: keycap engrave — the card's own blue gradient with the terracotta rim light
+     (rgba(226,146,110) family, style.css dark .mech-keycap / .ac-deck border). */
+  filter: drop-shadow(0 -1px 1px rgba(0, 0, 0, 0.85)) drop-shadow(0 1px 0 rgba(226, 146, 110, 0.38));
+}
+html[data-theme="light"] .brand-glyphs path { fill: url(#bgEngraveLight); }
+html[data-theme="light"] .brand-glyphs path.dot { fill: url(#bgGoldLight); }
+html[data-theme="light"] .brand-glyphs {
+  /* the top engraving is Dark roast, not brown, so the
+     letters read as the pure #3B2E26 fill instead of a deeper shade. */
+  filter: drop-shadow(0 -1px 1px color-mix(in srgb, #3B2E26 30%, transparent)) drop-shadow(0 1px 0 rgba(255, 255, 255, 0.55));
+}
+/* G1 hollow copper: inner shadow on the letters only, dark theme.
+   The outer engrave shadows above stay as shipped; dots keep their gold. */
+html[data-theme="dark"] .brand-glyphs path:not(.dot) { filter: url(#hollow); }
+/* N5 misregistration ghost: the two letter plates added in index.html.
+   Smoked-copper terra, screen-blended over the G1 carve. Additive only — engraved fill,
+   #hollow inner shadows, rim drop-shadows and gold dots above all stay as shipped.
+   Dark theme only; light keeps the plain engrave. */
+html[data-theme="dark"] .brand-glyphs .brand-ghost { fill: var(--brand-word-color); mix-blend-mode: screen; }
+html[data-theme="dark"] .brand-glyphs .brand-ghost-a { opacity: 0.38; transform: translate(-0.9px, -0.55px); }
+html[data-theme="dark"] .brand-glyphs .brand-ghost-b { opacity: 0.3; transform: translate(0.9px, 0.55px); }
+html[data-theme="light"] .brand-glyphs .brand-ghost { display: none; }
+@media (max-width: 1010px) {
+  .brand-glyphs { opacity: 0; max-width: 0; margin-left: 0; overflow: hidden; }
+  /* the rail folds into the compact pill; the peek is desktop-only */
+  #tabs { display: none; }
+  .nav-compact { display: inline-flex; }
+}
+
+/* update button A: a status island. One control, six labels
+   stacked in one grid cell, and a measured width so it reshapes around the state
+   instead of jumping the header. The fill is a TIMED sweep, not a fake percentage. */
+#version-pill {
+  --update-width: 74px;
+  --update-time: 2600ms;
+  position: relative;
+  display: grid;
+  grid-template-areas: "label";
+  align-items: center; justify-items: center;
+  width: var(--update-width); min-width: 0;
+  overflow: hidden;
+  /* full shorthand: clears the clay background-image from .version-pill above.
+     One solid face; the words are negative (the app canvas color). */
+  background: var(--update-face);
+  background-blend-mode: screen, screen, screen, normal;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  box-shadow: none;
+  margin-left: 15px;
+  padding: 4px 10px;
+  color: var(--update-ink);
+  -webkit-text-fill-color: var(--update-ink);
+  font-size: 11.5px; font-weight: 700; font-family: var(--mono, monospace);
+  letter-spacing: 0.02em;
+  transition: width 520ms cubic-bezier(0.3, 1.2, 0.4, 1),
+    border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+#version-pill:hover { filter: brightness(1.08); }
+#version-pill:active { transform: scale(0.97); transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1); }
+#version-pill:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+.update-label {
+  grid-area: label;
+  display: inline-flex; align-items: center; white-space: nowrap;
+  position: relative; z-index: 1;
+  opacity: 0; filter: blur(4px); transform: translateY(4px) scale(0.94);
+  pointer-events: none;
+  transition: opacity 240ms ease, filter 240ms ease, transform 240ms ease;
+}
+#version-pill[data-state="current"] [data-for="current"] {
+  opacity: 1; filter: none; transform: none;
+  /* the version number is a knockout — the app canvas color
+     clipped to the glyphs, not painted ink on the solid face. */
+  background: var(--update-ink);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  transition: opacity 380ms cubic-bezier(0.23, 1, 0.32, 1) 140ms,
+    filter 380ms cubic-bezier(0.23, 1, 0.32, 1) 140ms,
+    transform 380ms cubic-bezier(0.23, 1, 0.32, 1) 140ms;
+}
+#version-pill[data-state="staged"] [data-for="staged"],
+#version-pill[data-state="requesting"] [data-for="requesting"],
+#version-pill[data-state="installing"] [data-for="installing"],
+#version-pill[data-state="done"] [data-for="done"],
+#version-pill[data-state="error"] [data-for="error"] {
+  opacity: 1; filter: none; transform: none;
+  /* same knockout as the quiet version number */
+  background: var(--update-ink);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  transition: opacity 380ms cubic-bezier(0.23, 1, 0.32, 1) 140ms,
+    filter 380ms cubic-bezier(0.23, 1, 0.32, 1) 140ms,
+    transform 380ms cubic-bezier(0.23, 1, 0.32, 1) 140ms;
+}
+#version-pill[data-state="requesting"] [data-for="requesting"],
+#version-pill[data-state="installing"] [data-for="installing"],
+#version-pill[data-state="done"] [data-for="done"] { padding-left: 13px; }
+
+#version-pill:is([data-state="staged"], [data-state="requesting"], [data-state="installing"], [data-state="done"], [data-state="error"]) {
+  background: var(--update-face);
+  background-blend-mode: screen, screen, screen, normal;
+  border-color: transparent;
+  color: var(--update-ink); -webkit-text-fill-color: var(--update-ink);
+  text-shadow: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+#version-pill:is([data-state="requesting"], [data-state="installing"]) { cursor: progress; }
+
+.update-fill {
+  position: absolute; inset: 0; z-index: 0;
+  background: color-mix(in srgb, var(--update-ink) 16%, transparent);
+  transform: scaleX(0); transform-origin: left center;
+  opacity: 0; pointer-events: none;
+}
+#version-pill[data-state="requesting"] .update-fill {
+  opacity: 1; transform: scaleX(0.18);
+  transition: transform 280ms cubic-bezier(0.3, 0, 0.3, 1), opacity 400ms ease;
+}
+#version-pill[data-state="installing"] .update-fill {
+  opacity: 1; transform: scaleX(1);
+  transition: transform var(--update-time) cubic-bezier(0.3, 0, 0.3, 1) 200ms, opacity 400ms ease;
+}
+
+.update-ring {
+  position: absolute; left: 8px; top: 50%; z-index: 1;
+  width: 9px; height: 9px; margin-top: -4.5px;
+  border: 1.5px solid color-mix(in srgb, var(--update-ink) 20%, transparent);
+  border-top-color: var(--update-ink);
+  border-radius: 50%; opacity: 0; pointer-events: none;
+}
+#version-pill[data-state="requesting"] .update-ring,
+#version-pill[data-state="installing"] .update-ring {
+  opacity: 1; animation: updateSpin 700ms linear infinite;
+}
+@keyframes updateSpin { to { transform: rotate(360deg); } }
+
+.update-done-mark {
+  position: absolute; left: 8px; top: 50%; z-index: 1;
+  transform: translateY(-50%) scale(0.4); opacity: 0;
+  color: var(--update-ink); font-size: 12px; pointer-events: none;
+}
+#version-pill[data-state="done"] .update-done-mark {
+  opacity: 1; transform: translateY(-50%) scale(1);
+  transition: transform 520ms cubic-bezier(0.3, 1.2, 0.4, 1) 200ms, opacity 240ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #version-pill, .update-label, .update-fill, .update-done-mark {
+    transition-duration: 150ms !important; transition-delay: 0 !important;
+  }
+  .update-label { filter: none !important; transform: none !important; }
+  .update-ring { animation-duration: 2.4s !important; }
+}
+
+/* the band under the bar stays EMPTY at 46px (owner: he fills it his own way).
+   the title text stays in the DOM with visibility:hidden so nothing collapses.
+   option 3 - keep the height, draw it as a carved seam. */
+/* the band is locked: a long toast can neither grow nor wrap the 46px line */
+.hero {
+  padding: 0 22px;
+  height: 46px;
+  align-items: center;
+  flex-wrap: nowrap;
+  position: relative;
+}
+.hero-title { visibility: hidden; position: absolute; pointer-events: none; }
+.hero > div:empty { display: none; }
+
+/* ---- 3. composer interior ------------------------------------------------- */
+.ac-keywell .input-seam { border-top: 1px solid var(--well-line); background: none; }
+/* the step index stops borrowing the primary colour */
+.step-n { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; }
+
+/* ---- 4. conveyor strip: no invented machinery ----------------------------- */
+.conveyor-ruler { display: none; }
+.paddle-btn { background: transparent; border-color: transparent; box-shadow: none; color: var(--muted); }
+.paddle-btn:hover { background: var(--cv-paddle-bg); border-color: var(--cv-paddle-line); color: var(--accent); }
+
+/* ---- 5. real actions are the one clay material -------- */
+/* button.primary keeps the clay fill/shadow from its base rule and the shared
+   material rule; no flat --accent override may split it from the active tab. */
+
+/* ---- 6. overview: tiles join the ladder, the readout stops shouting ------- */
+.stat {
+  background: var(--well-bg);
+  border: 0;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 2px 5px rgba(146, 104, 62, 0.20),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.55);
+  transition: background 140ms ease, box-shadow 140ms ease;
+}
+.stat:hover,
+.stat:focus-visible { background: color-mix(in srgb, var(--well-bg) 82%, var(--panel)); }
+.stat[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--well-bg) 70%, var(--accent) 8%);
+  box-shadow:
+    inset 0 3px 7px rgba(146, 104, 62, 0.28),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.45);
+}
+html[data-theme="dark"] .stat {
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+}
+html[data-theme="dark"] #protection-body .stat:not(:hover):not(:focus-visible):not([aria-pressed="true"]) {
+  background: var(--well-bg);
+}
+html .vault-stats .stat[aria-pressed="true"] {
+  background: linear-gradient(155deg, #744b36, #4c3023);
+  color: #fff8eb;
+  box-shadow: inset 0 0 0 2px #ad7450, inset 0 3px 7px #30170e55;
+}
+html[data-theme="dark"] .vault-stats .stat[aria-pressed="true"] {
+  background: linear-gradient(155deg, #694638, #402e30);
+  box-shadow: inset 0 0 0 2px #e6a47b, inset 0 3px 7px #29171366;
+}
+.vault-stats .stat[aria-pressed="true"] :is(.stat-top, .sub, b) { color: inherit; }
+/* the overview column reaches the floor's bottom edge; the service line pins
+   to the shared baseline instead of leaving a notch under "Restart service" */
+.sec-overview { align-self: stretch; }
+.sec-overview > .svc-line { margin-top: auto; }
+
+/* "N pinned" is a readout of what is already chosen, not a primary action:
+   quiet sunken clay, terracotta stays reserved for "chosen" */
+.magnet-pill {
+  background: var(--well-bg);
+  border: 1px solid var(--well-line);
+  color: var(--ink);
+  box-shadow:
+    inset 0 2px 5px rgba(146, 104, 62, 0.18),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.45);
+}
+.magnet-pill:hover {
+  background: color-mix(in srgb, var(--well-bg) 74%, var(--panel));
+  color: var(--ink);
+  filter: none;
+}
+.magnet-pill:active { transform: scale(0.98); }
+.magnet-pill .mp-count { color: var(--ink); font-weight: 700; }
+.magnet-pill .mp-count b { color: var(--ink); }
+.magnet-pill .mp-ico {
+  background: var(--panel);
+  border-color: var(--line);
+  box-shadow: 0 1px 2px rgba(146, 104, 62, 0.18);
+}
+html[data-theme="dark"] .magnet-pill {
+  border-color: rgba(120, 170, 255, 0.14);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+}
+html[data-theme="dark"] .magnet-pill .mp-ico {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(120, 170, 255, 0.14);
+}
+
+/* ---- 0. one terracotta, split by ROLE -------------------
+   Dark mode used to run a brighter clay (#cf724d) for marks and a different one
+   (#e38e6a -> #b55938) for button fills: two terracottas, one meaning, inches
+   apart in step 3. Now the marking clay is the SAME #bd5833 the light theme
+   uses (rings and borders only: 3.8-4.1:1, above the 3:1 a non-text mark
+   needs), and text that must sit on navy uses --accent-text, the same clay
+   lifted to #d4774e (5.4-5.9:1, above the 4.5:1 AA floor). Small-text rules
+   that used to paint themselves with --accent now use --accent-text. */
+html[data-theme="dark"] {
+  --accent: #bd5833;
+  --accent-text: #d4774e;
+}
+
+/* ---- the staged-update button (the old LOUD clay pill is the
+   right look — when a build is staged it must shout, not whisper). It keeps the
+   shared clay pill rule above: 999px pill, clay shadow, bold accent-ink text. */
+
+/* ---- one terracotta material ----------------------------
+   Every solid clay fill paints the shared --clay-primary-bg token in BOTH
+   themes, so one token change moves the whole app. Text, marks and thin
+   borders keep --accent: grain belongs to surfaces, not glyphs. */
+.tab.active,
+.nav-compact-title,
+.subtab.active,
+button.primary,
+.magnet-pill,
+.bank-btn.cur,
+.ac-add-btn,
+.ac-confirm-btn {
+  background: var(--clay-primary-bg);
+  background-blend-mode: var(--clay-blend);
+}
+
+/* grain on the glyphs too: the overlay is painted above the
+   label, so letters read as stamped clay instead of flat paint. Soft-light keeps
+   the text legible; the fill grain underneath still gives the surface depth. */
+.tab.active,
+.subtab.active,
+button.primary,
+.magnet-pill,
+.bank-btn.cur,
+.ac-add-btn,
+.ac-confirm-btn { position: relative; }
+.tab.active::after,
+.subtab.active::after,
+button.primary:not(:disabled)::after,
+.magnet-pill::after,
+.bank-btn.cur::after,
+.ac-add-btn::after,
+.ac-confirm-btn::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: var(--clay-grain) 0 0 / 180px 180px;
+  mix-blend-mode: soft-light;
+  opacity: .65;
+  pointer-events: none;
+}
+/* the dark navbar pill is OLED navy, not clay */
+html[data-theme="dark"] .tab.active::after { content: none; }
+
+/* =============================================================================
+   HOME BOUNDARY: the visible stroke is REMOVED. The curve
+   survives only as --depth-clip, written by composer.js from the tab anchors,
+   so the recessed depth still begins exactly on that shape.
+   ========================================================================== */
+.hero > .hero-tools { position: relative; z-index: 1; }
+/* the toast sits IN the deep layer: no raised z-index, so
+   the recess pseudo paints over it and it reads as part of the sunk surface */
+.hero > .toast-lane { position: relative; z-index: 0; }
+
+/* =============================================================================
+   HOME BOUNDARY follow-up: the CURVE is the border.
+   The recessed depth is clipped by the curve's own path, so its left edge
+   follows that shape even though no stroke is painted. composer.js writes
+   --depth-clip from the anchors. Option B:
+   a full inner well — top recess, soft shadow against the curve, bottom lift.
+   ========================================================================== */
+.hero { box-shadow: none; }
+html[data-theme="dark"] .hero { box-shadow: none; }
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: var(--depth-clip, inset(0 0 0 100%));
+  pointer-events: none;
+  /* tonal recess: depth reads by value, not by a drawn edge.
+     The horizontal wash is anchored on the curve's waist and fades right; the
+     vertical wash is the tray (top recess, bottom lift). No drawn edge anywhere. */
+  background:
+    linear-gradient(90deg,
+      rgba(177, 122, 76, 0) calc(var(--home-left, 0px) - 14px),
+      rgba(177, 122, 76, 0.18) var(--home-left, 0px),
+      rgba(177, 122, 76, 0.07) calc(var(--home-left, 0px) + 46px),
+      rgba(177, 122, 76, 0) calc(var(--home-left, 0px) + 110px)),
+    linear-gradient(180deg, rgba(177, 122, 76, 0.10) 0%, transparent 40%, rgba(255, 255, 255, 0.10) 100%);
+  box-shadow:
+    inset 0 5px 14px rgba(177, 122, 76, 0.30),
+    inset 8px 0 16px -8px rgba(177, 122, 76, 0.38),
+    inset 0 -2px 4px rgba(255, 255, 255, 0.35);
+}
+html[data-theme="dark"] .hero::after {
+  background:
+    linear-gradient(90deg,
+      rgba(137, 88, 71, 0) calc(var(--home-left, 0px) - 14px),
+      rgba(137, 88, 71, 0.30) var(--home-left, 0px),
+      rgba(137, 88, 71, 0.18) calc(var(--home-left, 0px) + 46px),
+      rgba(137, 88, 71, 0) calc(var(--home-left, 0px) + 110px)),
+    linear-gradient(180deg, rgba(137, 88, 71, 0.16) 0%, transparent 40%, rgba(255, 255, 255, 0.03) 100%);
+  box-shadow:
+    inset 0 5px 14px rgba(137, 88, 71, 0.43),
+    inset 8px 0 16px -8px rgba(137, 88, 71, 0.35),
+    inset 0 -2px 4px rgba(255, 255, 255, 0.04);
+}
+/* left of the curve the tabs sit on the band itself: no
+   trough track behind them, so no flat line under the tabs and no sunken
+   feel. The active clay pill keeps its raised shadow as an object on it. */
+.hero .subtabs { background: transparent; margin-left: -7px; }
+
+/* Home panels share the left column's height. */
+.sec-overview { gap: 9px; min-height: 0; contain: size; }
+.overview-panel {
+  display: flex; flex-direction: column; flex: 0 0 42px;
+  min-height: 0; border-radius: 14px; overflow: hidden;
+  background: var(--panel); border: 1px solid var(--line);
+  transition: flex-grow 210ms cubic-bezier(.22,.7,.24,1);
+}
+.overview-panel:has([aria-expanded="true"].overview-toggle) { flex-grow: 1; }
+.overview-toggle {
+  display: flex; align-items: center; gap: 10px; width: 100%; height: 40px;
+  background: transparent; border: 0; padding: 0 16px; color: inherit;
+  font: inherit; font-weight: 700; cursor: pointer; box-shadow: none;
+  transition: background-color 140ms ease;
+}
+.overview-toggle:focus-visible { outline-offset: -4px; }
+.overview-body {
+  min-height: 0; padding: 0 16px 14px; overflow: auto; scrollbar-width: thin;
+  transition: opacity 145ms ease;
+}
+.overview-body[inert] {
+  opacity: 0; visibility: hidden; overflow: hidden; padding-block: 0;
+  transition: opacity 100ms ease, visibility 0s linear 100ms;
+}
+#protection-body { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.overview-toggle .ac-count { color: inherit; opacity: .8; font: 11px var(--mono); }
+#discovery-summary > div { display: flex; justify-content: space-between; padding: 10px 2px; border-top: 1px solid #ffffff24; }
+#discovery-panel:not(.shows-app-detail) :is(#discovery-summary, .ac-deck),
+#discovery-panel.shows-app-detail #discovery-at-a-glance { display: none; }
+#discovery-at-a-glance { padding-top: 4px; }
+#discovery-at-a-glance p { margin: 0 0 12px; }
+#discovery-at-a-glance dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 9px 0;
+  border-top: 1px solid var(--deck-line);
+}
+#discovery-at-a-glance dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+#discovery-at-a-glance .discovery-breakdown { color: var(--deck-sub); }
+#discovery-at-a-glance button {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #ffd0a8;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+html[data-theme="dark"] #discovery-at-a-glance button { color: #ffd5b6; }
+#discovery-full-review { display: block; margin-inline-start: auto; }
+#tile-overview[data-open="both"] #discovery-at-a-glance .discovery-breakdown { display: none; }
+#tile-overview[data-open="both"] .stat { display: flex; flex-direction: row; align-items: center; justify-content: space-between; padding: 6px 10px; min-height: 0; }
+#tile-overview[data-open="both"] .stat b { margin: 0; font-size: 16px; }
+#tile-overview[data-open="both"] .stat .sub { display: none; }
+#tile-overview .diag-card { order: 1; flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; }
+#btn-diagnostics { min-inline-size: 11em; }
+#btn-diagnostics[aria-expanded="true"] { color: var(--ink); border-color: var(--accent-line); }
+#tile-overview .svc-line { order: 2; flex: none; }
+#tile-overview .overview-why { order: 1; overflow: auto; max-height: 25%; }
+@media (max-width: 1080px) {
+  .sec-overview { height: 600px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .overview-panel, .overview-body, .overview-body[inert], .overview-toggle, .mech-keycap { transition: none; }
+}
+
+#tile-overview .diag-text { white-space: normal; overflow-wrap: anywhere; }
+#tile-overview .diag-card > * { flex-shrink: 0; }
+#tile-overview .overview-panel > h2 { flex: none; }
+#tile-overview .overview-toggle:hover { background: color-mix(in srgb, currentColor 5%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  /* Keep scrollbars out of the transition, then allow long reports to scroll. */
+  .overview-body:not([inert]) { animation: overview-reveal 210ms; }
+  @keyframes overview-reveal { from, to { overflow: clip; } }
+  .diag-card:not(.hidden) { animation: diagnostic-in 210ms cubic-bezier(.22,.7,.24,1); }
+  @keyframes diagnostic-in {
+    from { opacity: 0; flex-grow: 0; transform: translateY(4px); }
+    from, to { overflow: clip; }
+  }
+}
+
+/* keep the inset receipt and wrap selected icons. */
+.sendto-row { gap:0; flex-direction:row; align-items:center; --rim:#89634899; --veil:#563b2cbd; }
+html[data-theme=dark] .sendto-row { --rim:#d99572a3; --veil:#69463cc9; }
+.sendto-row .ac-conveyor { min-width:0; }
+#ac-strip { mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent); }
+.sendto-row .app-tile { width:52px; overflow:hidden; border:1px solid var(--rim); }
+.sendto-row .app-tile[aria-pressed=true] { box-shadow:inset 0 1px 2px #fff3,0 2px 5px #23140b24; }
+.app-tile .nm {
+  position:absolute; inset:0; display:grid; place-items:center; border-radius:inherit;
+  padding:2px; color:#fff9ef; font:650 10px/1.08 system-ui; text-align:center;
+  overflow-wrap:anywhere; text-shadow:0 1px 3px #241209; pointer-events:none;
+  background:linear-gradient(125deg,#fff2,transparent 32% 75%,#fff1),var(--veil);
+  box-shadow:inset 0 1px 1px #ffdfbf70,inset 0 -3px 6px #24130940;
+  opacity:0; transform:scale(.85); transition:opacity .18s,transform .22s;
+}
+.app-tile[aria-pressed=true] .zone { filter:blur(3px); }
+.app-tile[aria-pressed=true] .nm { opacity:1; transform:none; }
+.sendto-row .ac-magnet { --clay-fill:#dfb28a; width:105px; position:relative; z-index:2; }
+.sendto-row .ac-magnet::before {
+  content:""; position:absolute; right:-10px; top:12px; width:28px; height:24px;
+  border-radius:50%; transform:scaleY(.65);
+  background:linear-gradient(90deg,var(--clay-fill) 45%,transparent);
+}
+.sendto-row .magnet-pill {
+  height:48px; width:101px; justify-content:center; display:flex; padding:0 7px; gap:0;
+  border-radius:30px; border:1px solid var(--cv-well-line); isolation:isolate;
+  background:var(--clay-fill);
+  box-shadow:inset 2px 4px 8px #ffe1ba55,inset -2px -5px 8px #59291247,0 3px 6px #45231129;
+}
+html[data-theme=dark] .sendto-row .ac-magnet { --clay-fill:#804e39; }
+.sendto-row .magnet-pill::after {
+  background:var(--clay-grain) 0 0 / 180px 180px;
+  inset:0; mix-blend-mode:soft-light; opacity:.65;
+}
+.sendto-row .magnet-pill .mp-ico { width:26px;height:29px;border-radius:8px;margin:0;background:var(--cv-magnet-ico-bg);transform:rotate(calc((var(--i) - 1) * 8deg));box-shadow:0 2px 5px #0003; }
+.sendto-row .mp-ico + .mp-ico { margin-left:-13px; }
+.sendto-row .mp-count { margin-left:9px; }
+@media(prefers-reduced-motion:no-preference){
+  .ac-magnet:not(.hidden) { animation:clay-open .38s cubic-bezier(.2,.85,.28,1); }
+  @starting-style { .app-tile[aria-pressed=true] .nm { opacity:0; transform:scale(.85); } }
+  @keyframes clay-open {
+    from {width:0;opacity:0;transform:translateX(45px) scale(.45,.72)}
+    58% {width:105px;opacity:1;transform:translateX(-4px) scale(1.08,.93)}
+    80% {transform:translateX(1px) scale(.97,1.04)}
+    to {width:105px;transform:none}
+  }
+}
+@media(max-width:420px){.sendto-row .ac-well{gap:0;padding:0}}
+.ac-keywell .well, .well:has(> #ac-receipt) {
+  --sh-well:inset 2px 2px 4px #ad764a80,inset -2px -2px 4px #ffffffe6,
+    inset 6px 6px 14px #b882506b,inset -6px -6px 14px #fffffff2;
+}
+html[data-theme=dark] :is(.ac-keywell .well, .well:has(> #ac-receipt)) {
+  --sh-well:inset 0 3px 6px -2px #c7846166,inset 0 6px 14px -2px #a7675038;
+}
+#status { white-space:pre-line; overflow-wrap:anywhere; max-height:8em; overflow:auto; }
+#ac-receipt {align-items:center;grid-template-columns:max-content minmax(0,1fr)}
+#ac-receipt .prov-name {
+  border:0; border-radius:6px; color:inherit; padding:3px 23px 3px 0;
+  min-width:0; box-sizing:content-box; max-width:calc(100% - 23px);
+  background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23bd8258' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M4 16 16 4q2-2 4 0t0 4L8 20l-5 1zM14 6l4 4'/%3E%3C/svg%3E") right 4px center no-repeat;
+}
+#ac-receipt .prov-name[readonly] { background:none; padding-right:0; cursor:default; }
+#ac-receipt .prov-name::placeholder { color:var(--muted); opacity:1; }
+#ac-receipt .prov-name:is(:hover,:focus) { background-color:#bd825818; }
+#ac-receipt .prov-name:focus { outline:1px solid var(--accent); outline-offset:3px; }
+.ac-keywell .input-seam {border:0;background:none}
+#ac-protocol,#ac-find-models,#btn-ac-cloak-only {
+  border:1px solid var(--well-line); border-radius:12px; color:var(--well-muted);
+  background:color-mix(in srgb,var(--panel) 48%,transparent);
+  box-shadow:inset 0 1px #ffffff16,0 1px 3px #341c0e12;
+  font:500 12px/1.35 system-ui; padding:6px 11px;
+}
+#btn-ac-cloak-only {font-size:14px;padding:8px 16px}
+:is(#ac-protocol,#ac-find-models,#btn-ac-cloak-only):enabled:hover {color:var(--ink);border-color:var(--accent-line)}
+@supports (appearance:base-select) {
+  #ac-protocol,#ac-protocol::picker(select){appearance:base-select}
+  #ac-protocol::picker(select){background:var(--panel);color:var(--ink);border:1px solid var(--well-line);padding:4px;border-radius:12px;box-shadow:0 6px 18px #190e0826}
+  #ac-protocol option{background:transparent;color:inherit;border-radius:8px;padding:7px 10px;font:13px system-ui}
+  #ac-protocol option:is(:checked,:hover,:focus){background:color-mix(in srgb,var(--accent) 16%,transparent)}
+}
+
+#dash-table .th-app { width: 28%; }
+#dash-table .th-key { width: 10%; }
+#dash-table .th-prov { width: 21%; text-align:left; }
+#dash-table .th-url { width: 9%; }
+#dash-table .th-status { width: 32%; }
+#dash-table.show-usage .th-app { width: 24%; }
+#dash-table.show-usage .th-key { width: 10%; }
+#dash-table.show-usage .th-prov { width: 17%; text-align:left; }
+#dash-table.show-usage .th-url { width: 8%; }
+#dash-table.show-usage .th-status { width: 23%; }
+#dash-table.show-usage .th-usage { width: 18%; text-align: right; }
+#dash-table .dash-app:has(.chev) { cursor: pointer; }
+#dash-table .app-lbl .chev { margin-left: auto; flex: none; }
+#dash-table .status-cell { white-space: normal; overflow-wrap: anywhere; }
+#dash-table .has-issues { color: var(--warn); }
+#dash-table .usage-col { text-align: right; }
+#dash-table .key-cell, .vault-meter, .request-card b, #dash-table .usage-col button {
+  font-family: var(--mono); font-variant-numeric: tabular-nums;
+}
+.vault-meter { display:flex; align-items:center; gap:14px; font-size:12px; }
+.vault-meter .ac-track { flex:1; min-width:0; }
+#dash-table .detail-inner {
+  grid-template-columns: 28% 10% 21% 9% 32%; align-items:start;
+  padding: 14px 0 14px 14px; border-radius:12px; background:var(--panel-deep);
+  box-shadow:inset 0 3px 10px #86562a30;
+}
+#dash-table.show-usage .detail-inner { grid-template-columns: 24% 10% 17% 8% 23% 18%; }
+@media (min-width:961px) {
+  #dash-table .detail-inner .key-cell { grid-column:2 / 4; }
+  #dash-table .detail-inner .status-lane { grid-column:5 / -1; }
+  #dash-table.show-usage .detail-inner .url-cell { grid-column:4 / 6; }
+  #dash-table.show-usage .detail-inner .status-lane { grid-column:6; }
+  #dash-table:not(.show-usage) .detail-inner { grid-template-columns: 24% 10% 17% 27% 22%; }
+}
+#dash-table [data-label]::before {
+  content:attr(data-label); display:block; font: 600 11px/1.5 system-ui;
+  color:var(--muted); margin-bottom:6px;
+}
+#dash-table .key-cell b { white-space:normal; overflow-wrap:anywhere; }
+#dash-table .key-cell .reveal-slot {
+  display:block; padding:0; border:0; background:none; box-shadow:none; color:var(--accent-text);
+  font:inherit; white-space:normal; cursor:pointer;
+}
+#dash-table .key-cell .reveal-slot:hover { text-decoration:underline; }
+#dash-table .key-cell .revealed-inline { color:var(--danger); }
+#dash-table .status-cell .ignored-count { float:left; margin-right:6px; max-width:100%; white-space:normal; }
+@media (max-width:960px) {
+  #dash-table .status-cell .ignored-count { float:none; display:block; margin:4px 0; }
+}
+#dash-table .k-actions { flex-wrap:wrap; }
+.request-card {
+  position:fixed; inset:auto; margin:0; width:min(310px,94vw); max-height:90vh; overflow:auto;
+  padding:16px; border:1px solid var(--line); border-radius:16px; background:var(--panel);
+  color:var(--text); box-shadow:0 10px 28px #25190e38; text-align:left;
+}
+.request-card small { display:block; margin:5px 0 12px; color:var(--muted); }
+.request-card div { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; padding:6px 0; border-top:1px solid var(--line); }
+.request-card button { margin-top:10px; }
+.deck-next { margin:0; font-size:13px; }
+#discovery-panel .deck-grid span { padding-block:3px; }
+#discovery-panel .deck-grid { grid-template-columns: auto 1fr auto 1fr; column-gap:8px; }
+
+@media (max-width: 850px) {
+  #discovery-panel .deck-grid { grid-template-columns: auto 1fr; }
+}
+@media (max-width: 700px) {
+  #dash-table, #dash-table tbody, #dash-table .dash-detail.open, #dash-table .dash-detail > td { display:block; width:100%; }
+  #dash-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  #dash-table .dash-app { display:grid; grid-template-columns:1fr auto; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); }
+  #dash-table .dash-app td { border:0; min-width:0; padding:4px; }
+  #dash-table .dash-app .app-lbl { padding:0; }
+  #dash-table .dash-app td:nth-child(2)::after { content:attr(data-unit); }
+  #dash-table .dash-app td:nth-child(4) { text-align:right; }
+  #dash-table .dash-app .status-cell { text-align:left; }
+  #dash-table .dash-app .usage-col::before { content:"Requests "; font-size:11px; color:var(--muted); }
+  #dash-table .dash-app .vault-meter { flex-direction:row; }
+  #dash-table .dash-app .vault-meter:has(.ac-track)::before { content:"Protected"; font-size:11px; }
+  #dash-table .dash-app .vault-meter .ac-track { flex:1; }
+}
+.mech-keycap.ghost { opacity:.42; }
+html[data-theme="dark"] #dash-table .detail-inner { box-shadow:inset 0 3px 12px #b1765536; }
+html[data-theme="dark"] .mech-keycap.is-focused, html[data-theme="dark"] .deck-next { background-image:linear-gradient(110deg,#c58a6324,transparent); }
+@media (max-width: 960px) {
+  #dash-table.show-usage .detail-inner, #dash-table .detail-inner { grid-template-columns: 1fr 1fr; gap:10px; }
+  #dash-table .app-lbl { flex-wrap:wrap; gap:5px; }
+  #dash-table :is(th,td) { padding-inline:4px; overflow-wrap:anywhere; white-space:normal; }
+  .vault-meter { flex-direction:column; gap:4px; }
+  .vault-meter .ac-track { flex:none; width:100%; }
+}
+@media (max-width: 620px) {
+  #dash-table.show-usage .detail-inner, #dash-table .detail-inner { grid-template-columns:100%; }
+  #dash-table .usage-col button { padding-inline:2px; font-size:11px; max-width:100%; white-space:normal; }
+  #dash-table .app-name { white-space:normal; overflow-wrap:anywhere; }
+}
+
+#ac-dialog {
+  margin: auto;
+  width: min(440px, 92vw);
+  max-height: 85dvh;
+  padding: 22px;
+  color: var(--ink);
+  background: #fbf6eb;
+  border: 1px solid #b879517a;
+  border-radius: 19px;
+  box-shadow: 0 16px 52px #29150745, inset 0 1px #fff4;
+  overflow-wrap: anywhere;
+}
+html[data-theme="dark"] #ac-dialog { background: linear-gradient(155deg, #30262a, #161b29 65%); color: #eee4d7; }
+#ac-dialog::backdrop { background: #18121d66; backdrop-filter: blur(5px); }
+#ac-dialog p { white-space: pre-line; margin: 0 0 20px; line-height: 1.55; }
+#ac-dialog .dialog-actions, .key-pages { display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; align-items:center; }
+.key-pages { padding:12px 0; font-variant-numeric:tabular-nums; font-size:14px; }
+.key-pages select { color:inherit; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:7px; }
+#unassigned-body .ref-cell { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; min-width:0; }
+#unassigned-body .newest-key .detail-inner { background-color:#d9914120; box-shadow:inset 3px 0 #cc8351; }
+#dash-table .detail-inner, .ac-keywell .well, .well:has(> #ac-receipt) { position:relative; }
+:is(#dash-table .detail-inner, .ac-keywell .well, .well:has(> #ac-receipt), .hero)::before {
+  content:""; pointer-events:none; position:absolute; inset:0 3% auto; height:1px;
+  background:linear-gradient(90deg,transparent,#be7633 24%,#ffdd97,#be7633 76%,transparent);
+  filter:drop-shadow(0 1px 3px #d78236); opacity:.72; transition:opacity .18s;
+}
+html[data-theme="dark"] :is(#dash-table .detail-inner, .ac-keywell .well, .well:has(> #ac-receipt), .hero)::before { background:linear-gradient(90deg,transparent,#b06c50 24%,#ffc67d,#b06c50 76%,transparent); }
+#tab-home .hero::before {
+  inset:1px 2% auto calc(var(--home-left, 0px) + 18px);
+  height:2px; opacity:.95; border-radius:2px;
+}
+:is(#dash-table .detail-inner:hover, .ac-keywell .well:focus-within, .well:has(> #ac-receipt):focus-within)::before { opacity:1; }
+@media (prefers-reduced-motion:no-preference) {
+  #dash-table .open .detail-inner::before { animation:provider-rim .3s ease-out; }
+  @keyframes provider-rim { from { opacity:0; transform:scaleX(.6); } }
+}
+@media (max-width:760px) {
+  #unassigned-table thead { display:none; }
+  #unassigned-table, #unassigned-body, #unassigned-body tr:not([hidden]), #unassigned-body td { display:block; width:100%; }
+  #unassigned-table .detail-inner, #unassigned-table.show-usage .detail-inner { grid-template-columns:minmax(0,1fr); gap:6px; overflow-wrap:anywhere; }
+  #unassigned-body td { padding:6px; }
+}
+
+.connection-settings { position: relative; }
+.connection-settings summary {
+  display: grid; place-items: center; width: 32px; height: 32px;
+  list-style: none; border: 1px solid var(--line); border-radius: 50%;
+  background: var(--panel); cursor: pointer;
+}
+.connection-settings summary::-webkit-details-marker { display: none; }
+.connection-settings-panel {
+  position: absolute; z-index: 100; inset-inline-end: 0; top: calc(100% + 8px);
+  width: min(310px, calc(100vw - 36px)); padding: 14px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel); color: var(--ink); box-shadow: var(--sh-neu-in);
+}
+#recent-changes button { white-space: normal; overflow-wrap: anywhere; max-width: 100%; margin-top: 8px; }
+.connection-settings-panel { max-height: 75dvh; overflow: auto; }
+.connection-settings-panel p { margin: 9px 0 0; font-size: 0.85rem; }
+.connection-settings-panel p:empty { display: none; }
+.connection-settings-panel .shield-switch[aria-checked="true"] .shield-knob {
+  transform: translateX(14px); background: var(--ok);
+}
+@media (min-width: 1450px) {
+  header .connection-settings {
+    position: absolute; inset-inline-start: calc(100% + 20px);
+    top: 50%; transform: translateY(-50%);
+  }
+}
+@media (max-width: 760px) {
+  header .connection-settings { position: static; }
+  .connection-settings-panel { inset-inline-end: 0; }
+}
+
+#restore-choices label, .rotation-scope:not([hidden]) {
+  display: flex; align-items: center; gap: 10px; padding: 8px 0; cursor: pointer; overflow-wrap: anywhere;
+}
+#restore-choices:not(:empty) { margin-bottom: 18px; }
+#restore-choices input, .refresh-box .rotation-scope input { flex: none; width: 18px; height: 18px; }
+#restore-result { white-space: pre-line; overflow-wrap: anywhere; }

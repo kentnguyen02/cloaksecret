@@ -1,0 +1,27 @@
+name: Check unsigned Windows preview
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm run check
+      - run: npm run check:docs
+      - run: node --test --test-concurrency=1 test/unit/setupRecovery.test.js test/integration/bindingPilot.test.js test/integration/update-pipeline.test.js
+      - shell: powershell
+        run: ./installer/windows/test-update.ps1
+      - name: Build locally and verify the checksum
+        shell: pwsh
+        run: |
+          ./installer/windows/verify-build.ps1
+          node installer/windows/review-source.cjs

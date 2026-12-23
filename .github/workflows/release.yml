@@ -1,0 +1,83 @@
+name: Release beta
+on:
+  workflow_run:
+    workflows: [test]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - id: check
+        run: node scripts/beta-release.js check
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: steps.check.outputs.tag
+        shell: powershell
+        run: ./installer/windows/test-update.ps1
+      - if: steps.check.outputs.tag
+        name: Build and verify the Windows preview
+        run: ./installer/windows/verify-build.ps1
+      - if: steps.check.outputs.tag
+        id: draft
+        run: node scripts/beta-release.js draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: steps.draft.outputs.created == 'true'
+        name: Request npm staging on the protected tag
+        run: gh workflow run npm-beta.yml --ref "$env:TAG" -f promote=false
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.check.outputs.tag }}
+
+  finalize:
+    if: github.event_name != 'workflow_run' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: finalize-beta
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - id: pending
+        run: node scripts/beta-release.js pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: steps.pending.outputs.tag
+        name: Request promotion on the protected tag
+        run: gh workflow run npm-beta.yml --ref "$WORKFLOW_TAG" -f promote=true -f target="$TAG"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.pending.outputs.tag }}
+          WORKFLOW_TAG: ${{ steps.pending.outputs.workflow_tag }}

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playground · Cloak docs</title>
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<div class="doc-shell">
+<header class="doc-top">
+  <a class="doc-brand" href="index.html" aria-label="Cloak"><img src="/icon.png?v=2" width="34" height="34" alt=""><span class="doc-word">Cloak</span></a>
+  <nav class="doc-nav" aria-label="Documentation">
+    <a href="index.html">Overview</a>
+    <a href="start.html">Start here</a>
+    <a href="how-it-works.html">How it works</a>
+    <a href="agents.html">Agents</a>
+    <a href="security.html">Security</a>
+    <a href="reference.html">Reference</a>
+    <a href="playground.html">Playground</a>
+  </nav>
+  <div class="doc-top-actions">
+    <a class="doc-back" href="/">Back to the app</a>
+    <button class="theme-toggle" type="button" aria-label="Switch theme">
+      <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+      <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+<h1>Playground</h1>
+
+<p class="lede">Start with <a href="#statuses">Demo D</a> to explore a simulated configuration. It does not change your apps.</p>
+
+<p>Demo A writes a sample to your clipboard and requests a local swap. Demo B lists your credentials and can contact a vendor. Demo C reads recent activity. Sample output is labelled separately.</p>
+
+<section class="demo-card" aria-labelledby="guide">
+  <h2 id="guide">Follow one key from setup to removal</h2>
+  <p>Open any question to inspect an example. These explanations make no changes.</p>
+  <details class="walkthrough"><summary>Where is my API key stored?</summary>
+    <p>Before protection, a key may be in an app file or its local credential service. After a successful replacement, Cloak keeps the secret in its encrypted local Vault. Other copies can remain in backups, clipboard history or other profiles.</p>
+    <p>Check the app and provider in Vault. Compare the source and endpoint with <a href="#statuses">Demo D</a>. You can check the reference without revealing a key.</p>
+  </details>
+  <details class="walkthrough"><summary>What can my AI app see?</summary>
+    <p>For a protected connection the configured key becomes a reference such as <code>CLOAK_REF_EXAMPLE</code>. The app can use that connection. Treat the reference as sensitive. Cloak cannot erase a key already pasted into a prompt.</p>
+    <p>Compare Exposed and Protected in <a href="#statuses">Demo D</a>. To try a sample swap with your clipboard, read <a href="#swap">Demo A</a> first.</p>
+  </details>
+  <details class="walkthrough"><summary>Where does a request go?</summary>
+    <p>AI app &rarr; local Cloak proxy &rarr; approved provider. The proxy checks the destination and adds the real credential for the upstream request. The provider receives the request content.</p>
+    <p>After a model response, compare the app, destination and result in <a href="#history">History</a>. A saved setting or <a href="#test">connection test</a> alone cannot confirm a model response.</p>
+  </details>
+  <details class="walkthrough"><summary>What if the key or endpoint changes?</summary>
+    <p>Choose an out-of-sync example in <a href="#statuses">Demo D</a>. A real endpoint paired with a reference can send the reference to the wrong place. Pause requests, check the intended provider and rescan. Review Repair in Vault before applying changes. If the secret is missing, locate the original or replace it at the provider.</p>
+  </details>
+  <details class="walkthrough"><summary>Can I stop using Cloak and keep my apps working?</summary>
+    <p>For imported connections, Disconnect can restore a readable key and endpoint. For a provider installed from Cloak it pauses the connection. Setup removal restores a direct connection in the same slot after confirmation.</p>
+    <p>Keep Vault until every app works independently. If restoration fails, check History and preserve backups. Follow <a href="start.html#remove">Removal and recovery</a> before stopping the service.</p>
+  </details>
+</section>
+
+<section class="demo-card" id="swap" aria-labelledby="swap-title">
+  <h2 id="swap-title">Demo A: See the swap</h2>
+  <p class="demo-claim">Live clipboard and Vault · The local swap returns a reference. Only Shield can replace the clipboard automatically.</p>
+  <div class="demo-body">
+    <p>This replaces your current clipboard contents with a fixed example. Cloak tries to remove an entry created by this demo. An existing entry or one created separately by Shield stays in your Vault.</p>
+    <div class="demo-controls">
+      <label for="swap-input">Sample key</label>
+      <input class="demo-picker" id="swap-input" type="text" value="sk-demo-4f8a9c2e7b1d6a3f" readonly autocomplete="off">
+      <button class="btn" id="swap-run" type="button">Copy and swap</button>
+    </div>
+    <div class="demo-result" id="swap-result" role="status" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="demo-card" id="test" aria-labelledby="test-title">
+  <h2 id="test-title">Demo B: Prove it live</h2>
+  <p class="demo-claim">Live vendor test · Testing can consume quota. A successful probe alone does not establish a working model call.</p>
+  <div class="demo-body">
+    <p>Pick one of your own credentials. The service runs the same layered probe the Vault tab runs: the reference resolves, the destination is paired, the vendor is reachable, the auth is accepted. The probe reaches the vendor through the proxy, so the real key crosses from the vault to the authorization header at the hop and nowhere else.</p>
+    <div class="demo-controls">
+      <label for="test-picker">Your credential</label>
+      <select class="demo-picker" id="test-picker">
+        <option value="">Loading your vault…</option>
+      </select>
+      <button class="btn" id="test-run" type="button">Test connection</button>
+    </div>
+    <p class="fix-hint">The service rate-limits tests to one every 2 seconds, and the button enforces that cooldown.</p>
+    <div class="demo-result" id="test-result" role="status" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="demo-card" id="history" aria-labelledby="history-title">
+  <h2 id="history-title">Demo C: Your audit trail</h2>
+  <p class="demo-claim">Live History · Review recent activity. Keep account details private when sharing your screen.</p>
+  <div class="demo-body">
+    <p>Load the latest events from the same store as the History tab. Match the time, app and result before attributing an event to a demo. Older entries may be outside this list.</p>
+    <div class="demo-controls">
+      <button class="btn" id="history-run" type="button">Load the last 25 events</button>
+    </div>
+    <div class="demo-result" id="history-result" role="status" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="demo-card" id="statuses" aria-labelledby="statuses-title">
+  <h2 id="statuses-title">Demo D: Compare app configurations</h2>
+  <p class="demo-claim">Simulation · Explore six examples across five statuses. Two show how keys and endpoints can fall out of sync.</p>
+  <div class="demo-body">
+    <p>This demo runs fully offline on mock data. Press a state and three things update together: the config text, the status badge, and the fix the Vault row would offer.</p>
+    <div class="state-btns" role="group" aria-label="Pick the state to morph the config into">
+      <button class="state-btn" type="button" data-state="exposed" aria-pressed="true">Exposed</button>
+      <button class="state-btn" type="button" data-state="protected" aria-pressed="false">Protected</button>
+      <button class="state-btn" type="button" data-state="stale" aria-pressed="false">Missing</button>
+      <button class="state-btn" type="button" data-state="drift-ref-url" aria-pressed="false">Out of sync: reference at the vendor</button>
+      <button class="state-btn" type="button" data-state="drift-raw-proxy" aria-pressed="false">Out of sync: plain-text key at the proxy</button>
+      <button class="state-btn" type="button" data-state="unassigned" aria-pressed="false">Unassigned</button>
+    </div>
+    <div class="config-well" id="status-config" role="img" aria-label="The mock app config for the picked state"></div>
+    <p class="demo-controls"><span>Status:</span> <span class="status-chip chip-exposed" id="status-badge">Exposed</span></p>
+    <p class="fix-hint" id="status-hint">The value in the config is still the plain-text key, and any agent that reads the config sees it.</p>
+    <div class="demo-controls" role="group" aria-label="The fix buttons the Vault row would offer">
+      <button class="state-btn" type="button" id="fix-cloak">Cloak key</button>
+      <button class="state-btn" type="button" id="fix-copy">Copy reference</button>
+      <button class="state-btn" type="button" id="fix-recloak">Re-cloak</button>
+      <button class="state-btn" type="button" id="fix-url">Repair</button>
+      <button class="state-btn" type="button" id="fix-pair">Pair vendor URL</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="doc-foot">
+  <p>Deleting a credential locally does not revoke it at the provider. Revoke keys in the provider console.</p>
+  <p>Served locally by your Cloak service. The Playground calls your local Cloak service.</p>
+  <p>Last validated 2026-12-03.</p>
+</footer>
+</div>
+<script src="/core.js"></script>
+<script src="docs.js"></script>
+<script src="playground.js"></script>
+</body>
+</html>

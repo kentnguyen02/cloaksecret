@@ -1,0 +1,82 @@
+# Troubleshooting and removal
+
+Record your build, Windows version, app version and the action that failed.
+Check History and diagnostics locally. Share only a redacted error and synthetic example.
+Use [private reporting](SECURITY.md) for security issues.
+
+## Before uninstalling
+
+1. Keep the matching Cloak service available. Finish model requests. Open consumers
+   with service-managed settings. Review Vault after a rescan and check manual integrations separately.
+2. Preserve access to original credentials and endpoints. Keep backups private.
+   Do not assume an encrypted Vault copy works on a different Windows account.
+3. For an imported key, disconnect to return the real key and endpoint to the app.
+   This may write plaintext. For a provider installed from Cloak, disconnect pauses the
+   binding. During setup removal, Cloak instead writes the Vault key and vendor endpoint
+   into that provider's existing slot after confirmation.
+4. From the source directory run `node bin/cloak.js uninstall-setup`. Review the list
+   before approving any restoration. If a step fails, keep Vault and the service available.
+   Check each app again. Earlier restores can already have succeeded. Preserve edited MCP
+   files and backups, resolve conflicts, then retry.
+5. Verify each app uses its intended endpoint and works independently. Setup removal
+   keeps Vault. Stopping the service and removing a SYSTEM deployment are separate operations.
+
+If you lose access, preserve the original profile and backups. Avoid overwriting Vault
+or sharing it with support. Recovery across Windows profiles is unverified.
+
+## When recovery stops
+
+- **Missing setup record or edited Startup file.** Check that you are using the same
+  Windows profile and installation. Keep the original setup record and any edited startup file.
+- **Changed MCP registration or skill.** Preserve both versions outside shared folders.
+  Compare the Cloak section with your edits before retrying. Never overwrite the only
+  working config with an unchecked backup.
+- **Interrupted restoration.** Rescan each affected app and check the endpoint. A retry can
+  resume with the remaining connections. Confirm an actual model response in every app.
+- **Isolation migration refused.** The standalone importer cannot transfer live routes,
+  paused slots or app bindings. Keep the source profile and review the connections first.
+  Do not remove either Vault if the destination already holds credentials or its count differs.
+
+See [local recovery files](PRIVACY.md#local-recovery-files) for backup types and retention.
+
+## Windows installer preview
+
+Only use this unsigned preview in a disposable Windows x64 test environment.
+Install Node.js 22 or later for Windows x64 in the standard Program Files location first. The installer opens the local dashboard from Start. Do not install it
+over a developer setup. Use the interactive account for elevation and maintenance.
+Verify the installer hash against the independently obtained release checksum.
+A matching hash alone does not identify the publisher. Keep Windows protections on.
+
+Finish active requests before update or uninstall. Run the next installer from
+the same account. Check the dashboard and verify a model response per app.
+For this installation use Windows Settings → Apps → Installed apps → Cloak →
+Uninstall instead of the source command above. Review the plaintext warning.
+Leave the service running for restoration. If removal stops, check each app in
+Vault and resolve missing settings or service access before retrying. A previous
+restore can already have completed. Successful removal cleans up installed runtime files and keeps the encrypted Vault and recovery data. Do not delete them to force a retry.
+
+## npm installation
+
+Finish active requests and stop the running service before replacing the installed package. Restart Cloak
+after updating and check the running version in the dashboard.
+
+Before removing the npm package, keep the service running and run
+~~~text
+cloak uninstall-setup
+~~~
+Review the affected connections and confirm restoration. After setup removal
+succeeds, stop the Cloak process you started, then run
+~~~text
+npm uninstall -g cloaksecret
+~~~
+The Vault is retained. Do not uninstall the package first if supported apps
+still rely on Cloak references and the local proxy.
+## Restore connections without uninstalling
+
+Open **Settings → Restore your original credentials** and confirm only if you
+want all connected apps to use their real keys and provider endpoints again.
+Apps may store these keys in plaintext. Cloak retains the Vault and remains
+installed. Reload consumer apps that cache configuration. To protect a restored
+connection again, open Cloak and set up that connection through the normal flow.
+If a restore reports an unresolved app, review the app and retry after fixing
+the issue. Earlier successful restores stay in place.

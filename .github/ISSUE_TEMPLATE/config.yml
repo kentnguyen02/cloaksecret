@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem privately
+    url: https://github.com/kentnguyen02/cloaksecret/blob/main/SECURITY.md
+    about: Never open a public issue for a vulnerability. Use the private channel described here.
+  - name: Setup, update and removal
+    url: https://github.com/kentnguyen02/cloaksecret/blob/main/SUPPORT.md
+    about: Installation steps, npm removal, credential restoration and recovery.
+  - name: Published npm versions
+    url: https://www.npmjs.com/package/cloaksecret
+    about: Check the current beta tag and the install command.

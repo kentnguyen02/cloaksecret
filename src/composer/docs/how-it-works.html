@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works · Cloak docs</title>
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<div class="doc-shell">
+<header class="doc-top">
+  <a class="doc-brand" href="index.html" aria-label="Cloak"><img src="/icon.png?v=2" width="34" height="34" alt=""><span class="doc-word">Cloak</span></a>
+  <nav class="doc-nav" aria-label="Documentation">
+    <a href="index.html">Overview</a>
+    <a href="start.html">Start here</a>
+    <a href="how-it-works.html">How it works</a>
+    <a href="agents.html">Agents</a>
+    <a href="security.html">Security</a>
+    <a href="reference.html">Reference</a>
+    <a href="playground.html">Playground</a>
+  </nav>
+  <div class="doc-top-actions">
+    <a class="doc-back" href="/">Back to the app</a>
+    <button class="theme-toggle" type="button" aria-label="Switch theme">
+      <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+      <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+<h1>How Cloak works</h1>
+
+<p class="lede">Cloak protects your keys with three lanes and one human gate. Each lane covers the place a key would otherwise leak, and the gate is the only way a real key ever comes back out.</p>
+
+<div class="lane">
+  <h2>Lane 1: the Composer</h2>
+  <p>You paste a task into the local web UI. The page runs the same detector the tests run, right in your browser, and marks every plain-text key it finds. When you accept the Cloak action, the key goes into the vault once, and your text is rewritten to its reference before the message can reach a model.</p>
+  <div class="lane-flow" role="img" aria-label="Composer flow: your task is detected, cloaked, and only the reference text reaches the model">
+    <div class="lane-node"><b>Your task</b><small>paste with a plain-text key</small></div>
+    <span class="lane-arrow" aria-hidden="true">→</span>
+    <div class="lane-node"><b>Detection</b><small>runs locally in the page</small></div>
+    <span class="lane-arrow" aria-hidden="true">→</span>
+    <div class="lane-node lane-node--gold"><b>Cloak action</b><small>key vaulted once</small></div>
+    <span class="lane-arrow" aria-hidden="true">→</span>
+    <div class="lane-node"><b>What the agent sees</b><small>references only</small></div>
+    <span class="lane-arrow" aria-hidden="true">→</span>
+    <div class="lane-node"><b>The model</b></div>
+  </div>
+  <p>The page holds the plaintext only between your paste and your Cloak click. The two wells on Home show the difference live: what you typed, and the reference-only text that would be sent.</p>
+</div>
+
+<div class="lane">
+  <h2>Lane 2: the Clipboard Shield</h2>
+  <p>The Shield is the small tray app that watches your clipboard. Every copy that looks like an API key is swapped for a reference on the spot, so tools Cloak cannot wire directly never receive the secret in the first place.</p>
+  <div class="lane-flow" role="img" aria-label="Shield flow: your copy is swapped on the clipboard, and apps paste the reference">
+    <div class="lane-node"><b>You copy</b><small>anywhere on Windows</small></div>
+    <span class="lane-arrow" aria-hidden="true">→</span>
+    <div class="lane-node lane-node--gold"><b>Swap</b><small>key becomes a reference</small></div>
+    <span class="lane-arrow" aria-hidden="true">→</span>
+    <div class="lane-node"><b>Clipboard</b><small>holds the reference</small></div>
+    <span class="lane-arrow" aria-hidden="true">→</span>
+    <div class="lane-node"><b>Any app</b><small>pastes the reference</small></div>
+  </div>
+  <p>Three behaviors make the swap safe to live with:</p>
+  <ul>
+    <li><strong>The pairing buffer.</strong> A just-swapped key waits 10 minutes in memory. Copy the vendor URL next, and the two pair automatically. The buffer never touches disk and clears on quit.</li>
+    <li><strong>Undo and rewind.</strong> Copy the same text again. The fake credential is deleted, and your original returns to the clipboard. The window is 10 minutes. Only ambiguous swaps rewind this way. A provable key swaps again, because that cloak is deliberate.</li>
+    <li><strong>The paste rule while a raw value is exposed.</strong> Undo deliberately puts your raw text back. For the rest of that window your own Ctrl+V goes through, machine and scripted pastes are swallowed, and the clipboard clears itself when the window ends. The tray shows the countdown and a <strong>Clear clipboard now</strong> item.</li>
+  </ul>
+</div>
+
+<div class="lane">
+  <h2>Lane 3: the local proxy</h2>
+  <p>The proxy is where the real key meets the network. Your app points at the local service instead of the vendor, and the service does the substitution at the hop. Two routes serve two jobs.</p>
+  <div class="lane-flow" role="img" aria-label="Proxy flow: a reference request enters the local service, gets scrubbed, and leaves with the real key injected">
+    <div class="lane-node"><b>App request</b><small>reference as the key</small></div>
+    <span class="lane-arrow" aria-hidden="true">→</span>
+    <div class="lane-node lane-node--ok"><b>/proxy/v1</b><small>checks the pair</small></div>
+    <span class="lane-arrow" aria-hidden="true">→</span>
+    <div class="lane-node"><b>Scrub + inject</b><small>real key added at the hop</small></div>
+    <span class="lane-arrow" aria-hidden="true">→</span>
+    <div class="lane-node"><b>The vendor</b></div>
+  </div>
+  <ul>
+    <li><strong><code>/proxy/v1</code>, the credential lane.</strong> Your app authenticates with the reference. The service resolves it in the vault, strips client credentials from the request, injects the real key into the authorization header at forward time, and never follows redirects.</li>
+    <li><strong><code>/llm/anthropic|openai|google</code>, the model lane.</strong> This is what <code>cloak run</code> points an AI CLI at. You keep your own vendor key. The request body is scrubbed before the vendor sees it, so a plain-text key inside model traffic becomes a reference on the way out.</li>
+  </ul>
+  <p>Both lanes fail closed. An unknown reference gets <code>401 invalid_reference</code>, a revoked one gets <code>410 reference_revoked</code>, and an uncloaked likely secret under strict mode blocks the request instead of forwarding it.</p>
+</div>
+
+<h2>The broker: how a real key ever comes back</h2>
+<p>Most of the time you never need the plaintext again. You need it for an app config you edit by hand, or a vendor console form. When you do, the reveal path makes you part of the security decision.</p>
+<p>A reveal request from the dashboard cannot fetch a real key by itself. In isolation mode the request first has to carry the short-lived ticket your dashboard received when it loaded, so a program that never loaded the page gets a refusal and no card at all. The Shield broker then asks through a confirm card owned by SYSTEM, floating over your session, and the reveal is written to the audit log whether it is approved or denied. After the confirmation, the key crosses from SYSTEM over a DACL-gated pipe, and the page shows it on screen for 15 seconds. The revealed value never touches the Windows clipboard, so it stays out of clipboard history and cloud sync.</p>
+<p>As the other half of the same design, honeypots are a tripwire, not a gate. Honeypots are fake keys that sit in the vault and behave like real credentials: using one answers normally while a silent alarm fires, so a thief who tries what it stole is heard even though the fake authenticates nowhere. An app that keeps reaching for real keys behind the proxy's back can also be cut off at the chokepoint — presenting a replay of the pipe's credential on the plain TCP lane is the signal for that cut, your own dashboard clicking Reveal on a few keys in a row is not, and a request that carries a real token never waits more than five seconds — but the cut is the enforce-mode stun, and the service runs in observe mode unless an <code>identity-mode.json</code> beside the app folder says <code>enforce</code> (the installer writes one; a checkout started with <code>npm start</code> has none). In observe mode neither the door nor the stun fires. You can switch the reveal protection mode and rotate fresh honeypots from the tray menu.</p>
+
+<h2>The Vault matrix: statuses in plain words</h2>
+<p>Four tiles count the same credentials four ways — <strong>Exposed, Cloaked, Missing, Out of sync</strong> — and pressing a tile filters the Vault table. The <strong>Unassigned</strong> tab is its own view, because those keys are not rows in the Vault table. Every status is a plain word on screen; nothing hides behind a code.</p>
+
+<h3>Exposed: a plain-text key is sitting in an app config</h3>
+<p>The value in the config is still the plain-text key. Nothing routes through the proxy yet, and any agent that reads the config sees the secret. The fix is the row's <strong>Cloak key</strong> action (or <strong>Cloak all keys</strong>): the key is vaulted and the config is rewritten to a reference plus the proxy base URL.</p>
+
+<h3>Cloaked: the config holds a reference and routes via the local proxy</h3>
+<p>The key is in the vault and the config points at the local proxy, so the real key is substituted at the network hop. The agent only ever holds the reference. Nothing to fix. The row's <strong>Copy</strong> button copies the reference, never the key.</p>
+
+<h3>Missing: the reference is no longer in the vault</h3>
+<p>The config still carries a <code>CLOAK_REF_…</code> pointer, but the vault no longer knows it. The credential was deleted, or the reference came from somewhere else. The proxy refuses it with <code>401 invalid_reference</code>. Re-cloak the key. The row says so in plain words instead of failing quietly.</p>
+
+<h3>Out of sync: the key and the URL disagree</h3>
+<p>The pair of key value and base URL does not match. Both sub-states are described below. The row carries an <strong>out of sync — will 401</strong> chip, and a small <code>(i)</code> icon under the actions: hover it and the page explains the mismatch and links to this section. Rows never open by themselves — the chevron is the only thing that opens one.</p>
+
+<h3>Unassigned: a vaulted key that no scanned app owns</h3>
+<p>The key is in the vault, but no scanned app config contains it: an app you removed, or a key cloaked from the Composer. It still works. A credential with a bound destination keeps routing through the proxy. A protect-only credential (no app, no paired URL) is refused until you pair one. Paste that app's vendor URL together with the key.</p>
+
+<h2>The App scan: where the rows come from</h2>
+<p>The Vault matrix is built by scanning your machine for AI apps and reading their configs — <code>.env</code> files, JSON settings, YAML binding tables, TOML provider blocks. Every row is a <em>pair</em>: the key value and the base URL it sits with. The scan joins keys to their endpoints even across files — a key stored in one file pairs with the endpoint declared in another when the app itself declares both under the same provider id. A SaaS endpoint never borrows an AI key's row.</p>
+<p>Every app with keys shows the same shape: a key count, a provider chip, and a chevron. One key or fifteen, the row opens the same way, with the same Copy / Fix / more-actions lane per key.</p>
+
+<h3>What never becomes a row</h3>
+<ul>
+  <li><strong>MCP server keys.</strong> A key inside an MCP server block (<code>mcp_servers</code> / <code>mcpServers</code>) configures a <em>server</em>, not the app's provider. It never lists as an app API-key row, and it cannot be substituted by the app cloak flow — the MCP server reads its env value directly, so a reference would fail. The doctor's <code>mcp-keys</code> check is where a plaintext key inside an MCP block stays visible, named by file and section.</li>
+  <li><strong>OAuth session material.</strong> A block that declares itself OAuth — an <code>access_token</code>, a refresh token, an oauth <code>auth_method</code>, a vendor-issued agent key — is account material. The vendor issues and rotates those tokens; no row exists, and cloaking one would corrupt your login. A vault reference inside such a block still shows (it is a deliberate pointer).</li>
+  <li><strong>Deleted keys.</strong> Deleting a credential means <em>never re-listed</em>: the scan remembers the deletion and the row stays gone, even though the reference string may still sit in a config file.</li>
+</ul>
+
+<h3>Fix, and how it refuses</h3>
+<p>The row's <strong>Fix</strong> action repairs a drifted pair: it re-points the app's base URL at the local proxy. Before any write, Fix probes the credential against its bound vendor — a working answer unlocks the rewrite, with a backup, a verify-by-re-read, and a rollback if anything fails. A probe that comes back <code>401</code> means the key itself is bad, so Fix refuses: repainting the URL would only change the failure mode. The row keeps saying out of sync, with the reason.</p>
+<p>When several keys are out of sync or exposed, <strong>Fix all</strong> runs the same probe-gated repair over them, skipping the ones it cannot prove.</p>
+
+<div class="callout">
+  <p><span class="callout-title">Vault vs Unassigned.</span> The <strong>Vault</strong> table is the app-pivot view, with one row per scanned AI tool and its key rows nested underneath. <strong>Unassigned</strong> is the complement, the vaulted keys that no scanned app contains. A key can be in the vault and still be missing from the Vault table. That is what Unassigned means, and it is not an error.</p>
+</div>
+
+<h2 id="drift">Why a key and its URL get out of sync</h2>
+<p>Cloak judges every config entry as a pair: the key value and the base URL it sits with. The proxy only works when the pair matches. Two broken pairs get their own status in the Vault table, each with a warning notice on the row.</p>
+
+<h3>1. Safe reference sent to the real vendor (<code>mismatch-ref-url</code>)</h3>
+<p>The config already contains a <code>CLOAK_REF_…</code> reference, which is good, but its base URL points at the real vendor. The vendor has never heard of that reference, so you get a 401 error. A cloak reference only matches with your local proxy URL. Fix: point the app's base URL at your proxy address (the one shown at the top of the Vault tab), or press Fix on the row and Cloak rewrites it.</p>
+
+<h3>2. Plain-text key sent to the local proxy (<code>mismatch-raw-proxy</code>)</h3>
+<p>The config contains a real, uncloaked API key whose base URL already points at the local proxy. The proxy only forwards a plain-text key it already knows from the vault, and this one was never cloaked, so it refuses the request instead of forwarding a secret blindly. Fix: cloak the key with the row's Cloak action (or Cloak all), so it is vaulted and replaced by its reference.</p>
+
+<div class="callout callout--warn">
+  <p>In both cases nothing is silently broken. The row carries the <strong>out of sync — will 401</strong> chip and the hover notice, so you see the 401 before it happens.</p>
+</div>
+
+<h2>Which keys can be rotated</h2>
+<p>Choose Rotate key on an eligible Vault row to change the key for that app connection. Cloak preserves its reference and endpoint. For a shared key, the new value is stored separately and only the selected binding moves to it. The other connections keep their current key. Rotation from Unassigned applies only to an unassigned key.</p>
+
+<h2>What never gets cloaked</h2>
+<p>Some things look like tokens but are meant to be public. The Shield copies them through untouched: SSH <em>public</em> keys (<code>ssh-ed25519 AAAA…</code>, <code>ssh-rsa AAAA…</code>), PEM <code>PUBLIC KEY</code> / <code>CERTIFICATE</code> blocks, AWS <code>arn:</code> and <code>projects/</code> identifiers, <code>sha256:</code> digests, and publishable tokens (<code>sb_publishable_…</code>, <code>pk_live_…</code>, <code>pk_test_…</code>). Supabase secret keys (<code>sb_secret_…</code>) still cloak.</p>
+<p>Only high-confidence shapes are swapped. Medium findings such as a bare JWT produce a warning and no vault write, and low-confidence entropy is ignored, so normal copying stays quiet.</p>
+
+</main>
+
+<footer class="doc-foot">
+  <p>Deleting a credential locally does not revoke it at the provider. Revoke keys in the provider console.</p>
+  <p>Served locally by your Cloak service. The Playground calls your local Cloak service.</p>
+  <p>Last validated 2026-12-03.</p>
+</footer>
+</div>
+<script src="docs.js"></script>
+</body>
+</html>

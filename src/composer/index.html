@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cloak Composer</title>
+  <link rel="icon" type="image/png" href="/icon.png?v=2">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="stars" aria-hidden="true"></div>
+
+  <header id="app-header">
+    <div class="brand">
+      <span class="brand-ico" aria-hidden="true"><img src="/icon.png?v=2" alt=""></span>
+      <!-- The icon supplies the C. The SVG supplies the rest of the wordmark. -->
+      <h1 class="brand-word" aria-label="Cloak">
+        <svg class="brand-defs" aria-hidden="true" focusable="false"><defs>
+          <linearGradient id="bgEngraveDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2336"/><stop offset="1" stop-color="#151d2e"/></linearGradient>
+          <linearGradient id="bgEngraveLight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--brand-word-color)"/><stop offset="1" stop-color="var(--brand-word-color)"/></linearGradient>
+          <linearGradient id="bgGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4d799"/><stop offset="1" stop-color="#a87d1c"/></linearGradient>
+          <linearGradient id="bgGoldLight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a87d1c"/><stop offset="1" stop-color="#7c5e0a"/></linearGradient>
+          <!-- G1 hollow copper: inner shadow only. Black wall top-left,
+               faint copper wall bottom-right; the outer engrave shadows stay as shipped. -->
+          <filter id="hollow" x="-15%" y="-15%" width="130%" height="130%">
+            <feOffset in="SourceAlpha" dx="6" dy="6" result="offDark"/>
+            <feGaussianBlur in="offDark" stdDeviation="2" result="blurDark"/>
+            <feComposite in="SourceAlpha" in2="blurDark" operator="out" result="edgeDark"/>
+            <feFlood flood-color="#000000" flood-opacity="1" result="inkDark"/>
+            <feComposite in="inkDark" in2="edgeDark" operator="in" result="shadowDark"/>
+            <feOffset in="SourceAlpha" dx="-6" dy="-6" result="offLit"/>
+            <feGaussianBlur in="offLit" stdDeviation="2" result="blurLit"/>
+            <feComposite in="SourceAlpha" in2="blurLit" operator="out" result="edgeLit"/>
+            <feFlood flood-color="var(--brand-word-color)" flood-opacity="0.4" result="inkLit"/>
+            <feComposite in="inkLit" in2="edgeLit" operator="in" result="shadowLit"/>
+            <feMerge>
+              <feMergeNode in="SourceGraphic"/>
+              <feMergeNode in="shadowDark"/>
+              <feMergeNode in="shadowLit"/>
+            </feMerge>
+          </filter>
+          <!-- N5 misregistration ghost: letters-only copy the ghost
+               plates <use> below print from. Dots are excluded on purpose. -->
+          <g id="bgLetters" fill-rule="evenodd">
+<path transform="translate(31.5 0)" d="M 0,0 H 17 V 73 A 10 10 0 0 0 27,83 H 100 V 100 H 26 A 26 26 0 0 1 0,74 Z"/><path transform="translate(177.5 0)" d="M 26,0 H 74 A 26 26 0 0 1 100,26 V 74 A 26 26 0 0 1 74,100 H 26 A 26 26 0 0 1 0,74 V 26 A 26 26 0 0 1 26,0 Z M 27,17 H 73 A 10 10 0 0 1 83,27 V 73 A 10 10 0 0 1 73,83 H 27 A 10 10 0 0 1 17,73 V 27 A 10 10 0 0 1 27,17 Z"/><path transform="translate(323.5 0)" d="M 26,0 H 74 A 26 26 0 0 1 100,26 V 100 H 83 V 83 A 10 10 0 0 0 73,75 H 27 A 10 10 0 0 0 17,83 V 100 H 0 V 26 A 26 26 0 0 1 26,0 Z M 27,17 H 73 A 10 10 0 0 1 83,27 V 48 A 10 10 0 0 1 73,58 H 27 A 10 10 0 0 1 17,48 V 27 A 10 10 0 0 1 27,17 Z"/><path transform="translate(469.5 0)" d="M 0,0 H 17 V 10 Q 17,20 26.72,17.66 L 100,0 V 17 L 26.72,34.66 Q 17,37 17,47 V 53 Q 17,63 26.72,65.34 L 100,83 V 100 L 26.72,82.34 Q 17,80 17,90 V 100 H 0 Z"/>
+          </g>
+        </defs></svg>
+        <svg class="brand-glyphs" viewBox="-0.5 0 570.5 100" aria-hidden="true" focusable="false">
+<g fill-rule="evenodd">
+  <path class="dot" transform="translate(0 0)" d="M 4,41.5 H 13 A 4 4 0 0 1 17,45.5 V 54.5 A 4 4 0 0 1 13,58.5 H 4 A 4 4 0 0 1 0,54.5 V 45.5 A 4 4 0 0 1 4,41.5 Z"/>
+  <path transform="translate(31.5 0)" d="M 0,0 H 17 V 73 A 10 10 0 0 0 27,83 H 100 V 100 H 26 A 26 26 0 0 1 0,74 Z"/>
+  <path class="dot" transform="translate(146 0)" d="M 4,41.5 H 13 A 4 4 0 0 1 17,45.5 V 54.5 A 4 4 0 0 1 13,58.5 H 4 A 4 4 0 0 1 0,54.5 V 45.5 A 4 4 0 0 1 4,41.5 Z"/>
+  <path transform="translate(177.5 0)" d="M 26,0 H 74 A 26 26 0 0 1 100,26 V 74 A 26 26 0 0 1 74,100 H 26 A 26 26 0 0 1 0,74 V 26 A 26 26 0 0 1 26,0 Z M 27,17 H 73 A 10 10 0 0 1 83,27 V 73 A 10 10 0 0 1 73,83 H 27 A 10 10 0 0 1 17,73 V 27 A 10 10 0 0 1 27,17 Z"/>
+  <path class="dot" transform="translate(292 0)" d="M 4,41.5 H 13 A 4 4 0 0 1 17,45.5 V 54.5 A 4 4 0 0 1 13,58.5 H 4 A 4 4 0 0 1 0,54.5 V 45.5 A 4 4 0 0 1 4,41.5 Z"/>
+  <path transform="translate(323.5 0)" d="M 26,0 H 74 A 26 26 0 0 1 100,26 V 100 H 83 V 83 A 10 10 0 0 0 73,75 H 27 A 10 10 0 0 0 17,83 V 100 H 0 V 26 A 26 26 0 0 1 26,0 Z M 27,17 H 73 A 10 10 0 0 1 83,27 V 48 A 10 10 0 0 1 73,58 H 27 A 10 10 0 0 1 17,48 V 27 A 10 10 0 0 1 27,17 Z"/>
+  <path class="dot" transform="translate(438 0)" d="M 4,41.5 H 13 A 4 4 0 0 1 17,45.5 V 54.5 A 4 4 0 0 1 13,58.5 H 4 A 4 4 0 0 1 0,54.5 V 45.5 A 4 4 0 0 1 4,41.5 Z"/>
+  <path transform="translate(469.5 0)" d="M 0,0 H 17 V 10 Q 17,20 26.72,17.66 L 100,0 V 17 L 26.72,34.66 Q 17,37 17,47 V 53 Q 17,63 26.72,65.34 L 100,83 V 100 L 26.72,82.34 Q 17,80 17,90 V 100 H 0 Z"/>
+</g>
+  <!-- N5 misregistration print ghost: two letter plates at +/-0.9px,
+       smoked-copper terra #e5936f, screen-blended ON TOP of the G1 carve. Purely additive:
+       engraved fill, #hollow inner shadows, rim drop-shadows and gold dots stay as shipped.
+       Dark theme only; light keeps the plain engrave (style.css). -->
+  <g class="brand-ghost brand-ghost-a"><use href="#bgLetters"/></g>
+  <g class="brand-ghost brand-ghost-b"><use href="#bgLetters"/></g>
+        </svg>
+      </h1>
+      <!-- ONE update control: the pill IS the
+           button. The labels are stacked in one cell so the button reshapes around the
+           active state without a second control or a header jump. No fake percentage:
+           the fill is a timed "working" sweep, and aria-live carries the real state. -->
+      <button id="version-pill" class="version-pill" type="button" title="Running version" aria-live="polite" data-state="current">
+        <span class="update-fill" aria-hidden="true"></span>
+        <span class="update-ring" aria-hidden="true"></span>
+        <span id="version-pill-text" class="update-label" data-for="current">v—</span>
+        <span class="update-label" data-for="staged" aria-hidden="true">Update</span>
+        <span class="update-label" data-for="requesting" aria-hidden="true">Requesting…</span>
+        <span class="update-label" data-for="installing" aria-hidden="true">Installing…</span>
+        <span class="update-label" data-for="done" aria-hidden="true">Updated</span>
+        <span class="update-label" data-for="error" aria-hidden="true">Update failed</span>
+        <span class="update-done-mark" aria-hidden="true">✓</span>
+      </button>
+    </div>
+
+    <!-- 5-tab navbar = the demo's .nav-shell, copied 1:1. The
+         instrument layers are inert in light; dark draws the demo's OLED rail, moving
+         navy pill, inset optical beam, hover ghost and top health trace — the trace is
+         terracotta in the app (the demo's green is the ONLY hue we changed). -->
+    <nav id="tabs" class="tabs" role="tablist" aria-label="Composer sections">
+      <div class="oled-health-trace" aria-hidden="true"></div>
+      <div class="nav-hover-ghost" id="navHoverGhost" aria-hidden="true"></div>
+      <div class="nav-active-pill" id="navActivePill" aria-hidden="true"></div>
+      <div class="nav-optical-beam" id="navOpticalBeam" aria-hidden="true"></div>
+      <div class="nav-tabs-row">
+        <button id="tab-btn-home" class="tab active" type="button" role="tab" aria-selected="true" aria-controls="tab-home" tabindex="0"><span class="tab-label" data-label="Home">Home</span></button>
+        <button id="tab-btn-vault" class="tab" type="button" role="tab" aria-selected="false" aria-controls="tab-vault" tabindex="-1"><span class="tab-label" data-label="Vault">Vault</span><span class="tab-cnt" id="tab-cnt-vault" hidden>0</span></button>
+        <button id="tab-btn-unassigned" class="tab" type="button" role="tab" aria-selected="false" aria-controls="tab-unassigned" tabindex="-1"><span class="tab-label" data-label="Unassigned">Unassigned</span><span class="tab-cnt" id="tab-cnt-unassigned" hidden>0</span></button>
+        <button id="tab-btn-history" class="tab" type="button" role="tab" aria-selected="false" aria-controls="tab-history" tabindex="-1"><span class="tab-label" data-label="History">History</span></button>
+        <a id="tab-btn-docs" class="tab" href="/docs/"><span class="tab-label" data-label="Docs">Docs</span></a>
+      </div>
+    </nav>
+
+    <!-- half width: the rail folds into one pill - prev | the
+         current section | next. The chevrons and arrow keys cycle every section in
+         a full circle (Docs included; it is a real page, so it navigates). -->
+    <div id="nav-compact" class="nav-compact" role="group" aria-label="Composer sections">
+      <button id="nav-compact-prev" class="nav-compact-arrow" type="button" aria-label="Previous section">‹</button>
+      <span id="nav-compact-title" class="nav-compact-title" aria-live="polite">Home</span>
+      <button id="nav-compact-next" class="nav-compact-arrow" type="button" aria-label="Next section">›</button>
+    </div>
+
+    <div class="header-right">
+      <!-- + rename 2026-12-07: ONE connection indicator in
+           the navbar, named #navbar-check (was #hero-pill, a stale hero-era name).
+           It carries the honest line on load, then prunes to the tick to save space. -->
+      <span id="navbar-check" data-state="checking" role="status">
+        <span class="navbar-check-spin" aria-hidden="true"></span>
+        <span class="navbar-check-tick" aria-hidden="true">
+          <svg width="12" height="12" viewBox="0 0 16 16"><path d="M2.5 8.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span id="navbar-check-text">cloak service is connecting…</span>
+      </span>
+      <button id="btn-shield" class="shield-switch" type="button" aria-pressed="false" data-state="off">
+        <span class="shield-track" aria-hidden="true"><span class="shield-knob"></span></span>
+        <span class="shield-label">Shield OFF</span>
+      </button>
+      <button id="btn-theme" class="theme-toggle" type="button" aria-label="Switch to the Ocean Dark theme" title="Switch to the Ocean Dark theme">
+        <span class="tt-knob" aria-hidden="true">
+          <svg class="tt-sun" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
+          <svg class="tt-moon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.6A8.6 8.6 0 1 1 10.4 3.4a7 7 0 0 0 10.2 10.2z"/></svg>
+        </span>
+      </button>
+      <details class="connection-settings">
+        <summary aria-label="Settings" title="Settings">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m9 3-.6 2.4-2 .9-2.2-.9-2 3.5 1.7 1.6v2.9l-1.7 1.7 2 3.5 2.2-.9 2 .9L9 21h4l.6-2.4 2-.9 2.2.9 2-3.5-1.7-1.7v-2.9l1.7-1.6-2-3.5-2.2.9-2-.9L13 3z"/><circle cx="11" cy="12" r="3"/></svg>
+        </summary>
+        <div class="connection-settings-panel">
+          <button id="restore-connections" class="shield-switch" type="button" role="switch" aria-checked="false" aria-describedby="restore-warning">
+            <span class="shield-track" aria-hidden="true"><span class="shield-knob"></span></span>
+            Restore your original credentials
+          </button>
+          <p id="restore-warning">Choose which apps to restore to their original keys and endpoints. Apps may store keys as plain text. Cloak stays installed and keeps your Vault. This action cannot be undone.</p>
+          <div id="recent-changes"></div>
+          <p id="restore-result" role="status"></p>
+        </div>
+      </details>
+    </div>
+  </header>
+
+  <!-- tab peek: the floating story card for a hovered/focused
+       navbar tab. Desktop only; composed from the app's own live data. -->
+  <div id="nav-peek" class="nav-peek" role="tooltip" aria-hidden="true">
+    <div class="nav-peek-card">
+      <span class="nav-peek-caret" aria-hidden="true"></span>
+      <span id="nav-peek-dot" class="nav-peek-dot" aria-hidden="true"></span>
+      <span id="nav-peek-title" class="nav-peek-title"></span>
+      <span class="nav-peek-sep" aria-hidden="true">·</span>
+      <span id="nav-peek-detail" class="nav-peek-detail"></span>
+    </div>
+  </div>
+
+  <main>
+    <!-- ==================================================================
+         HOME — hero + one bento grid (build contract §3, §9)
+         ================================================================== -->
+    <div id="tab-home" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-home">
+      <section class="hero" aria-labelledby="hero-title">
+        <!-- HOME BOUNDARY: the stroke is GONE. The curve still
+             exists, but only as --depth-clip, written by composer.js from the
+             same anchors, so the recessed depth begins exactly on that shape. -->
+        <div class="hero-tools">
+          <p class="hero-title" id="hero-title">Cloak Composer</p>
+          <div class="subtabs" role="tablist" aria-label="Cloak composer view">
+            <button class="subtab active" type="button" role="tab" id="tab-composer" aria-selected="true" aria-controls="pane-composer">Cloak Keys</button>
+            <button class="subtab" type="button" role="tab" id="tab-apps" aria-selected="false" aria-controls="pane-apps">Discover Apps</button>
+          </div>
+        </div>
+        <div class="toast-lane">
+          <div id="toast-strip" class="toast-strip" hidden>
+            <!-- the line opens the log. The other buttons stay outside. -->
+            <button id="toast-line-open" class="toast-line" type="button" aria-label="Open recent notices" aria-haspopup="dialog" aria-controls="toast-log" aria-describedby="toast-text">
+              <time id="toast-time" class="toast-time"></time>
+              <span id="toast-text" class="toast-text" aria-live="polite" aria-atomic="true"></span>
+              <span id="toast-repeat" hidden></span>
+              <span id="toast-unread" hidden></span>
+            </button>
+            <button id="toast-action" class="secondary small toast-action" type="button" hidden></button>
+            <button id="toast-collapse" class="toast-collapse" type="button" aria-expanded="true" aria-controls="toast-line-open toast-action" aria-label="Hide notice line">›</button>
+          </div>
+        </div>
+        <div id="toast-log" class="toast-log-backdrop" hidden>
+          <div class="toast-log" role="dialog" aria-modal="true" aria-labelledby="toast-log-title">
+            <div class="toast-log-head">
+              <h3 id="toast-log-title">Recent notices</h3>
+              <button id="toast-log-close" class="toast-log-close" type="button" aria-label="Close">×</button>
+            </div>
+            <p class="toast-log-sub">Everything Cloak reported this session, newest at the bottom.</p>
+            <ol id="toast-log-list" class="toast-log-list" role="log" aria-label="Recent notices" tabindex="0"></ol>
+            <div class="toast-log-foot">
+              <button id="toast-log-clear" class="toast-log-clear" type="button">Clear</button>
+            </div>
+          </div>
+        </div>
+      <!-- the big pill is GONE (one indicator, in the navbar).
+           The service state lives on #navbar-check in the app header now. -->
+    </section>
+
+      <div class="chassis">
+        <!-- Composer section: dual-well editor (raw amber / safe green, live) -->
+        <section class="chassis-sec sec-composer" id="tile-composer" aria-labelledby="composer-title">
+          <div id="pane-composer" class="pane" role="tabpanel" aria-labelledby="tab-composer">
+          <div id="service-banner" class="service-banner hidden" role="alert"></div>
+          <div id="storage-note" class="note hidden"></div>
+
+          <div class="well-block ac-keywell">
+            <div class="well-label"><span class="step-n">1</span><span>Your plain-text key:</span></div>
+            <div class="well well-edit">
+              <div class="key-row">
+                <!-- no eye button — hovering the field itself reveals the
+                     key and leaving (or blurring) masks it again. -->
+                <input class="composer-input" id="ac-key" type="password" spellcheck="false" autocomplete="off" aria-label="Plain-text API key" placeholder="sk-…">
+              </div>
+              <div class="input-seam"></div>
+              <div class="input-label">provider endpoint
+                <select id="ac-protocol" aria-label="API protocol">
+                  <option value="">Auto</option>
+                  <option value="openai">OpenAI-compatible</option>
+                  <option value="anthropic">Anthropic Messages</option>
+                </select>
+              </div>
+              <input class="composer-input" id="ac-endpoint" type="url" spellcheck="false" autocomplete="off" aria-label="Provider endpoint" placeholder="https://api.vendor.com/v1">
+              <div class="input-seam"></div>
+              <div class="ac-model-row">
+                <input class="composer-input" id="ac-model" list="ac-models" maxlength="256" autocomplete="off" spellcheck="false" aria-label="Model ID for new providers" placeholder="Model ID (optional for new providers)">
+                <datalist id="ac-models"></datalist>
+                <button type="button" class="btn" id="ac-find-models" title="Use this key to list models at the entered provider">Find models</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="well-block">
+            <div class="well-label"><span class="step-n">2</span><span id="ac-safe-title">What your harness and agent see:</span></div>
+            <div class="well"><dl class="receipt" id="ac-receipt"></dl></div>
+          </div>
+
+          <div class="sendto">
+            <div class="sendto-head">
+              <span class="sendto-label"><span class="step-n">3</span>Send to</span>
+            </div>
+            <div class="sendto-row">
+              <div class="ac-magnet hidden" id="ac-magnet"></div>
+              <div class="ac-conveyor">
+                <div class="ac-well">
+                  <button class="paddle-btn" id="ac-paddle-l" type="button" aria-label="Scroll apps left"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+                  <div class="app-strip conveyor-scroll" id="ac-strip" role="group" aria-label="Consumer apps"></div>
+                  <button class="paddle-btn" id="ac-paddle-r" type="button" aria-label="Scroll apps right"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+                  <div class="conveyor-ruler" id="ac-ruler"></div>
+                </div>
+              </div>
+            </div>
+            <div id="ac-strip-note" class="strip-note hidden"></div>
+          </div>
+          <div id="ac-new-apps" class="note hidden"></div>
+
+          <div class="actions">
+            <button id="btn-ac-cloak-only" class="secondary" type="button">Cloak only</button>
+            <button id="btn-ac-write" class="primary" type="button" disabled>Install to your AI agent</button>
+          </div>
+
+          </div><!-- /pane-composer -->
+
+          <div id="pane-apps" class="pane" role="tabpanel" aria-labelledby="tab-apps" hidden>
+            <div class="ac-filter-row">
+              <div class="ac-tier-chips" role="group" aria-label="App readiness"></div>
+              <button id="show-hidden-apps" class="secondary small hidden" type="button">Show hidden apps</button>
+              <button id="btn-scan-apps" class="primary small" type="button">Scan apps</button>
+              <select id="ac-endpoint-filter" aria-label="Endpoint type"></select>
+            </div>
+            <div class="ac-stage">
+              <div class="ac-switchboard"></div>
+              <div class="bank-rail"></div>
+              </div>
+          </div>
+
+          <div id="status" class="status" data-state="idle" role="status" aria-live="polite"></div>
+        </section>
+
+        <!-- Overview section: 4 stat filter tiles + Cloak-all + Fix-all (contract §3b) -->
+        <section class="chassis-sec sec-overview" id="tile-overview" aria-label="Home overview" data-open="protection">
+          <div class="overview-panel" id="protection-panel">
+            <h2 id="overview-title"><button id="toggle-protection" class="overview-toggle" aria-expanded="true" aria-controls="protection-body">Protection overview <span class="ac-count" id="protection-count"></span></button></h2>
+            <div class="overview-body" id="protection-body">
+          <div class="stats-grid" role="group" aria-label="Protection status — select to filter the Vault table">
+            <button type="button" class="stat stat--r" data-filter="raw" aria-pressed="false">
+              <span class="stat-top"><span>Exposed</span></span>
+              <b id="stat-raw">0</b><span class="sub">plain-text keys in app configs</span>
+            </button>
+            <button type="button" class="stat stat--g" data-filter="cloaked" aria-pressed="false">
+              <span class="stat-top"><span>Protected</span></span>
+              <b id="stat-cloaked">0</b><span class="sub">routed via the local proxy</span>
+            </button>
+            <button type="button" class="stat stat--a" data-filter="stale" aria-pressed="false">
+              <span class="stat-top"><span>Missing</span></span>
+              <b id="stat-stale">0</b><span class="sub">key no longer in the vault</span>
+            </button>
+            <button type="button" class="stat stat--m" data-filter="drift" aria-pressed="false">
+              <span class="stat-top"><span>Out of sync</span></span>
+              <b id="stat-drift">0</b><span class="sub">re-point URL or re-load key</span>
+            </button>
+            <button type="button" class="stat stat--i stat--full" data-filter="unassigned">
+              <span class="stat-top"><span>Unassigned ↗</span></span>
+              <b id="stat-unassigned">0</b><span class="sub">opens the list of keys with no scanned app</span>
+            </button>
+          </div>
+
+          <div class="tile-actions">
+            <button id="btn-cloak-all" class="primary">Cloak all keys</button>
+            <button id="btn-fix-all" class="secondary" disabled>Repair 0</button>
+          </div>
+            </div>
+          </div>
+          <div class="overview-panel" id="discovery-panel">
+            <h2><button id="toggle-discovery" class="overview-toggle" aria-expanded="false" aria-controls="discovery-body">Discovery overview <span class="ac-count" hidden></span></button></h2>
+            <div class="overview-body" id="discovery-body" inert>
+              <div id="discovery-at-a-glance">
+                <p><strong id="discovery-found">Apps found with</strong> <button type="button" id="discovery-open-scan">scan</button></p>
+                <dl>
+                  <dt>Custom endpoints</dt><dd id="discovery-custom">—</dd>
+                  <dt>Built-in providers</dt><dd id="discovery-builtin">—</dd>
+                  <dt>Lack key support</dt><dd id="discovery-no-support">—</dd>
+                </dl>
+                <dl class="discovery-breakdown">
+                  <dt>No configuration found</dt><dd id="discovery-no-config">—</dd>
+                  <dt>Access required</dt><dd id="discovery-no-access">—</dd>
+                  <dt>Account only</dt><dd id="discovery-account">—</dd>
+                  <dt id="discovery-other-label" hidden>Other setup needed</dt><dd id="discovery-other" hidden></dd>
+                </dl>
+                <button type="button" id="discovery-full-review">Full review ↗</button>
+              </div>
+              <div id="discovery-summary"></div>
+              <div class="ac-deck" hidden></div>
+            </div>
+          </div>
+          <div class="overview-why hidden" id="overview-why"></div>
+
+          <div class="svc-line" id="svc-line">
+            <span id="svc-health" class="svc-health">checking vault…</span>
+            <span class="svc-actions">
+              <button id="overview-why-info" class="secondary small info-btn" type="button" aria-expanded="false" aria-controls="overview-why" aria-label="Show the protection warning" title="Show the protection warning">i</button>
+              <button id="btn-diagnostics" aria-expanded="false" aria-controls="diag-card" class="secondary small" type="button">Run diagnostics</button>
+              <button id="btn-restart" class="secondary small" type="button">Restart service</button>
+            </span>
+          </div>
+          <div id="diag-card" class="diag-card hidden" aria-live="polite"></div>
+        </section>
+
+        <section id="home-warn-strip" class="warn-strip sec-warn hidden" aria-label="Skipped keys">
+          <div class="warn-copy">
+            <b id="warn-strip-count"></b>
+            <button id="btn-warn-history" class="warn-link" type="button">Review in History ↗</button>
+          </div>
+          <button id="btn-warn-fix" class="warn-link" type="button" hidden>Go to Repair</button>
+        </section>
+      </div>
+
+    </div>
+
+    <!-- ==================================================================
+         VAULT — stat filter row + full-width table (contract §2, §5)
+         ================================================================== -->
+    <div id="tab-vault" class="tab-pane hidden" role="tabpanel" aria-labelledby="tab-btn-vault">
+      <section id="stored-panel" class="stored-panel">
+        <div class="stored-head">
+          <div>
+            <h2>Vault — your AI tools' keys</h2>
+            <div class="stored-sub muted small">Open an app to review providers, keys and connections.</div>
+          </div>
+          <div class="stored-head-actions">
+            <!-- Unified toolbar (owner pic 2026-11-08): Show all · Rescan ·
+                 Fix N issues — one row, top-right. Summary line, Manage and the orphan
+                 Add provider below the stats are gone. (Add provider removed 2026-11-12,
+                 design decision — parked in ROADMAP until the feature is researched.) -->
+            <button id="btn-filter-clear" class="secondary small" type="button">Show all keys</button>
+            <button id="btn-toggle-usage" class="secondary small" type="button" aria-pressed="false">Requests ▸</button>
+
+            <button id="btn-refresh-stored" class="secondary small">Rescan</button>
+            <button id="btn-fix-all-vault" class="primary" disabled>Repair 0</button>
+          </div>
+        </div>
+
+        <div id="universal-url" class="universal-url">
+          <span>Every app points here —</span>
+          <code id="baseurl-text"></code>
+          <button id="btn-copy-baseurl" class="secondary small">Copy</button>
+          <span class="muted small">MCP servers: <code class="inline">/proxy/mcp</code></span>
+        </div>
+
+        <div class="vault-controls">
+          <div class="stats-grid vault-stats" role="group" aria-label="Filter the vault table by status">
+            <button type="button" class="stat stat--r" data-filter="raw" aria-pressed="false">
+              <span class="stat-top"><span>Exposed</span><b id="vstat-raw">0</b></span>
+              <span class="sub">plain-text keys</span>
+            </button>
+            <button type="button" class="stat stat--g" data-filter="cloaked" aria-pressed="false">
+              <span class="stat-top"><span>Protected</span><b id="vstat-cloaked">0</b></span>
+              <span class="sub">via the local proxy</span>
+            </button>
+            <button type="button" class="stat stat--a" data-filter="stale" aria-pressed="false">
+              <span class="stat-top"><span>Missing</span><b id="vstat-stale">0</b></span>
+              <span class="sub">keys no longer in the vault</span>
+            </button>
+            <button type="button" class="stat stat--m" data-filter="drift" aria-pressed="false">
+              <span class="stat-top"><span>Out of sync</span><b id="vstat-drift">0</b></span>
+              <span class="sub">review the key and endpoint</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="filter-announcer" class="visually-hidden" role="status"></div>
+
+
+        <div class="dash-table-wrap">
+        <table class="dash-table" id="dash-table">
+          <thead id="dash-thead">
+            <tr>
+              <th class="th-app">App</th>
+              <th class="th-key">Keys</th>
+              <th class="th-prov">Protection</th>
+              <th class="th-url" aria-label="Protected keys out of total"></th>
+              <th class="th-status">Issues</th>
+              <th class="th-usage">Requests</th>
+            </tr>
+          </thead>
+          <tbody id="dash-body"></tbody>
+        </table>
+        </div>
+        <p class="small-note" id="vault-delete-note">Delete removes the key from the selected app only. The Vault and other apps keep their keys.</p>
+      </section>
+    </div>
+
+    <!-- ==================================================================
+         UNASSIGNED — search + the vault's unassigned keys
+         ================================================================== -->
+    <div id="tab-unassigned" class="tab-pane hidden" role="tabpanel" aria-labelledby="tab-btn-unassigned">
+      <section class="stored-panel">
+        <div class="stored-head">
+          <div>
+            <h2 id="unassigned-title">Unassigned keys</h2>
+            <p class="unassigned-hint">No scanned app currently matches these keys.</p>
+            <div id="unassigned-sub" class="stored-sub muted small">Keys stay in Vault. For a key without an endpoint, choose Pair vendor URL in its menu.</div>
+          </div>
+          <div class="stored-head-actions">
+            <button id="btn-toggle-usage-unassigned" class="secondary small" type="button" aria-pressed="false">Usage ▸</button>
+            <label class="search-box" for="unassigned-search">Search
+              <input type="search" id="unassigned-search" placeholder="reference, provider, label…">
+            </label>
+          </div>
+        </div>
+        <div class="dash-table-wrap">
+        <div class="key-pages">
+          <select id="key-category" aria-label="Key status"><option value="all">All</option><option value="needs">Needs endpoint</option><option value="ready">Ready</option><option value="unknown">Unknown</option></select>
+          <select id="key-size" aria-label="Keys per page"><option>10</option><option>20</option><option>50</option></select>
+          <span id="key-range" aria-live="polite"></span>
+          <button id="key-prev" class="secondary small">Previous</button>
+          <button id="key-next" class="secondary small">Next</button>
+        </div>
+        <table class="dash-table" id="unassigned-table">
+          <thead id="unassigned-thead" class="hidden">
+            <tr>
+              <th class="th-app">Key</th>
+              <th class="th-key">Reference</th>
+              <th class="th-prov">Provider</th>
+              <th class="th-usage">Usage</th>
+              <th class="th-status">Status</th>
+            </tr>
+          </thead>
+          <tbody id="unassigned-body"></tbody>
+        </table>
+        </div>
+        <div id="unassigned-empty" class="hist-empty hidden">No unassigned keys — every vaulted key lives in a scanned app's config.</div>
+      </section>
+    </div>
+
+    <!-- ==================================================================
+         HISTORY — All/attention toggle + the feed inside the recessed well
+         ================================================================== -->
+    <div id="tab-history" class="tab-pane hidden" role="tabpanel" aria-labelledby="tab-btn-history">
+      <div class="hist-head">
+        <h2>History</h2>
+        <div class="hist-head-actions">
+          <div class="seg" role="group" aria-label="History scope">
+            <button id="hist-btn-attention" class="seg-btn active" type="button" aria-pressed="true">Attention</button>
+            <button id="hist-btn-all" class="seg-btn" type="button" aria-pressed="false">All</button>
+          </div>
+          <button id="btn-hist-refresh" class="secondary small" type="button">Refresh</button>
+        </div>
+      </div>
+      <div id="hist-types" class="hist-types" role="group" aria-label="Activity type">
+        <button type="button" class="hist-type active" data-type="" aria-pressed="true">All</button>
+        <button type="button" class="hist-type" data-type="keys" aria-pressed="false">Keys</button>
+        <button type="button" class="hist-type" data-type="connections" aria-pressed="false">Connections</button>
+        <button type="button" class="hist-type" data-type="scans" aria-pressed="false">Scans</button>
+        <button type="button" class="hist-type" data-type="system" aria-pressed="false">System</button>
+      </div>
+      <div id="hist-error" class="hist-error hidden" role="status"></div>
+      <div id="hist-announcer" class="visually-hidden" role="status"></div>
+      <div id="hist-feed" class="hist-feed" aria-live="off"></div>
+      <div class="hist-foot">
+        <button id="btn-hist-more" class="secondary small hidden" type="button">Load more</button>
+      </div>
+    </div>
+
+
+
+  </main>
+
+  <footer>
+    <p>Cloak protects API keys in connected AI apps. Browser chats are outside its scope.</p>
+    <div class="footer-signature">
+      <span><strong class="footer-brand">Cloak</strong> · Open source · Built by Nguyen Phuc Nguyen</span>
+      <span class="footer-links">
+        <a href="https://github.com/kentnguyen02/cloaksecret" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a href="/docs/" id="foot-docs-link">Docs ↗</a>
+      </span>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="stat-hint" class="stat-hint" hidden aria-hidden="true">filter this</div>
+  <div id="reveal-hint" class="stat-hint reveal-hint" hidden aria-hidden="true">click to reveal</div>
+
+  <!-- The admin link puts a full-authority token in the URL. Strip it BEFORE any script
+       loads, so a failed /core.js cannot leave it in the address bar or browser history. -->
+  <script>try{var u=new URL(location.href),t=u.searchParams.get('token');if(t){window.__cloakAdminToken=t;u.searchParams.delete('token');history.replaceState(null,'',u.pathname+u.search+u.hash)}}catch(e){}</script>
+  <script src="/core.js"></script>
+  <script src="/endpointProtocol.js"></script>
+          <dialog id="ac-dialog" class="dialog hidden" role="dialog" aria-modal="true" aria-labelledby="ac-dialog-text" tabindex="-1">
+            <p id="ac-dialog-text"></p>
+            <div id="restore-choices"></div>
+            <div class="dialog-actions">
+              <button id="btn-ac-cancel" class="secondary">Cancel</button>
+              <button id="btn-ac-confirm" class="primary">Yes, do it</button>
+            </div>
+          </dialog>
+  <script src="/historyView.js"></script>
+  <script src="/historyRows.js"></script>
+  <script src="/composer.js"></script>
+</body>
+</html>
