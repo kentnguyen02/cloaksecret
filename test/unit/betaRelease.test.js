@@ -103,14 +103,19 @@ test('commit hook counts production edits only and skips reversals', t => {
   write('.github/workflows/test.yml', 'name: test');
   write('test/maintenance.test.js', '// fixture');
   write('scripts/beta-release.js', '// maintenance');
+  const base = git('rev-parse', 'HEAD').trim();
+  const { productionSince } = require('../../scripts/bump-version');
   write('README.md', 'docs');
   check(version);
   write('src/app.js', 'changed\n');
-  check('0.2.13-beta.2');
+  check('0.2.13-beta.1');
   write('README.md', 'more docs');
-  check('0.2.13-beta.2');
+  check('0.2.13-beta.1');
+  assert.equal(productionSince(root, base), true);
+  assert.equal(productionSince(root, git('rev-parse', 'HEAD^').trim()), false);
   git('revert', '--no-commit', 'HEAD^');
-  check('0.2.13-beta.2');
+  check('0.2.13-beta.1');
+  assert.equal(productionSince(root, base), false);
   write('src/app.js', 'second feature\n');
   check('0.2.14-beta.1');
   write('src/app.js', 'third feature\n');
@@ -127,6 +132,19 @@ test('commit hook counts production edits only and skips reversals', t => {
   git('add', '.');
   git('commit', '-qm', 'Bypass hook');
   assert.throws(() => checkVersionChange(root), /maintenance/);
+  git('tag', 'v' + version);
+  const select = selected => {
+    write('package.json', JSON.stringify({ version: selected }, null, 2));
+    write('package-lock.json', JSON.stringify({ version: selected, packages: { '': { version: selected } } }, null, 2));
+    check(selected);
+  };
+  write('src/app.js', 'refactor\n');
+  select('0.2.13-beta.2');
+  write('README.md', 'citation');
+  check('0.2.13-beta.2');
+  select('0.2.14-beta.1');
+  assert.equal(checkVersionChange(root), false);
+  assert.equal(productionSince(root, 'v' + version), true);
 });
 
 test('only the approved snapshot reset can replace the old beta', async () => {
@@ -157,4 +175,12 @@ test('staging requires a verified commit and no prior successful staging for the
   assert.doesNotThrow(() => checkStaging(commit, []));
   assert.throws(() => checkStaging(commit, [{ databaseId: 7 }]), /already staged/);
   assert.throws(() => checkStaging({ verification: { verified: false } }, []), /verified/);
+});
+
+test('release baseline is the most recently published version, ignoring drafts', () => {
+  const { lastPublished } = require('../../scripts/beta-release');
+  const older = { tag_name: 'v0.2.24-beta.1', published_at: '2026-01-01T00:00:00Z' };
+  const current = { tag_name: 'v0.2.12-beta.1', published_at: '2026-02-01T00:00:00Z', prerelease: true };
+  assert.equal(lastPublished([older, { ...current, draft: true, published_at: null }, current]), current);
+  assert.throws(() => lastPublished([]));
 });

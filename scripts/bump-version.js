@@ -54,12 +54,6 @@ function gitShow(spec, root) {
   return execFileSync('git', ['show', spec], { cwd: root, encoding: 'utf8' }).trim();
 }
 
-function nextProductionVersion(headVersion) {
-  // These beta.1 identifiers already exist on npm from before the snapshot.
-  const next = nextPatch(headVersion);
-  return  ['0.2.13-beta.1', '0.2.24-beta.1'].includes(next) ? next.slice(0, -1) + '2' : next;
-}
-
 const production = [
   ':(glob)src/**/*.js', ':(glob)src/**/*.ps1', ':(glob)src/**/*.css', ':(glob)src/**/*.html',
   ':(exclude)src/composer/docs/*.html', ':(glob)bin/*.js',
@@ -67,6 +61,21 @@ const production = [
   'scripts/restart-shield.ps1', 'scripts/setup-isolation.ps1', 'scripts/repair-shield-pairing.ps1',
   'installer/windows/lifecycle.ps1', 'installer/windows/check-node.ps1', 'installer/windows/cloak.iss',
 ];
+
+function productionSince(root, base, head = 'HEAD') {
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
+  git('merge-base', '--is-ancestor', base, head);
+  return Boolean(git('diff', '--name-only', base, head, '--', ...production).trim());
+}
+
+// An explicit correction may move an untagged later beta to the next patch.
+function correctUnreleasedBeta(root, previous, version, head) {
+  if (!/-beta\.(?:[2-9]|[1-9]\d+)$/.test(previous) || version !== nextPatch(previous)) return false;
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+  if (git('tag', '--list', 'v' + previous)) return false;
+  const base = git('describe', '--tags', '--abbrev=0', '--match', 'v*-beta.*', head);
+  return productionSince(root, base, head);
+}
 
 function productionEdit(root, committed = false) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
@@ -113,7 +122,7 @@ function checkVersionChange(root) {
   if (!parents.trim()) return false;
   const previous = JSON.parse(gitShow('HEAD^:package.json', root)).version;
   const changed = productionEdit(root, true);
-  if (!changed && previous !== version) throw new Error('Version changed on maintenance or revert');
+  if (!changed && previous !== version && !correctUnreleasedBeta(root, previous, version, 'HEAD^')) throw new Error('Version changed on maintenance or revert');
   if (changed) releaseVersion(previous, version);
   return changed;
 }
@@ -135,7 +144,7 @@ function hookMain(root) {
     throw new Error('Stage both package manifests with the same version.');
   }
   if (!productionEdit(root)) {
-    if (indexVersion !== headVersion) {
+    if (indexVersion !== headVersion && !correctUnreleasedBeta(root, headVersion, indexVersion, 'HEAD')) {
       const clean = spawnSync('git', ['diff', '--quiet', '--', 'package.json', 'package-lock.json'], { cwd: root });
       if (clean.status !== 0) throw new Error('Resolve unstaged manifest edits first.');
       for (const [file, count] of [[pkgFile, 1], [lockFile, 2]]) {
@@ -152,7 +161,7 @@ function hookMain(root) {
   }
   const unstaged = spawnSync('git', ['diff', '--quiet', '--', 'package.json', 'package-lock.json'], { cwd: root });
   if (unstaged.status !== 0) throw new Error('Resolve unstaged package manifest changes before committing.');
-  const to = nextProductionVersion(headVersion);
+  const to = nextPatch(headVersion);
   const pkg = parseRoot(pkgFile);
   const lock = parseRoot(lockFile);
   if (pkg.json.version !== lock.json.version) {
@@ -192,7 +201,7 @@ function main() {
   const from = pkg.json.version;
   const tracked = fs.existsSync(path.join(root, '.git'));
   if (tracked && !productionEdit(root)) throw new Error('Stage production code before bumping.');
-  const to = target ? releaseVersion(from, target) : tracked ? nextProductionVersion(from) : nextPatch(from);
+  const to = target ? releaseVersion(from, target) : nextPatch(from);
   if (lock.json.packages?.['']?.version !== from) throw new Error('version mismatch: lockfile root');
   const pkgNext = rebuild(pkg.text, from, to, 1);
   const lockNext = rebuild(lock.text, from, to, 2);
@@ -207,4 +216,4 @@ if (require.main === module) {
   try { main(); } catch (e) { console.error(String(e && e.message || e)); process.exit(1); }
 }
 
-module.exports = { nextPatch, rebuild, releaseVersion, productionEdit, checkVersionChange };
+module.exports = { nextPatch, rebuild, releaseVersion, productionEdit, productionSince, checkVersionChange };
