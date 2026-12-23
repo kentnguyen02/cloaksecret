@@ -1,8 +1,8 @@
 # Cloak
 
 [![Windows tests](https://github.com/kentnguyen02/cloaksecret/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/kentnguyen02/cloaksecret/actions/workflows/test.yml)
-![Windows 11 x64](https://img.shields.io/badge/Windows_11-x64-2563eb)
-![Node.js 22 or 24](https://img.shields.io/badge/Node.js-22_or_24-39834c)
+[![npm latest](https://img.shields.io/npm/v/cloaksecret/latest?label=npm%20latest&color=cb3837)](https://www.npmjs.com/package/cloaksecret?activeTab=versions)
+[![GitHub release](https://img.shields.io/github/v/release/kentnguyen02/cloaksecret?include_prereleases&label=GitHub%20release&color=2563eb)](https://github.com/kentnguyen02/cloaksecret/releases)
 
 **Keep API keys out of AI app configuration files on Windows.**
 
