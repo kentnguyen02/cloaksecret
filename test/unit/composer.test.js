@@ -266,7 +266,7 @@ test('Cloak only copies a safe multi-app handoff and never writes configs', asyn
   assert.equal(h.calls.length, 5, 're-copying an unchanged endpoint reuses the vaulted credential and creates a fresh scoped handoff');
   assert.equal(h.state.storedSecrets.length, 1);
   assert.equal(h.copied.length, 2, 'a previously saved current key can be copied again: ' + JSON.stringify(h.statuses));
-  assert.match(h.copied[0], /Provider name: River AI\nProvider ID: river-ai/);
+  assert.match(h.copied[0], /Provider name: River AI\nProvider ID: example/);
   assert.match(h.copied[0], /Proxy URL: http:\/\/127\.0\.0\.1:8787\/proxy\/v1/);
   assert.match(h.copied[0], /Configure the listed apps through the Cloak MCP tools/i);
   assert.match(h.copied[0], /Do not request, reveal, log, or write the real API key/);
@@ -611,12 +611,12 @@ test('Install retains an app with a successful key and a failed key', async () =
   assert.match(h.statuses.at(-1)[1], /App A: installed; failed.*Rescan/);
 });
 
-test('Provider ID follows editing immediately without moving the caret', () => {
+test('Editing Provider Name keeps the endpoint ID and caret', () => {
   const h = cloakKeysHarness(); h.renderAcReceipt();
   const input = h.$('ac-receipt').children[1].children[0];
   input.value = 'River AI'; input.selectionStart = 3; input.selectionEnd = 3;
   input.focus(); input.listeners.input();
-  assert.match(h.$('ac-receipt').textContent, /river-ai/);
+  assert.equal(h.$('ac-receipt').children[3].textContent, 'example');
   assert.equal(h.document.activeElement, input);
   assert.equal(input.selectionStart, 3);
 });

@@ -14,6 +14,11 @@ const createComposerVaultActions = ({
   async function runCloakAll(keyIds) {
     try {
       const targets = keyIds || actionTargets('cloak');
+      if (keyIds?.length === 1 && (state.scan?.apps || []).some(app => acFacts(app).keys.some(k =>
+        k.targetId === keyIds[0] && k.status === 'raw copy' && k.credentialId))) {
+        await runCloakAllRequest(targets);
+        return;
+      }
       const names = (state.scan?.apps || []).filter(app => acFacts(app).keys.some(k => targets.includes(k.targetId))).map(app => app.name);
       const accepted = await new Promise(resolve => askConfirm([
         'Cloak ' + targets.length + (targets.length === 1 ? ' key in ' : ' keys in ') + names.join(', ') + '?',

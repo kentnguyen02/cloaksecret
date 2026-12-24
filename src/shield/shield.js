@@ -511,7 +511,7 @@ class Shield {
 
   // keyboard-verified tray confirm (owner design 2026-11-13): physical input only, so a script
   // cannot replay or fake it. 90 s timeout denies. the challenge nonce needs a verified answer.
-  _confirmDialog(title, body, theme, challenge) {
+  _confirmDialog(title, body, theme, challenge, dismissLabel) {
     // isolated mode: a challenge-bearing card grants a key, so the owner helper never shows one.
     if (this.vault && this.vault.mode === 'isolated' && typeof challenge === 'string') {
       this.logger.security('shield-challenge-card-blocked', {});
@@ -535,6 +535,7 @@ class Shield {
         resolve(allowed === true);
       });
       const msg = { c: 'confirm', reqId, title, body };
+      if (dismissLabel) msg.dismissLabel = dismissLabel;
       if (theme === 'dark' || theme === 'light') msg.theme = theme;
       if (typeof challenge === 'string') msg.challenge = challenge;
       this.helper.send(msg);
@@ -582,8 +583,9 @@ class Shield {
     const host = candidate.host;
     this._bindDialogBusy = true;
     this._confirmDialog(
-      `Bind ${host} as the destination for the key you just copied?`,
-      'That URL was copied earlier on this machine. Confirm binds this credential to it; Next time leaves the key unbound (copy the vendor URL to pair later).',
+      `Use ${host} for this key?`,
+      'You copied this endpoint earlier.',
+      undefined, undefined, 'Not now',
     ).then((allowed) => {
       if (!allowed) { this._deniedBindHosts.add(host); return null; }
       if (!this.pendingPair || this.pendingPair.value !== pending.value) return null; // paired or gone meanwhile

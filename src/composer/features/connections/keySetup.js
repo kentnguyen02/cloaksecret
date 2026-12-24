@@ -184,10 +184,10 @@ const createComposerKeySetup = ({
     const endpoint = acEndpoint.value.trim();
     const raw = !endpoint && picked.length === 1 && keys.length === 1 ? keys[0] : {};
     const typed = acNameValue.trim();
-    const providerId = typed || endpoint ? customProviderId(typed, endpoint) : raw.providerBlock || raw.provider || '';
     const url = endpoint || raw.baseUrl || '';
     const resolved = resolveProtocol({ url });
     const upstreamUrl = resolved.baseUrl || url;
+    const providerId = raw.providerBlock || raw.provider || customProviderId('', upstreamUrl);
     const protocol = acProtocol.value && acProtocol.value !== 'auto'
       ? acProtocol.value : acResolvedProtocol(picked, upstreamUrl, endpoint) || 'auto';
     const matches = picked.map(app => builtinMatches(app, upstreamUrl));
@@ -237,12 +237,6 @@ const createComposerKeySetup = ({
     nameInput.addEventListener('input', () => {
       acNameValue = nameInput.value;
       fitName();
-      const idRow = acReceipt.children[3];
-      if (idRow) {
-        const currentId = acReceiptData().providerId;
-        idRow.textContent = currentId || '—';
-        idRow.classList.toggle('dim', !currentId);
-      }
     });
     nameInput.addEventListener('blur', () => {
       if (!nameInput.value.trim()) {
@@ -391,13 +385,29 @@ const createComposerKeySetup = ({
 
   // ---- Confirm before any destructive App Connect action --------------------------------
   let acConfirmAction = null;
-  function askConfirm(text, fn, cancel) {
+  function askConfirm(text, fn, cancel, installDetails) {
     const dlg = $('ac-dialog');
     if (!dlg) return cancel?.();
     if (acConfirmAction) closeAcConfirm();
     const action = text.match(/^(Repair|Forget|Disconnect|Remove|Delete|Replace|Reconnect|Restore|Install|Cloak|Undo)\b/)?.[1];
     $('btn-ac-confirm').textContent = action || (text.includes('local OpenCode') ? 'Allow scan' : 'Continue');
-    $('ac-dialog-text').textContent = text;
+    const message = $('ac-dialog-text');
+    message.textContent = text;
+    if (installDetails) {
+      const title = document.createElement('strong');
+      title.textContent = text;
+      const detail = document.createElement('span');
+      detail.textContent = installDetails.description;
+      const note = document.createElement('small');
+      note.textContent = 'Undo supported changes in Settings within 10 minutes in this tab.';
+      message.replaceChildren(title, detail);
+      if (installDetails.model) {
+        const model = document.createElement('span');
+        model.textContent = 'Model · ' + installDetails.model;
+        message.append(model);
+      }
+      message.append(note);
+    }
     acConfirmAction = { fn, cancel };
     dlg.classList.remove('hidden');
     dlg.showModal();
@@ -421,12 +431,12 @@ const createComposerKeySetup = ({
     const snapshot = () => JSON.stringify([acKey.value, state.acCapture?.captureId, acModel.value, acProtocol.value,
       acEndpoint.value, acNameValue, [...state.acSelected]]);
     const before = snapshot();
-    askConfirm(['Install in ' + apps.map(a => a.name).join(', ') + '?',
-      'Key → Vault reference', 'Endpoint → Cloak proxy',
-      acModel.value.trim() ? 'Requested model · ' + acModel.value.trim() : 'No model selected',
-      'For supported file changes, Undo is available in Settings for 10 minutes in this tab.'].join('\n'), () => {
+    askConfirm('Install in ' + apps.map(a => a.name).join(', ') + '?', () => {
       if (before === snapshot()) void acWriteToApps();
       else toast('Selection changed. Review the apps again.', 'warn');
+    }, undefined, {
+      description: 'The selected apps will use this key through Cloak’s local proxy.',
+      model: acModel.value.trim(),
     });
   }
 

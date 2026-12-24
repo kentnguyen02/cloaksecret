@@ -69,7 +69,7 @@ function makeHandoffScope({ payload, record, appCatalog, proxyUrl, now = Date.no
   const actualProxyUrl = safeUrl(proxyUrl);
   if (!actualProxyUrl) return { error: 'proxy-unavailable' };
   if (normalized.value.proxyUrl && normalized.value.proxyUrl !== actualProxyUrl) return { error: 'proxy-mismatch' };
-  const providerId = normalized.value.providerId || customProviderId(normalized.value.providerName, upstreamUrl) || record.provider;
+  const providerId = normalized.value.providerId || customProviderId('', upstreamUrl) || record.provider;
   if (!text(providerId, 80)) return { error: 'provider-unavailable' };
   const apps = [];
   for (const id of normalized.value.apps) {

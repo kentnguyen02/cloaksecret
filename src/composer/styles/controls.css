@@ -14,6 +14,9 @@
 html[data-theme="dark"] #ac-dialog { background: linear-gradient(155deg, #30262a, #161b29 65%); color: #eee4d7; }
 #ac-dialog::backdrop { background: #18121d66; backdrop-filter: blur(5px); }
 #ac-dialog p { white-space: pre-line; margin: 0 0 20px; line-height: 1.55; }
+#ac-dialog-text > * { display: block; }
+#ac-dialog-text > strong { font-size: 1.2em; margin-bottom: 8px; }
+#ac-dialog-text > small { margin-top: 10px; opacity: .8; }
 #ac-dialog .dialog-actions, .key-pages { display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; align-items:center; }
 .key-pages { padding:12px 0; font-variant-numeric:tabular-nums; font-size:14px; }
 .key-pages select { color:inherit; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:7px; }

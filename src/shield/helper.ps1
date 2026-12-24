@@ -746,6 +746,7 @@ public class CloakShieldHost : Form
             var segNext = (WpfControls.Border)w.FindName("SegNext");
             var segConfirmText = (WpfControls.TextBlock)w.FindName("SegConfirmText");
             var segNextText = (WpfControls.TextBlock)w.FindName("SegNextText");
+            if (Str(cmd, "dismissLabel") == "Not now") segNextText.Text = "Not now";
             ((WpfControls.TextBlock)w.FindName("TitleText")).Text = title;
             ((WpfControls.TextBlock)w.FindName("BodyText")).Text = body;
 

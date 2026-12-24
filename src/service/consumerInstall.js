@@ -36,7 +36,7 @@ function insertionTarget(app, providerId, envVar) {
 function createInstaller({ ctx, keyIdSecret, scan, computeRouting, cloakOneKey, queueEncSeeds }) {
   async function insert(app, rec, supplied, wantedName, changes, protocol, requestedModel, requestedReference, builtin) {
     if (!supplied || !rec.upstream) return { status: 'skipped', error: 'needs-endpoint' };
-    const providerId = builtin?.id || customProviderId(wantedName, supplied);
+    const providerId = builtin?.id || customProviderId('', supplied);
     if (!providerId) return { status: 'skipped', error: 'invalid-provider-name' };
     const envVar = builtin?.env || providerId.toUpperCase().replace(/[^A-Z0-9]+/g, '_') + '_API_KEY';
     const k = insertionTarget(app, providerId, envVar);
