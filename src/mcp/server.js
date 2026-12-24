@@ -238,17 +238,42 @@ class McpStdioServer {
   }
 
   async handleMessage(msg) {
-    const isRequest = typeof msg.id !== 'undefined' && msg.method;
-    if (!msg.method) return; // response to our (unused) client-initiated calls
+    // JSON-RPC 2.0 batch (spec): an array is dispatched per entry and answered with one
+    // array reply. an empty batch is a lone -32600 Invalid Request; a notifications-only
+    // batch gets no reply. previously arrays were silently dropped, so a spec-conformant
+    // batching client hung forever (audit 2026-12-24).
+    if (Array.isArray(msg)) {
+      if (msg.length === 0) {
+        this.send({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Invalid Request' } });
+        return;
+      }
+      const replies = [];
+      for (const entry of msg) {
+        const reply = await this.processMessage(entry);
+        if (reply) replies.push(reply);
+      }
+      if (replies.length > 0) this.send(replies);
+      return;
+    }
+    const reply = await this.processMessage(msg);
+    if (reply) this.send(reply);
+  }
+
+  // returns the reply object for a request, or null for a notification or a
+  // response to our (unused) client-initiated calls. never sends by itself, so
+  // the batch path can aggregate per-entry replies into one array.
+  async processMessage(msg) {
+    const isRequest = typeof msg?.id !== 'undefined' && msg?.method;
+    if (!msg?.method) return null; // response to our (unused) client-initiated calls
     if (isRequest) {
       try {
         const result = await this.dispatch(msg.method, msg.params);
-        this.send({ jsonrpc: '2.0', id: msg.id, result });
+        return { jsonrpc: '2.0', id: msg.id, result };
       } catch (e) {
-        this.send({ jsonrpc: '2.0', id: msg.id, error: { code: e.code === -32601 ? -32601 : -32603, message: String(e?.message || 'internal error') } });
+        return { jsonrpc: '2.0', id: msg.id, error: { code: e.code === -32601 ? -32601 : -32603, message: String(e?.message || 'internal error') } };
       }
     }
-    // Notifications (no id) are accepted and ignored.
+    return null; // Notifications (no id) are accepted and ignored.
   }
 
   send(obj) {

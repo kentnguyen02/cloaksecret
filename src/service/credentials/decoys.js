@@ -3,6 +3,7 @@
 const crypto = require('node:crypto');
 const path = require('node:path');
 const fs = require('node:fs');
+const { atomicWriteFileSync } = require('../../cloak-core/filelock');
 
 function createCredentialsDecoys({
   logger, historyStore, sendJson, registry, store, secretsById, redactor, dir, demo, options,
@@ -100,7 +101,9 @@ function createCredentialsDecoys({
   if (!demo && options.autoPlantDecoys !== false && !fs.existsSync(decoyMarkerPath)) {
     try {
       const planted = plantDecoys(['openai', 'anthropic', 'google'], 3);
-      fs.writeFileSync(decoyMarkerPath, JSON.stringify({ plantedAt: new Date().toISOString(), ids: planted.map((p) => p.id) }), { mode: 0o600 });
+      // audit 2026-12-24: atomic tmp+rename (same as every other state write) — a crash
+      // mid-write can no longer leave a half-written decoys.json that blocks re-planting.
+      atomicWriteFileSync(decoyMarkerPath, JSON.stringify({ plantedAt: new Date().toISOString(), ids: planted.map((p) => p.id) }), { mode: 0o600 });
     } catch {  }
   }
   return {

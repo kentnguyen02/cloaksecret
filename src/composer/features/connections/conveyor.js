@@ -8,6 +8,10 @@ const createComposerConveyor = ({ $, state, cvDragReduce, renderAppConnect }) =>
     const wrap = document.createElement('span');
     wrap.className = className;
     const icon = app.icon;
+    // audit 2026-12-24: a non-data-URI icon is never trusted as markup — the raw
+    // innerHTML sink is gone, and anything that is not a data:image falls back to
+    // the generic tile. app.icon only ever carries a data URI today (appIcons.js),
+    // so this branch is defense-in-depth, not a behavior change.
     if (icon && icon.startsWith('data:image')) {
       const img = document.createElement('img');
       img.className = 'ico-img';
@@ -15,11 +19,6 @@ const createComposerConveyor = ({ $, state, cvDragReduce, renderAppConnect }) =>
       img.alt = '';
       img.draggable = false;
       wrap.appendChild(img);
-    } else if (icon) {
-      const ico = document.createElement('span');
-      ico.className = 'ico';
-      ico.innerHTML = icon;
-      wrap.appendChild(ico);
     } else {
       const ico = document.createElement('span');
       ico.className = 'ico';
