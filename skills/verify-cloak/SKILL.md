@@ -30,9 +30,9 @@ node skills/verify-cloak/launch.js 0
 # prints READY <baseUrl> DATA_DIR=<dir> STAMP=<dir>/deploy-stamp.json
 ```
 
-Do not launch with `node bin/cloak.js --demo --data-dir <dir>`. The CLI does not override `deployStampPath`, so the service reads the **live** stamp at `C:\ProgramData\CloakRuntime\deploy-stamp.json` (`server.js:553`). That would make the version proof read the owner's real build. The helper avoids this by calling `startTestService`, which passes a temp `deployStampPath` (`test/helpers/servers.js:28-45`). Port `0` picks a free port. Pass a fixed port above 1024 if the recipe needs one.
+Do not launch with `node bin/cloak.js --demo --data-dir <dir>`. The CLI does not override `deployStampPath`, so the service reads the **live** stamp at `C:\ProgramData\CloakRuntime\deploy-stamp.json` (`version.js:43`). That would make the version proof read the owner's real build. The helper avoids this by calling `startTestService`, which passes a temp `deployStampPath` (`test/helpers/servers.js:28-45`). Port `0` picks a free port. Pass a fixed port above 1024 if the recipe needs one.
 
-`await startTestService()` resolving is the readiness signal, not just an open port (`server.js:4594-4611`). The helper prints `READY` only after that.
+`await startTestService()` resolving is the readiness signal, not just an open port (`server.js:679`). The helper prints `READY` only after that.
 
 Ready means usable. Confirm all three. The `DATA_DIR` and `STAMP` paths come from the `READY` line.
 
@@ -95,7 +95,7 @@ Use stable handles from `src/composer/index.html`. Every handle below is real an
 
 Take a fresh snapshot after every action. Refs expire on navigation and on the next snapshot.
 
-For API-level proof use the repo helpers. `startTestService()` exposes `adminToken`, `pageToken`, `shieldToken`, and `mcpToken`. `scopeFetch(svc, 'page', 'POST', path, {body})` sends the right bearer token (`servers.js:55-64`). The page token is also available unauthenticated at `GET /session/page-token`, with an Origin of `http://127.0.0.1:<port>` (`server.js:4396-4410`).
+For API-level proof use the repo helpers. `startTestService()` exposes `adminToken`, `pageToken`, `shieldToken`, and `mcpToken`. `scopeFetch(svc, 'page', 'POST', path, {body})` sends the right bearer token (`servers.js:55-64`). The page token is also available unauthenticated at `GET /session/page-token`, with an Origin of `http://127.0.0.1:<port>` (`router.js:118-123`).
 
 ## Evidence
 

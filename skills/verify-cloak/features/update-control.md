@@ -21,9 +21,9 @@ The dashboard header shows the running version in a pill. The pill is the update
 Preconditions:
 
 - An isolated instance is healthy at its own port. Doctor passed.
-- Launch through `../launch.js`, not the CLI. Only `startTestService` gives the instance its own temp `deploy-stamp.json` (`servers.js:37`; `server.js:553`). Never read or write the live stamp under `C:\ProgramData\CloakRuntime`.
-- To prove the staged state, write a different commit into that temp stamp and wait for the 60 s poll, or call `GET /admin/version?fresh=1` to bypass the cache (`server.js:3254`).
-- The `update` command queues to `<temp dataDir>/shield-cmd.json` only in inline mode. Under isolated mode that file is in the SYSTEM-only vault and a same-user verifier cannot read it (`server.js:328,982`). The helper boots inline demo, so the file is readable. If that changes, use the HTTP `{id}` and the `shield-update-requested` service log line as the observable side.
+- Launch through `../launch.js`, not the CLI. Only `startTestService` gives the instance its own temp `deploy-stamp.json` (`servers.js:38`; `version.js:43`). Never read or write the live stamp under `C:\ProgramData\CloakRuntime`.
+- To prove the staged state, write a different commit into that temp stamp and wait for the 60 s poll, or call `GET /admin/version?fresh=1` to bypass the cache (`updates.js:13-18`).
+- The `update` command queues to `<temp dataDir>/shield-cmd.json` only in inline mode. Under isolated mode that file is in the SYSTEM-only vault and a same-user verifier cannot read it (`commands.js:44`). The helper boots inline demo, so the file is readable. If that changes, use the HTTP `{id}` and the `shield-update-requested` service log line as the observable side.
 - A real install requires a UAC and touches the live `app2` copy. This run must not trigger it.
 
 - **Up to date.** Snapshot the header. `#version-pill-text` reads `v<deployedVersion>` and `#version-pill` does not carry `update-staged`. Save `artifacts/update-control/current.aria.txt`.
