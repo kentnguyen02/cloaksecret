@@ -679,22 +679,26 @@ test('elevated CLI has no mutable temp wrapper and scrubs upstream env', () => {
 });
 
 test('service fixes: per-boot probe secret, one-time reveal grant, timing-safe raw key, atomic migrate', () => {
-  const s = read('src/service/server.js');
-  assert.match(s, /const probeToken = crypto\.randomBytes\(32\)\.toString\('hex'\)/);
-  assert.match(s, /timingSafeEqualStr\(String\(req\.headers\['x-cloak-probe'\] \|\| ''\), probeToken\)/);
-  assert.match(s, /url\.pathname === '\/admin\/reveal\/grant'/);
-  assert.match(s, /consumeRevealGrant\(payload\.grant, id\)/);
-  assert.match(s, /consumeAttestation\(id\) && consumeRevealGrant\(payload\.grant, id\)/);
-  assert.match(s, /url\.pathname === '\/admin\/reveal\/dialog\/ack'/);
-  assert.match(s, /if \(!timingSafeEqualStr\(secret, value\)\) continue;/);
-  assert.match(s, /fs\.rmSync\(path\.join\(dir, 'migrate\.key'\), \{ force: true \}\)/);
+  const grants = read('src/service/shield/grants.js');
+  const credentials = read('src/service/credentials/operations.js');
+  const proxy = read('src/service/proxy/handler.js');
+  const reveal = read('src/service/shield/reveal.js');
+  const router = read('src/service/http/router.js');
+  assert.match(grants, /const probeToken = crypto\.randomBytes\(32\)\.toString\('hex'\)/);
+  assert.match(proxy, /timingSafeEqualStr\(String\(req\.headers\['x-cloak-probe'\] \|\| ''\), probeToken\)/);
+  assert.match(reveal, /url\.pathname === '\/admin\/reveal\/grant'/);
+  assert.match(reveal, /consumeRevealGrant\(payload\.grant, id\)/);
+  assert.match(reveal, /consumeAttestation\(id\) && consumeRevealGrant\(payload\.grant, id\)/);
+  assert.match(reveal, /url\.pathname === '\/admin\/reveal\/dialog\/ack'/);
+  assert.match(credentials, /if \(!timingSafeEqualStr\(secret, value\)\) continue;/);
+  assert.match(router, /fs\.rmSync\(path\.join\(dir, 'migrate\.key'\), \{ force: true \}\)/);
   assert.match(read('src/shield/vault.js'), /crypto\.randomBytes\(16\)\.toString\('hex'\)/);
 });
 
 test('pipe buffer is capped and rewind delete is atomic', () => {
   assert.match(read('src/service/pipeLane.js'), /MAX_PIPE_LINE_BYTES = 1024 \* 1024/);
   assert.match(read('src/cloak-core/registry.js'), /removeIfUnused\(id\)/);
-  assert.match(read('src/service/server.js'), /registry\.removeIfUnused\(id\)/);
+  assert.match(read('src/service/credentials/bindings.js'), /registry\.removeIfUnused\(id\)/);
 });
 
 test('cross-path consistency: variant scrub, reference-only detector skip, tempered PEM scan', () => {
@@ -723,7 +727,7 @@ test('dashboard header: ONE update control — the pill morphs, no separate butt
   const css = read('src/composer/style.css');
   const composer = read('src/composer/composer.js');
   const updates = read('src/composer/features/settings/updates.js');
-  const server = read('src/service/server.js');
+  const server = read('src/service/system/updates.js');
 
   assert.match(html, /<button id="version-pill" class="version-pill" type="button" title="Running version" aria-live="polite" data-state="current">/);
   assert.doesNotMatch(html, /id="version-pill"[^>]*\shidden/, 'the pill is always visible');

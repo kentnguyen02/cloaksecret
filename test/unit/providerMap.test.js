@@ -206,7 +206,7 @@ test('origin: catalog, sweep and manifest rows carry their origin into the map',
 });
 
 test('hook: the service scan wrapper passes the map directory, so every service scan regenerates it', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'service', 'server.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'service', 'discovery', 'scanning.js'), 'utf8');
   const options = src.match(/const scanOptions = \{([\s\S]*?)\n    \};/);
   assert.ok(options, 'the scan wrapper defines shared options');
   assert.match(src, /scanAppsCore\(vaultView, scanOptions\)/, 'the synchronous scanner receives shared options');

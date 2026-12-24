@@ -141,7 +141,9 @@ function checkInstaller(view, previous, index, required, report) {
   const build = view.read(BUILD);
   const hasInstaller = !!build || previous.has(BUILD);
   const scripts = new Set();
-  for (const file of ['src/shield/helperProcess.js', 'src/service/server.js', 'src/cloak-core/psRuntime.js']) {
+  for (const file of [
+    'src/shield/helperProcess.js', 'src/service/server.js', 'src/service/shield/reveal.js', 'src/cloak-core/psRuntime.js',
+  ]) {
     const source = view.read(file) || '';
     for (const match of source.matchAll(/\bpath\.join\(\s*__dirname\s*,\s*((?:['"][^'"]+['"]\s*,\s*)*['"][^'"]+\.ps1['"])\s*\)/g)) {
       const parts = [...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(item => item[1]);

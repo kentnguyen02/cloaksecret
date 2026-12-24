@@ -231,7 +231,7 @@ test('setup does not stack Codex backups and restores original bytes', t => isol
 
 test('isolation setup rotates both component tokens in the service gates directory', () => {
   const script = fs.readFileSync(path.join(__dirname, '../../scripts/setup-isolation.ps1'), 'utf8');
-  const service = fs.readFileSync(path.join(__dirname, '../../src/service/server.js'), 'utf8');
+  const service = fs.readFileSync(path.join(__dirname, '../../src/service/http/tokens.js'), 'utf8');
   assert.match(service, /\[plainPath, legacyPlain\]\.find/);
   assert.match(script, /\$gatesDir = Join-Path \$vaultDir 'gates'/);
   assert.match(script, /Set-Content -LiteralPath \(Join-Path \$gatesDir 'shield\.token'\) -Value \$shieldToken/);

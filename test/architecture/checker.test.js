@@ -144,6 +144,13 @@ test('missing Windows helper is refused', t => {
   fails(f.check(), 'installer-assets');
 });
 
+test('the Shield reveal route must reference a packaged confirmation script', t => {
+  const f = fixture(t);
+  f.write('src/service/shield/reveal.js', "const card = path.join(__dirname, '..', '..', 'shield', 'missing.ps1');\n");
+  f.git('add', 'src/service/shield/reveal.js');
+  fails(f.check(), 'installer-assets');
+});
+
 test('comments, strings, builtins and allowed imports do not create false violations', t => {
   const f = fixture(t);
   f.write('src/cloak-core/index.js', "// require('../service/index')\nconst text = \"require('../service/index')\";\nrequire('node:fs');\n");

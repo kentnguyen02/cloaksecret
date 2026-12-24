@@ -1,0 +1,7 @@
+'use strict';
+
+const JSON_BODY_LIMIT = 256 * 1024;
+const PROXY_BODY_LIMIT = 2 * 1024 * 1024;
+const PROXY_RESPONSE_LIMIT = 8 * 1024 * 1024;
+
+module.exports = { JSON_BODY_LIMIT, PROXY_BODY_LIMIT, PROXY_RESPONSE_LIMIT };

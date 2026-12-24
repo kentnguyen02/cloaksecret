@@ -564,11 +564,13 @@ test('scan cache: serves a fresh result, expires on TTL, force bypasses, invalid
 });
 
 test('scan cache: wired into /admin/apps/scan, and the Rescan sends force=1 (contract)', () => {
-  const server = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'service', 'server.js'), 'utf8');
+  const scanning = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'service', 'discovery', 'scanning.js'), 'utf8');
+  const routes = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'service', 'discovery', 'routes.js'), 'utf8');
+  const admin = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'service', 'http', 'admin.js'), 'utf8');
   const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'features', 'discovery', 'scan.js'), 'utf8');
-  assert.match(server, /require\('\.\/scanCache'\)|require\("\.\/scanCache"\)/, 'server.js uses scanCache');
-  assert.match(server, /scanResultCache\.get\(/, 'the scan handler goes through the cache');
-  assert.match(server, /scanResultCache\.invalidate\(\)/, 'mutations invalidate the cache');
+  assert.match(scanning, /require\('\.\.\/scanCache'\)|require\("\.\.\/scanCache"\)/, 'scanning uses scanCache');
+  assert.match(routes, /scanResultCache\.get\(/, 'the scan handler goes through the cache');
+  assert.match(admin, /scanResultCache\.invalidate\(\)/, 'mutations invalidate the cache');
   assert.match(js, /force=1/, 'the Rescan path forces a fresh scan');
   assert.match(js, /requestNow/, 'the Rescan bypasses the client throttle (P3)');
 });
@@ -911,14 +913,15 @@ test('F1: dedupe is stable without an owner profile (first root wins)', (t) => {
 });
 
 test('F2: every scan goes through ONE InstantForget gate (source contract)', (t) => {
-  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'service', 'server.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'service', 'discovery', 'scanning.js'), 'utf8');
   const lines = src.split('\n');
   const at = lines.findIndex(l => l.includes('function scanApps(vaultView'));
   assert.ok(at !== -1, 'the scan wrapper exists');
   const wrapper = lines.slice(at, at + 10).join('\n');
   assert.match(wrapper, /dropKey: opts\.dropKey !== undefined \? opts\.dropKey : \(ident\) => instantForget\.matchRow\(ident\)/,
     'the wrapper injects the InstantForget gate for every scan (ruling 2026-12-02)');
-  const allSweep = lines.find(l => l.includes("scanRootsFor('all')") && l.includes('scanApps('));
+  const routes = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'service', 'discovery', 'routes.js'), 'utf8');
+  const allSweep = routes.split('\n').find(l => l.includes("scanRootsFor('all')") && l.includes('scanApps('));
   assert.ok(allSweep, 'the all-profiles scanApps call exists');
   assert.ok(!/dropKey/.test(allSweep), 'no call site overrides the central gate');
 });
