@@ -1,109 +1,141 @@
 """Render the GitHub social preview card for Cloak.
 
-Deterministic, local, no network. Uses the shipped shield icon and Segoe UI so
-the card can be regenerated identically after any rebrand.
+Builds a self-contained HTML card (real C·L·O·A·K wordmark pulled from the app's
+own header SVG, gold tile icon, dashboard shot) and screenshots it with headless
+Edge at 1280x640. Deterministic and local - no network, no API key.
 
     python scripts/social-preview.py
-    -> assets/social-preview.png   (1280x640, GitHub's recommended size)
+    -> assets/social-preview.png   (1280x640)
 """
 
+import base64
 import pathlib
+import subprocess
 import sys
-
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ICON = ROOT / "assets" / "cloak-shield.ico"
+ICON = ROOT / "src" / "composer" / "icon.png"
+DASH = ROOT / "assets" / "dashboard.png"
 OUT = ROOT / "assets" / "social-preview.png"
 
-W, H = 1280, 640
-BG_TOP = (10, 15, 28)
-BG_BOTTOM = (4, 9, 23)
-ACCENT = (212, 175, 55)  # mirror gold, matches the product mark
-TITLE = (243, 246, 252)
-BODY = (150, 162, 184)
+EDGE = [
+    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+]
 
-BOLD = "C:/Windows/Fonts/segoeuib.ttf"
-REG = "C:/Windows/Fonts/segoeui.ttf"
+CARD = """<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    width:1280px; height:640px; overflow:hidden; position:relative;
+    background:
+      radial-gradient(760px 520px at 12% 8%, rgba(226,146,110,.16), transparent 62%),
+      radial-gradient(700px 480px at 96% 92%, rgba(60,110,220,.14), transparent 60%),
+      linear-gradient(180deg,#0a0f1c 0%,#040917 100%);
+    font-family:'Segoe UI',system-ui,sans-serif;
+  }
+  .frame { position:absolute; inset:0; border:2px solid #1c2436; }
+
+  .left { position:absolute; left:84px; top:0; height:640px; width:520px; display:flex;
+          flex-direction:column; justify-content:center; }
+
+  .lockup { display:flex; align-items:center; gap:10px; }
+  .tile { width:104px; height:104px; border-radius:26px; overflow:hidden; flex:none;
+          box-shadow:0 14px 34px rgba(0,0,0,.55); }
+  .tile img { width:100%; height:100%; object-fit:cover; display:block; }
+  .word { height:60px; width:auto; display:block; margin-left:-6px;
+          filter: drop-shadow(0 -1px 1px rgba(0,0,0,.85)) drop-shadow(0 1px 0 rgba(226,146,110,.38)); }
+  .word .letter { fill:url(#engraveDark); }
+  .word .dot { fill:url(#gold); }
+  .word .ghost { fill:#d68f58; mix-blend-mode:screen; }
+  .ghost-a { opacity:.55; transform:translate(-0.9px,-0.55px); }
+  .ghost-b { opacity:.42; transform:translate(0.9px,0.55px); }
+
+  .hook { margin-top:34px; font-size:41px; line-height:1.22; font-weight:600; color:#f3f6fc;
+          letter-spacing:-.5px; }
+  .hook em { font-style:normal; color:#f0c24b; }
+  .rule { width:104px; height:4px; background:#d4af37; border-radius:2px; margin-top:26px; }
+  .sub { margin-top:22px; font-size:23px; line-height:1.45; color:#94a3b8; }
+
+  .shot { position:absolute; right:62px; top:50%; transform:translateY(-50%);
+          width:600px; height:362px; border-radius:16px; overflow:hidden;
+          border:1px solid #2c364e; box-shadow:0 30px 70px rgba(0,0,0,.7); }
+  /* 362px = 600 * 762/1264: crops the caption strip off dashboard.png's bottom edge */
+  .shot img { width:100%; display:block; }
+</style></head>
+<body>
+<div class="frame"></div>
+
+<div class="left">
+  <div class="lockup">
+    <div class="tile"><img src="__ICON__" alt=""></div>
+    <svg class="word" viewBox="-0.5 0 570.5 100" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="engraveDark" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#39455e"/><stop offset="1" stop-color="#202a3e"/>
+        </linearGradient>
+        <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#f4d799"/><stop offset="1" stop-color="#a87d1c"/>
+        </linearGradient>
+        <g id="letters" fill-rule="evenodd">
+          <path transform="translate(31.5 0)" d="M 0,0 H 17 V 73 A 10 10 0 0 0 27,83 H 100 V 100 H 26 A 26 26 0 0 1 0,74 Z"/>
+          <path transform="translate(177.5 0)" d="M 26,0 H 74 A 26 26 0 0 1 100,26 V 74 A 26 26 0 0 1 74,100 H 26 A 26 26 0 0 1 0,74 V 26 A 26 26 0 0 1 26,0 Z M 27,17 H 73 A 10 10 0 0 1 83,27 V 73 A 10 10 0 0 1 73,83 H 27 A 10 10 0 0 1 17,73 V 27 A 10 10 0 0 1 27,17 Z"/>
+          <path transform="translate(323.5 0)" d="M 26,0 H 74 A 26 26 0 0 1 100,26 V 100 H 83 V 83 A 10 10 0 0 0 73,75 H 27 A 10 10 0 0 0 17,83 V 100 H 0 V 26 A 26 26 0 0 1 26,0 Z M 27,17 H 73 A 10 10 0 0 1 83,27 V 48 A 10 10 0 0 1 73,58 H 27 A 10 10 0 0 1 17,48 V 27 A 10 10 0 0 1 27,17 Z"/>
+          <path transform="translate(469.5 0)" d="M 0,0 H 17 V 10 Q 17,20 26.72,17.66 L 100,0 V 17 L 26.72,34.66 Q 17,37 17,47 V 53 Q 17,63 26.72,65.34 L 100,83 V 100 L 26.72,82.34 Q 17,80 17,90 V 100 H 0 Z"/>
+        </g>
+      </defs>
+      <g fill-rule="evenodd">
+        <path class="dot" transform="translate(0 0)" d="M 4,41.5 H 13 A 4 4 0 0 1 17,45.5 V 54.5 A 4 4 0 0 1 13,58.5 H 4 A 4 4 0 0 1 0,54.5 V 45.5 A 4 4 0 0 1 4,41.5 Z"/>
+        <use href="#letters" class="letter"/>
+        <path class="dot" transform="translate(146 0)" d="M 4,41.5 H 13 A 4 4 0 0 1 17,45.5 V 54.5 A 4 4 0 0 1 13,58.5 H 4 A 4 4 0 0 1 0,54.5 V 45.5 A 4 4 0 0 1 4,41.5 Z"/>
+        <path class="dot" transform="translate(292 0)" d="M 4,41.5 H 13 A 4 4 0 0 1 17,45.5 V 54.5 A 4 4 0 0 1 13,58.5 H 4 A 4 4 0 0 1 0,54.5 V 45.5 A 4 4 0 0 1 4,41.5 Z"/>
+        <path class="dot" transform="translate(438 0)" d="M 4,41.5 H 13 A 4 4 0 0 1 17,45.5 V 54.5 A 4 4 0 0 1 13,58.5 H 4 A 4 4 0 0 1 0,54.5 V 45.5 A 4 4 0 0 1 4,41.5 Z"/>
+      </g>
+      <g class="ghost ghost-a"><use href="#letters"/></g>
+      <g class="ghost ghost-b"><use href="#letters"/></g>
+    </svg>
+  </div>
+
+  <div class="hook">Your agent can use<br>your keys. It can&rsquo;t <em>read</em> them.</div>
+  <div class="rule"></div>
+  <div class="sub">Local encrypted vault &middot; proxy-routed requests &middot; Windows</div>
+</div>
+
+<div class="shot"><img src="__SHOT__" alt=""></div>
+</body></html>
+"""
 
 
-def vertical_gradient(size, top, bottom):
-    w, h = size
-    img = Image.new("RGB", (1, h))
-    px = img.load()
-    for y in range(h):
-        t = y / max(h - 1, 1)
-        px[0, y] = tuple(round(top[i] + (bottom[i] - top[i]) * t) for i in range(3))
-    return img.resize((w, h), Image.BILINEAR)
-
-
-def glow(size, center, radius, color, alpha):
-    layer = Image.new("RGBA", size, (0, 0, 0, 0))
-    draw = ImageDraw.Draw(layer)
-    cx, cy = center
-    draw.ellipse([cx - radius, cy - radius, cx + radius, cy + radius],
-                 fill=color + (alpha,))
-    return layer.filter(ImageFilter.GaussianBlur(radius // 2))
+def find_edge():
+    for path in EDGE:
+        if pathlib.Path(path).exists():
+            return path
+    sys.exit("Edge not found - install Microsoft Edge or edit EDGE in this script")
 
 
 def main():
-    if not ICON.exists():
-        sys.exit(f"missing icon: {ICON}")
+    for src in (ICON, DASH):
+        if not src.exists():
+            sys.exit(f"missing source image: {src}")
 
-    card = vertical_gradient((W, H), BG_TOP, BG_BOTTOM).convert("RGBA")
-    card = Image.alpha_composite(card, glow((W, H), (250, 250), 330, ACCENT, 26))
-    card = Image.alpha_composite(card, glow((W, H), (1120, 470), 260, (60, 110, 220), 22))
-    draw = ImageDraw.Draw(card)
+    icon = base64.b64encode(ICON.read_bytes()).decode()
+    shot = base64.b64encode(DASH.read_bytes()).decode()
+    html = CARD.replace("__ICON__", "data:image/png;base64," + icon) \
+               .replace("__SHOT__", "data:image/png;base64," + shot)
 
-    # hairline frame
-    draw.rectangle([0, 0, W - 1, H - 1], outline=(28, 36, 54), width=2)
+    with tempfile.TemporaryDirectory() as tmp:
+        page = pathlib.Path(tmp) / "card.html"
+        page.write_text(html, encoding="utf-8")
+        out = OUT
+        subprocess.run([
+            find_edge(), "--headless=new", "--disable-gpu", "--hide-scrollbars",
+            "--force-device-scale-factor=1", "--window-size=1280,640",
+            f"--screenshot={out}", page.as_uri(),
+        ], check=True, timeout=180)
 
-    # product mark
-    icon = Image.open(ICON).convert("RGBA")
-    icon = icon.resize((132, 132), Image.LANCZOS)
-    card.alpha_composite(icon, (96, 100))
-
-    # dashboard panel on the right: shows the real product, fills the dead zone.
-    # Trim the caption strip off the source so the frame has even padding inside the card.
-    shot = Image.open(ROOT / "assets" / "dashboard.png").convert("RGB")
-    shot = shot.crop((0, 0, shot.width, shot.height - 38))
-    shot_w = 610
-    shot = shot.resize((shot_w, round(shot.height * shot_w / shot.width)), Image.LANCZOS)
-    radius = 18
-
-    shadow = Image.new("RGBA", (shot_w + 80, shot.height + 80), (0, 0, 0, 0))
-    ImageDraw.Draw(shadow).rounded_rectangle(
-        [40, 40, 40 + shot_w, 40 + shot.height], radius=radius, fill=(0, 0, 0, 170))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(18))
-    shot_x, shot_y = 596, (H - shot.height) // 2
-    card.alpha_composite(shadow, (shot_x - 40, shot_y - 40))
-
-    mask = Image.new("L", shot.size, 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, shot_w, shot.height], radius=radius, fill=255)
-    card.paste(shot, (shot_x, shot_y), mask)
-    ImageDraw.Draw(card).rounded_rectangle(
-        [shot_x, shot_y, shot_x + shot_w, shot_y + shot.height],
-        radius=radius, outline=(44, 54, 78), width=2)
-
-    title_font = ImageFont.truetype(BOLD, 86)
-    sub_font = ImageFont.truetype(REG, 30)
-    kicker_font = ImageFont.truetype(BOLD, 24)
-
-    draw.text((96, 268), "Cloak", font=title_font, fill=TITLE)
-
-    # measure the wordmark so the gold rule sits exactly under it
-    tw = draw.textlength("Cloak", font=title_font)
-    draw.rectangle([96, 372, 96 + int(tw), 378], fill=ACCENT)
-
-    draw.text((96, 408), "Keep API keys out of AI app configs", font=sub_font, fill=BODY)
-    draw.text((96, 450), "on Windows", font=sub_font, fill=BODY)
-
-    draw.text((96, 552), "LOCAL  ENCRYPTED  VAULT", font=kicker_font, fill=ACCENT)
-    draw.text((96 + 372, 552), "·", font=kicker_font, fill=(70, 84, 110))
-    draw.text((96 + 396, 552), "PROXY-ROUTED KEYS", font=kicker_font, fill=(120, 136, 164))
-
-    card.convert("RGB").save(OUT, "PNG", optimize=True)
-    print(f"wrote {OUT.relative_to(ROOT)}  {OUT.stat().st_size // 1024} KB  {W}x{H}")
+    print(f"wrote {OUT.relative_to(ROOT)}  {OUT.stat().st_size // 1024} KB  1280x640")
 
 
 if __name__ == "__main__":

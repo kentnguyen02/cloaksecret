@@ -35,7 +35,7 @@ const images = new Map([
   ],
   [
     "assets/social-preview.png",
-    "5cb04f5891ea9b7609a56330595ca7ba48d8bf18"
+    "7ba11c299a0d55a8adb993c756a1fa8af10450f2"
   ],
   [
     "src/composer/icon.png",
