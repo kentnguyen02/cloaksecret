@@ -10,6 +10,8 @@ An agent that can read your app's configuration can also read any API key stored
 Cloak replaces that key with a reference and points the app at a local proxy.
 The proxy gets the key from an encrypted Vault on your PC and adds it to requests for the configured provider.
 
+**Found a bug in the beta?** [Open an issue](https://github.com/kentnguyen02/cloaksecret/issues) or [email the maintainer](mailto:santhraki0902+cloaksecret@gmail.com). Report vulnerabilities through [private security reporting][security].
+
 [Install](#install-the-beta-with-npm) · [Try the Playground](#see-what-changes) · [Recovery][support] · [Security][security]
 
 ![Cloak dashboard in a clean demo profile, with key setup on the left and protection status on the right](https://raw.githubusercontent.com/kentnguyen02/cloaksecret/main/assets/dashboard.png?preview=b895417b)

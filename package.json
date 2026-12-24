@@ -6,7 +6,12 @@
   "license": "GPL-3.0-only",
   "author": {
     "name": "Nguyen Phuc Nguyen",
+    "email": "santhraki0902+cloaksecret@gmail.com",
     "url": "https://github.com/kentnguyen02"
+  },
+  "bugs": {
+    "url": "https://github.com/kentnguyen02/cloaksecret/issues",
+    "email": "santhraki0902+cloaksecret@gmail.com"
   },
   "repository": {
     "type": "git",

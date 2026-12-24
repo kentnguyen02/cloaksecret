@@ -1,5 +1,7 @@
 # Troubleshooting and removal
 
+For help with installation, recovery, or a bug, [open a GitHub issue](https://github.com/kentnguyen02/cloaksecret/issues) or email [santhraki0902+cloaksecret@gmail.com](mailto:santhraki0902+cloaksecret@gmail.com).
+
 Record your build, Windows version, app version and the action that failed.
 Check History and diagnostics locally. Share only a redacted error and synthetic example.
 Use [private reporting](SECURITY.md) for security issues.
