@@ -6,6 +6,10 @@ const { regular } = require('./git-view');
 
 const COMPOSER = 'src/composer';
 const STATIC = 'src/service/composerStatic.js';
+const STYLES = 'src/service/composerStyles.js';
+const STYLE_ROUTE = '/style.css';
+const STYLE_ENTRY = `${COMPOSER}${STYLE_ROUTE}`;
+const STYLE_FRAGMENT = /^src\/composer\/(?:styles|features)\/.+\.css$/;
 const BUNDLE = 'src/service/coreBundle.js';
 const BUILD = 'installer/windows/build.ps1';
 const SCRIPT_ORDER = ['/core.js', '/endpointProtocol.js', '/historyView.js', '/historyRows.js', '/composer.js'];
@@ -46,8 +50,37 @@ function checkPackage(view, needed, pkg, report) {
 function staticMap(view) {
   const source = view.read(STATIC) || '';
   const body = /\bconst\s+STATIC_FILES\s*=\s*\{([\s\S]*?)\n?\s*\};/.exec(source)?.[1] || '';
-  return new Map([...body.matchAll(/(['"])(\/[^'"]*)\1\s*:\s*\[\s*(['"])([^'"]+)\3\s*,/g)]
-    .map(match => [match[2], path.join(COMPOSER, match[4])]));
+  const entries = body.matchAll(/(['"])(\/[^'"]*)\1\s*:\s*\[\s*(?:(['"])([^'"]+)\3|readComposerStyles)\s*,/g);
+  return new Map([...entries].map(([, , route, , file]) => [route, file ? path.join(COMPOSER, file) : null]));
+}
+
+function composerStyleInputs(view, routes, report) {
+  const source = view.read(STYLES);
+  const bundled = routes.get(STYLE_ROUTE) === null;
+  if (!bundled && source === null) return null;
+  if (!bundled) report('browser-assets', '/style.css must serve the Composer stylesheet inputs');
+
+  const inputs = new Set();
+  const body = /\bconst\s+STYLE_FILES\s*=\s*\[([^\]]*)\]\s*;/.exec(source || '')?.[1] || '';
+  if (!/^\s*'[^']+'(?:\s*,\s*'[^']+')*\s*,?\s*$/.test(body)) {
+    report('browser-assets', '/style.css inputs are missing or unreadable');
+    return inputs;
+  }
+
+  for (const [, file] of body.matchAll(/'([^']+)'/g)) {
+    const target = `${COMPOSER}/${file}`;
+    if (!/^(?:[\w-][\w.-]*\/)*[\w-][\w.-]*\.css$/.test(file) ||
+        (target !== STYLE_ENTRY && !STYLE_FRAGMENT.test(target))) {
+      report('browser-assets', '/style.css lists an input outside the approved Composer styles');
+      continue;
+    }
+    if (inputs.has(target)) report('browser-assets', `/style.css lists duplicate stylesheet input ${target}`);
+    inputs.add(target);
+  }
+  for (const file of [STYLE_ENTRY, ...[...view.files.keys()].filter(name => STYLE_FRAGMENT.test(name))]) {
+    if (!inputs.has(file)) report('browser-assets', `/style.css omits stylesheet input ${file}`);
+  }
+  return inputs;
 }
 
 function assetURL(source, link) {
@@ -67,15 +100,28 @@ function browserAssets(view, previous, report) {
   const missing = new Set();
   const routes = staticMap(view);
   const oldRoutes = staticMap(previous);
+  const styles = composerStyleInputs(view, routes, report);
   if ((view.has(STATIC) || previous.has(STATIC)) && !routes.size) report('browser-assets', 'the Composer static allowlist is missing or unreadable');
   for (const [route, target] of routes) {
-    if (!target.startsWith(`${COMPOSER}/`) && !BROWSER.has(target)) {
+    if (target === null) {
+      if (route !== STYLE_ROUTE) report('browser-assets', `${route} exposes the composed Composer stylesheet outside ${STYLE_ROUTE}`);
+      continue;
+    }
+    if (styles && (target === STYLE_ENTRY || STYLE_FRAGMENT.test(target))) {
+      report('browser-assets', `${route} exposes a Composer stylesheet input`);
+    } else if (!target.startsWith(`${COMPOSER}/`) && !BROWSER.has(target)) {
       report('browser-assets', `${route} exposes an asset outside the approved browser surface`);
     } else if (!view.has(target)) missing.add(target);
     else needed.add(target);
   }
   // Preserve working routes while allowing dead entries to be retired.
-  for (const [route, target] of oldRoutes) if (previous.has(target) && !routes.has(route)) report('browser-assets', `the existing static route ${route} is missing`);
+  for (const [route, target] of oldRoutes) {
+    if ((target === null || previous.has(target)) && !routes.has(route)) report('browser-assets', `the existing static route ${route} is missing`);
+  }
+  for (const target of styles || []) {
+    if (view.has(target)) needed.add(target);
+    else missing.add(target);
+  }
 
   const bundle = view.read(BUNDLE);
   if (bundle || previous.has(BUNDLE)) {
@@ -102,7 +148,7 @@ function browserAssets(view, previous, report) {
     const url = '/' + file.slice(COMPOSER.length + 1);
     const source = view.read(file);
     if (file.endsWith('.css')) {
-      const cssUrl = [...routes].find(([, target]) => target === file)?.[0] || url;
+      const cssUrl = styles?.has(file) ? STYLE_ROUTE : [...routes].find(([, target]) => target === file)?.[0] || url;
       for (const match of source.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:url\(\s*|@import\s+)(?:'([^']+)'|"([^"]+)"|([^\s)'";]+))/gi)) {
         checkUrl(cssUrl, match[1] || match[2] || match[3]);
       }

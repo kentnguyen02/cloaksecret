@@ -1,0 +1,123 @@
+/* =============================================================================
+   Cloak Composer — token layer + two themes (build contract §9, 2026-11-08;
+   shared surface styles)
+   DEFAULT: Cream & Terracotta (light) — terracotta owns primary/selected/focus,
+   blue is info-only. Aesthetics: SOFT EXTRUDED light surfaces (neumorphism),
+   ONE connected Home chassis; inset wells are LIGHT recesses with a thin DARK
+   high-contrast edge. DARK: Ocean Dark (deep-ocean gradients + sparse star sky);
+   the near-black OLED well treatment survives ONLY in the dark theme.
+   Token value-swaps ONLY: html[data-theme] replaces values; components never
+   hardcode a theme color. Radii scale: 20 (panels) / 14 (wells) / 13 (controls) / 9 (small).
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* --- shell surfaces (Cream & Terracotta) --- */
+  --bg: #f7f0e4;
+  --bg-canvas:
+    radial-gradient(900px 480px at 8% -10%, rgba(217, 119, 78, 0.20), transparent 60%),
+    radial-gradient(800px 420px at 100% 0%, rgba(240, 200, 140, 0.45), transparent 60%),
+    linear-gradient(180deg, #f9f3e8 0%, #f2e8d6 100%);
+  --panel: #fffbf4;
+  --panel-deep: #f4ecdd;
+  --ink: #2c2118;
+  /* gentle wake: deeper espresso text and visible edges; the
+     dark theme redefines all four in its own block, so this is light only. */
+  --muted: #4f4135;   /* was #5f5045 */
+  --dim: #5d4f40;    /* was #6f6050 */
+  --line: #d9c7a9;
+  --line-soft: #e7d9c0;
+  --muted-bg: #f1e7d3;
+  --chip: #f4ecdd;
+
+  /* --- neumorphic pair (light highlight / warm shadow) + shared soft shadows ---
+         Light direction: TOP-LEFT highlight, bottom-right shade, everywhere. --- */
+  --neu-hi: rgba(255, 255, 255, 0.95);
+  --neu-lo: rgba(163, 120, 79, 0.36);
+  --sh-chassis:
+    8px 8px 20px var(--neu-lo),
+    -8px -8px 20px var(--neu-hi),
+    0 10px 26px rgba(120, 80, 40, 0.10);
+  --sh-btn: 2px 2px 5px var(--neu-lo), -2px -2px 5px var(--neu-hi);
+  --sh-chip: 1.5px 1.5px 4px rgba(166, 125, 86, 0.22), -1.5px -1.5px 4px rgba(255, 255, 255, 0.8);
+  --sh-neu-in: inset 3.5px 3.5px 8px rgba(148, 106, 64, 0.42), inset -3.5px -3.5px 8px rgba(255, 255, 255, 0.92);
+  --sh-field: inset 2px 2px 5px rgba(163, 120, 79, 0.28), inset -2px -2px 5px rgba(255, 255, 255, 0.85);
+  --sh-press: inset 0 3px 8px rgba(0, 0, 0, 0.4);
+  --seam: var(--line);
+  --seam-hi: rgba(255, 255, 255, 0.75);
+
+  /* --- primary: terracotta (all primary/selected/focus states in light) --- */
+  --accent: #bd5833;
+  --accent-text: #8f3a1c; /* accent as TEXT on tinted surfaces (links) — 5.0:1 vs 3.7:1 */
+  --accent-ink: #ffffff;
+  --accent-soft: #f7e3d7;
+  --accent-line: #d98a63;
+  /* morning crema: the bright "first sip" used sparingly in
+     light only; as text it rides the darker ink so it stays AA. */
+  --crema: #e0a23c;
+  --crema-ink: #a86a12;
+  /* update control: a solid Dark roast face with negative
+     letters in the app canvas cream. */
+  --brand-word-color: #3B2E26;
+  --update-face: #3B2E26;
+  --update-ink: var(--bg);
+  /* one terracotta material: every solid clay fill paints this
+     token in both themes, so changing it changes the whole app. */
+  --clay-primary-bg:
+    var(--clay-grain) 0 0 / 180px 180px repeat,
+    radial-gradient(130% 150% at 28% 12%, rgba(255, 214, 190, .18) 0%, rgba(255, 214, 190, 0) 48%),
+    linear-gradient(165deg, #c2623a 0%, #a84e2c 50%, #8a3b1f 100%);
+  --clay-blend: soft-light, normal, normal;
+  /* clay material: the navbar chip's matte terracotta + grain,
+     shared by every solid terracotta object in light mode. */
+  --clay-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  --update-bg: #a8421f; /* white text keeps >6:1 on the small header update controls */
+  /* button-only variant: the drop shadow loses 3 px of lift and
+     blur (6/14 -> 3/11) so the primary reads level with its secondary neighbours. */
+  --sh-clay-primary-btn:
+    inset 0 2px 3px rgba(255, 255, 255, 0.55),
+    inset 0 -5px 8px rgba(110, 40, 15, 0.30),
+    0 3px 11px rgba(190, 90, 50, 0.30);
+  --focus-ring: #b4502a;
+
+  /* --- semantic (terracotta light theme; blue reserved for info) --- */
+  --ok: #17644a;   /* AA contrast on tinted soft */
+  --ok-soft: #e0f0e8;
+  --danger: #bf2f48;
+  --danger-soft: #f7e3e6;
+  --warn: #8a570d;  /* AA contrast on tinted soft */
+  --warn-soft: #f7ecd7;
+  --amber: #8a570d;      /* drift (i) tokens — were referenced but never defined, so the
+                            fallback (#7a4b08) rendered dark-brown-on-dark in Ocean Dark */
+  --amber-soft: #f7ecd7;
+  --info: #2b5ea7;
+  --info-soft: #e8eef7;
+  --ok-glow: rgba(28, 127, 92, 0.55);
+  --warn-glow: rgba(168, 106, 18, 0.5);
+
+  /* --- recessed wells: LIGHT neumorphic insets; dark edge on the editable well.
+         The near-black OLED values exist ONLY in html[data-theme="dark"]. --- */
+  --well-bg: #ede2cd;
+  --well-line: #dccdb2;
+  --well-text: #2c2118;
+  --well-muted: #66584a; /* was #8a7a68 (3.2:1) — fails AA */
+  --feed-bubble: #fbf5ea;
+  --mark-raw-fg: #8a4d00;
+  --mark-ok-fg: #0e6b52;
+  --sh-well:
+    inset 2px 2px 4px rgba(140, 98, 58, 0.50),
+    inset -2px -2px 4px rgba(255, 255, 255, 0.90),
+    inset 6px 6px 14px rgba(140, 98, 58, 0.42),
+    inset -6px -6px 14px rgba(255, 255, 255, 0.95);
+
+  /* --- shape + shadow (radii 20/14/13/9) --- */
+  --r-panel: 20px;
+  --r-well: 14px;
+  --r-ctrl: 13px;
+  --r-sm: 9px;
+  --shadow-menu: 0 6px 20px rgba(60, 35, 15, 0.18);
+
+  --mono: ui-monospace, "Cascadia Code", Consolas, "SF Mono", monospace;
+  --star-display: none;
+}

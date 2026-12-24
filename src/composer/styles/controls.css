@@ -1,0 +1,37 @@
+
+#ac-dialog {
+  margin: auto;
+  width: min(440px, 92vw);
+  max-height: 85dvh;
+  padding: 22px;
+  color: var(--ink);
+  background: #fbf6eb;
+  border: 1px solid #b879517a;
+  border-radius: 19px;
+  box-shadow: 0 16px 52px #29150745, inset 0 1px #fff4;
+  overflow-wrap: anywhere;
+}
+html[data-theme="dark"] #ac-dialog { background: linear-gradient(155deg, #30262a, #161b29 65%); color: #eee4d7; }
+#ac-dialog::backdrop { background: #18121d66; backdrop-filter: blur(5px); }
+#ac-dialog p { white-space: pre-line; margin: 0 0 20px; line-height: 1.55; }
+#ac-dialog .dialog-actions, .key-pages { display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; align-items:center; }
+.key-pages { padding:12px 0; font-variant-numeric:tabular-nums; font-size:14px; }
+.key-pages select { color:inherit; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:7px; }
+#unassigned-body .ref-cell { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; min-width:0; }
+#unassigned-body .newest-key .detail-inner { background-color:#d9914120; box-shadow:inset 3px 0 #cc8351; }
+#dash-table .detail-inner, .ac-keywell .well, .well:has(> #ac-receipt) { position:relative; }
+:is(#dash-table .detail-inner, .ac-keywell .well, .well:has(> #ac-receipt), .hero)::before {
+  content:""; pointer-events:none; position:absolute; inset:0 3% auto; height:1px;
+  background:linear-gradient(90deg,transparent,#be7633 24%,#ffdd97,#be7633 76%,transparent);
+  filter:drop-shadow(0 1px 3px #d78236); opacity:.72; transition:opacity .18s;
+}
+html[data-theme="dark"] :is(#dash-table .detail-inner, .ac-keywell .well, .well:has(> #ac-receipt), .hero)::before { background:linear-gradient(90deg,transparent,#b06c50 24%,#ffc67d,#b06c50 76%,transparent); }
+#tab-home .hero::before {
+  inset:1px 2% auto calc(var(--home-left, 0px) + 18px);
+  height:2px; opacity:.95; border-radius:2px;
+}
+:is(#dash-table .detail-inner:hover, .ac-keywell .well:focus-within, .well:has(> #ac-receipt):focus-within)::before { opacity:1; }
+@media (prefers-reduced-motion:no-preference) {
+  #dash-table .open .detail-inner::before { animation:provider-rim .3s ease-out; }
+  @keyframes provider-rim { from { opacity:0; transform:scaleX(.6); } }
+}

@@ -1,0 +1,6 @@
+@media (max-width:760px) {
+  #unassigned-table thead { display:none; }
+  #unassigned-table, #unassigned-body, #unassigned-body tr:not([hidden]), #unassigned-body td { display:block; width:100%; }
+  #unassigned-table .detail-inner, #unassigned-table.show-usage .detail-inner { grid-template-columns:minmax(0,1fr); gap:6px; overflow-wrap:anywhere; }
+  #unassigned-body td { padding:6px; }
+}

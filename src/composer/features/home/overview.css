@@ -1,0 +1,142 @@
+
+/* =============================================================================
+   HOME BOUNDARY: the visible stroke is REMOVED. The curve
+   survives only as --depth-clip, written by composer.js from the tab anchors,
+   so the recessed depth still begins exactly on that shape.
+   ========================================================================== */
+.hero > .hero-tools { position: relative; z-index: 1; }
+/* the toast sits IN the deep layer: no raised z-index, so
+   the recess pseudo paints over it and it reads as part of the sunk surface */
+.hero > .toast-lane { position: relative; z-index: 0; }
+
+/* =============================================================================
+   HOME BOUNDARY follow-up: the CURVE is the border.
+   The recessed depth is clipped by the curve's own path, so its left edge
+   follows that shape even though no stroke is painted. composer.js writes
+   --depth-clip from the anchors. Option B:
+   a full inner well — top recess, soft shadow against the curve, bottom lift.
+   ========================================================================== */
+.hero { box-shadow: none; }
+html[data-theme="dark"] .hero { box-shadow: none; }
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: var(--depth-clip, inset(0 0 0 100%));
+  pointer-events: none;
+  /* tonal recess: depth reads by value, not by a drawn edge.
+     The horizontal wash is anchored on the curve's waist and fades right; the
+     vertical wash is the tray (top recess, bottom lift). No drawn edge anywhere. */
+  background:
+    linear-gradient(90deg,
+      rgba(177, 122, 76, 0) calc(var(--home-left, 0px) - 14px),
+      rgba(177, 122, 76, 0.18) var(--home-left, 0px),
+      rgba(177, 122, 76, 0.07) calc(var(--home-left, 0px) + 46px),
+      rgba(177, 122, 76, 0) calc(var(--home-left, 0px) + 110px)),
+    linear-gradient(180deg, rgba(177, 122, 76, 0.10) 0%, transparent 40%, rgba(255, 255, 255, 0.10) 100%);
+  box-shadow:
+    inset 0 5px 14px rgba(177, 122, 76, 0.30),
+    inset 8px 0 16px -8px rgba(177, 122, 76, 0.38),
+    inset 0 -2px 4px rgba(255, 255, 255, 0.35);
+}
+html[data-theme="dark"] .hero::after {
+  background:
+    linear-gradient(90deg,
+      rgba(137, 88, 71, 0) calc(var(--home-left, 0px) - 14px),
+      rgba(137, 88, 71, 0.30) var(--home-left, 0px),
+      rgba(137, 88, 71, 0.18) calc(var(--home-left, 0px) + 46px),
+      rgba(137, 88, 71, 0) calc(var(--home-left, 0px) + 110px)),
+    linear-gradient(180deg, rgba(137, 88, 71, 0.16) 0%, transparent 40%, rgba(255, 255, 255, 0.03) 100%);
+  box-shadow:
+    inset 0 5px 14px rgba(137, 88, 71, 0.43),
+    inset 8px 0 16px -8px rgba(137, 88, 71, 0.35),
+    inset 0 -2px 4px rgba(255, 255, 255, 0.04);
+}
+/* left of the curve the tabs sit on the band itself: no
+   trough track behind them, so no flat line under the tabs and no sunken
+   feel. The active clay pill keeps its raised shadow as an object on it. */
+.hero .subtabs { background: transparent; margin-left: -7px; }
+
+/* Home panels share the left column's height. */
+.sec-overview { gap: 9px; min-height: 0; contain: size; }
+.overview-panel {
+  display: flex; flex-direction: column; flex: 0 0 42px;
+  min-height: 0; border-radius: 14px; overflow: hidden;
+  background: var(--panel); border: 1px solid var(--line);
+  transition: flex-grow 210ms cubic-bezier(.22,.7,.24,1);
+}
+.overview-panel:has([aria-expanded="true"].overview-toggle) { flex-grow: 1; }
+.overview-toggle {
+  display: flex; align-items: center; gap: 10px; width: 100%; height: 40px;
+  background: transparent; border: 0; padding: 0 16px; color: inherit;
+  font: inherit; font-weight: 700; cursor: pointer; box-shadow: none;
+  transition: background-color 140ms ease;
+}
+.overview-toggle:focus-visible { outline-offset: -4px; }
+.overview-body {
+  min-height: 0; padding: 0 16px 14px; overflow: auto; scrollbar-width: thin;
+  transition: opacity 145ms ease;
+}
+.overview-body[inert] {
+  opacity: 0; visibility: hidden; overflow: hidden; padding-block: 0;
+  transition: opacity 100ms ease, visibility 0s linear 100ms;
+}
+#protection-body { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.overview-toggle .ac-count { color: inherit; opacity: .8; font: 11px var(--mono); }
+#discovery-summary > div { display: flex; justify-content: space-between; padding: 10px 2px; border-top: 1px solid #ffffff24; }
+#discovery-panel:not(.shows-app-detail) :is(#discovery-summary, .ac-deck),
+#discovery-panel.shows-app-detail #discovery-at-a-glance { display: none; }
+#discovery-at-a-glance { padding-top: 4px; }
+#discovery-at-a-glance p { margin: 0 0 12px; }
+#discovery-at-a-glance dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 9px 0;
+  border-top: 1px solid var(--deck-line);
+}
+#discovery-at-a-glance dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+#discovery-at-a-glance .discovery-breakdown { color: var(--deck-sub); }
+#discovery-at-a-glance button {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #ffd0a8;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+html[data-theme="dark"] #discovery-at-a-glance button { color: #ffd5b6; }
+#discovery-full-review { display: block; margin-inline-start: auto; }
+#tile-overview[data-open="both"] #discovery-at-a-glance .discovery-breakdown { display: none; }
+#tile-overview[data-open="both"] .stat { display: flex; flex-direction: row; align-items: center; justify-content: space-between; padding: 6px 10px; min-height: 0; }
+#tile-overview[data-open="both"] .stat b { margin: 0; font-size: 16px; }
+#tile-overview[data-open="both"] .stat .sub { display: none; }
+#tile-overview .diag-card { order: 1; flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; }
+#btn-diagnostics { min-inline-size: 11em; }
+#btn-diagnostics[aria-expanded="true"] { color: var(--ink); border-color: var(--accent-line); }
+#tile-overview .svc-line { order: 2; flex: none; }
+#tile-overview .overview-why { order: 1; overflow: auto; max-height: 25%; }
+@media (max-width: 1080px) {
+  .sec-overview { height: 600px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .overview-panel, .overview-body, .overview-body[inert], .overview-toggle, .mech-keycap { transition: none; }
+}
+
+#tile-overview .diag-text { white-space: normal; overflow-wrap: anywhere; }
+#tile-overview .diag-card > * { flex-shrink: 0; }
+#tile-overview .overview-panel > h2 { flex: none; }
+#tile-overview .overview-toggle:hover { background: color-mix(in srgb, currentColor 5%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  /* Keep scrollbars out of the transition, then allow long reports to scroll. */
+  .overview-body:not([inert]) { animation: overview-reveal 210ms; }
+  @keyframes overview-reveal { from, to { overflow: clip; } }
+  .diag-card:not(.hidden) { animation: diagnostic-in 210ms cubic-bezier(.22,.7,.24,1); }
+  @keyframes diagnostic-in {
+    from { opacity: 0; flex-grow: 0; transform: translateY(4px); }
+    from, to { overflow: clip; }
+  }
+}

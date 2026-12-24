@@ -1,0 +1,193 @@
+
+/* ---- 2. header brand: LOAK cut into the tray, thin terracotta version card -- */
+/* ---- 2b. C·L·O·A·K lockup: L·O·A·K are SVG glyphs drawn from the icon's own
+   construction — no font. Engraved by the same gradient pair
+   the version pill carries; gold dots echo the icon. Height 30px keeps the
+   image-3 optical size (between the 34px tile and the C's inner glyph). */
+/* icon png is a 256px canvas with ~24px transparent padding per side: at the 34px chip the
+   gold tile reads 27.6px and its right ink edge sits ~3.2px inside the box, so the CSS gap
+   (3.6px, shared with the version pill) minus that padding gives the 3.6px ink rhythm */
+.brand { gap: 3.6px; }
+.brand-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.brand-word { display: inline-flex; margin: 0; }
+/* height 25px: “smaller a bit” from the 30px state — letters now sit below the visible gold
+   tile (27.6px inside the 34px chip; the png is a 256px canvas with ~24px transparent padding
+   per side). margin-left -3.3px folds the png’s 3.19px right padding AND the viewBox -0.5 lead
+   into the 3.6px chip gap, so icon→dot1 ink gap = the 14.5em (3.6px) letter gaps.
+   Verifier-measured: all seven dot↔letter gaps 3.625px; icon→dot1 3.61px with this margin. */
+.brand-glyphs { height: 25px; width: auto; display: block; margin-left: -3.3px; }
+/* half-width: the letters fade and collapse, the C tile and version pill stay */
+.brand-glyphs { transition: opacity .25s ease, max-width .25s ease, margin-left .25s ease; }
+.brand-glyphs path { fill: url(#bgEngraveDark); }
+.brand-glyphs path.dot { fill: url(#bgGold); }
+.brand-glyphs {
+  /* dark: keycap engrave — the card's own blue gradient with the terracotta rim light
+     (rgba(226,146,110) family, style.css dark .mech-keycap / .ac-deck border). */
+  filter: drop-shadow(0 -1px 1px rgba(0, 0, 0, 0.85)) drop-shadow(0 1px 0 rgba(226, 146, 110, 0.38));
+}
+html[data-theme="light"] .brand-glyphs path { fill: url(#bgEngraveLight); }
+html[data-theme="light"] .brand-glyphs path.dot { fill: url(#bgGoldLight); }
+html[data-theme="light"] .brand-glyphs {
+  /* the top engraving is Dark roast, not brown, so the
+     letters read as the pure #3B2E26 fill instead of a deeper shade. */
+  filter: drop-shadow(0 -1px 1px color-mix(in srgb, #3B2E26 30%, transparent)) drop-shadow(0 1px 0 rgba(255, 255, 255, 0.55));
+}
+/* G1 hollow copper: inner shadow on the letters only, dark theme.
+   The outer engrave shadows above stay as shipped; dots keep their gold. */
+html[data-theme="dark"] .brand-glyphs path:not(.dot) { filter: url(#hollow); }
+/* N5 misregistration ghost: the two letter plates added in index.html.
+   Smoked-copper terra, screen-blended over the G1 carve. Additive only — engraved fill,
+   #hollow inner shadows, rim drop-shadows and gold dots above all stay as shipped.
+   Dark theme only; light keeps the plain engrave. */
+html[data-theme="dark"] .brand-glyphs .brand-ghost { fill: var(--brand-word-color); mix-blend-mode: screen; }
+html[data-theme="dark"] .brand-glyphs .brand-ghost-a { opacity: 0.38; transform: translate(-0.9px, -0.55px); }
+html[data-theme="dark"] .brand-glyphs .brand-ghost-b { opacity: 0.3; transform: translate(0.9px, 0.55px); }
+html[data-theme="light"] .brand-glyphs .brand-ghost { display: none; }
+@media (max-width: 1010px) {
+  .brand-glyphs { opacity: 0; max-width: 0; margin-left: 0; overflow: hidden; }
+  /* the rail folds into the compact pill; the peek is desktop-only */
+  #tabs { display: none; }
+  .nav-compact { display: inline-flex; }
+}
+
+/* update button A: a status island. One control, six labels
+   stacked in one grid cell, and a measured width so it reshapes around the state
+   instead of jumping the header. The fill is a TIMED sweep, not a fake percentage. */
+#version-pill {
+  --update-width: 74px;
+  --update-time: 2600ms;
+  position: relative;
+  display: grid;
+  grid-template-areas: "label";
+  align-items: center; justify-items: center;
+  width: var(--update-width); min-width: 0;
+  overflow: hidden;
+  /* full shorthand: clears the clay background-image from .version-pill above.
+     One solid face; the words are negative (the app canvas color). */
+  background: var(--update-face);
+  background-blend-mode: screen, screen, screen, normal;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  box-shadow: none;
+  margin-left: 15px;
+  padding: 4px 10px;
+  color: var(--update-ink);
+  -webkit-text-fill-color: var(--update-ink);
+  font-size: 11.5px; font-weight: 700; font-family: var(--mono, monospace);
+  letter-spacing: 0.02em;
+  transition: width 520ms cubic-bezier(0.3, 1.2, 0.4, 1),
+    border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+#version-pill:hover { filter: brightness(1.08); }
+#version-pill:active { transform: scale(0.97); transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1); }
+#version-pill:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+.update-label {
+  grid-area: label;
+  display: inline-flex; align-items: center; white-space: nowrap;
+  position: relative; z-index: 1;
+  opacity: 0; filter: blur(4px); transform: translateY(4px) scale(0.94);
+  pointer-events: none;
+  transition: opacity 240ms ease, filter 240ms ease, transform 240ms ease;
+}
+#version-pill[data-state="current"] [data-for="current"] {
+  opacity: 1; filter: none; transform: none;
+  /* the version number is a knockout — the app canvas color
+     clipped to the glyphs, not painted ink on the solid face. */
+  background: var(--update-ink);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  transition: opacity 380ms cubic-bezier(0.23, 1, 0.32, 1) 140ms,
+    filter 380ms cubic-bezier(0.23, 1, 0.32, 1) 140ms,
+    transform 380ms cubic-bezier(0.23, 1, 0.32, 1) 140ms;
+}
+#version-pill[data-state="staged"] [data-for="staged"],
+#version-pill[data-state="requesting"] [data-for="requesting"],
+#version-pill[data-state="installing"] [data-for="installing"],
+#version-pill[data-state="done"] [data-for="done"],
+#version-pill[data-state="error"] [data-for="error"] {
+  opacity: 1; filter: none; transform: none;
+  /* same knockout as the quiet version number */
+  background: var(--update-ink);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  transition: opacity 380ms cubic-bezier(0.23, 1, 0.32, 1) 140ms,
+    filter 380ms cubic-bezier(0.23, 1, 0.32, 1) 140ms,
+    transform 380ms cubic-bezier(0.23, 1, 0.32, 1) 140ms;
+}
+#version-pill[data-state="requesting"] [data-for="requesting"],
+#version-pill[data-state="installing"] [data-for="installing"],
+#version-pill[data-state="done"] [data-for="done"] { padding-left: 13px; }
+
+#version-pill:is([data-state="staged"], [data-state="requesting"], [data-state="installing"], [data-state="done"], [data-state="error"]) {
+  background: var(--update-face);
+  background-blend-mode: screen, screen, screen, normal;
+  border-color: transparent;
+  color: var(--update-ink); -webkit-text-fill-color: var(--update-ink);
+  text-shadow: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+#version-pill:is([data-state="requesting"], [data-state="installing"]) { cursor: progress; }
+
+.update-fill {
+  position: absolute; inset: 0; z-index: 0;
+  background: color-mix(in srgb, var(--update-ink) 16%, transparent);
+  transform: scaleX(0); transform-origin: left center;
+  opacity: 0; pointer-events: none;
+}
+#version-pill[data-state="requesting"] .update-fill {
+  opacity: 1; transform: scaleX(0.18);
+  transition: transform 280ms cubic-bezier(0.3, 0, 0.3, 1), opacity 400ms ease;
+}
+#version-pill[data-state="installing"] .update-fill {
+  opacity: 1; transform: scaleX(1);
+  transition: transform var(--update-time) cubic-bezier(0.3, 0, 0.3, 1) 200ms, opacity 400ms ease;
+}
+
+.update-ring {
+  position: absolute; left: 8px; top: 50%; z-index: 1;
+  width: 9px; height: 9px; margin-top: -4.5px;
+  border: 1.5px solid color-mix(in srgb, var(--update-ink) 20%, transparent);
+  border-top-color: var(--update-ink);
+  border-radius: 50%; opacity: 0; pointer-events: none;
+}
+#version-pill[data-state="requesting"] .update-ring,
+#version-pill[data-state="installing"] .update-ring {
+  opacity: 1; animation: updateSpin 700ms linear infinite;
+}
+@keyframes updateSpin { to { transform: rotate(360deg); } }
+
+.update-done-mark {
+  position: absolute; left: 8px; top: 50%; z-index: 1;
+  transform: translateY(-50%) scale(0.4); opacity: 0;
+  color: var(--update-ink); font-size: 12px; pointer-events: none;
+}
+#version-pill[data-state="done"] .update-done-mark {
+  opacity: 1; transform: translateY(-50%) scale(1);
+  transition: transform 520ms cubic-bezier(0.3, 1.2, 0.4, 1) 200ms, opacity 240ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #version-pill, .update-label, .update-fill, .update-done-mark {
+    transition-duration: 150ms !important; transition-delay: 0 !important;
+  }
+  .update-label { filter: none !important; transform: none !important; }
+  .update-ring { animation-duration: 2.4s !important; }
+}
+
+/* the band under the bar stays EMPTY at 46px (owner: he fills it his own way).
+   the title text stays in the DOM with visibility:hidden so nothing collapses.
+   option 3 - keep the height, draw it as a carved seam. */
+/* the band is locked: a long toast can neither grow nor wrap the 46px line */
+.hero {
+  padding: 0 22px;
+  height: 46px;
+  align-items: center;
+  flex-wrap: nowrap;
+  position: relative;
+}
+.hero-title { visibility: hidden; position: absolute; pointer-events: none; }
+.hero > div:empty { display: none; }

@@ -1,0 +1,117 @@
+
+/* =============================================================================
+   ADD-APP TILE + POPUP + RELOAD (owner add-and-reload 2026-12-01,
+   docs/owner-add-and-reload.md). "Modern style with curves": large radii and soft
+   shapes from the documented scale (20 panels / 14 wells / 13 controls / 9 small),
+   colors strictly the cream/copper token vocabulary — no new colors.
+   ========================================================================== */
+
+/* ---- add tile: same chrome as an app keycap (slot 0 of every bank) ---- */
+.mech-keycap-add {
+  align-items: center; justify-content: center; gap: 4px;
+  text-align: center; cursor: pointer;
+  border-style: dashed;
+}
+.mech-keycap-add .keycap-add-plus {
+  font-size: 26px; font-weight: 700; line-height: 1;
+  color: var(--accent-text); text-align: center;
+}
+.mech-keycap-add .keycap-name { padding-right: 0; color: var(--muted); }
+.mech-keycap-add:hover { border-color: var(--accent); border-style: solid; }
+.mech-keycap-add:active { transform: translateY(2px); }
+
+/* ---- curved modal ---- */
+.ac-modal-backdrop {
+  position: fixed; inset: 0; z-index: 80;
+  display: grid; place-items: center; padding: 20px;
+  background: color-mix(in srgb, var(--ink) 38%, transparent);
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+}
+.ac-modal {
+  width: min(560px, 100%); max-height: 86vh; overflow: auto;
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 22px;
+  border-radius: 20px;
+  background: var(--panel); border: 1px solid var(--line); color: var(--ink);
+  /* kill the growing/glow effect on the popup. The shared
+     --sh-chassis is a neumorphic bloom (white + warm 20px spread) that reads as
+     a glow growing outward. The modal gets a flat, single dark elevation instead. */
+  box-shadow: 0 12px 28px rgba(52, 34, 18, 0.18);
+}
+.ac-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ac-modal-head h3 { margin: 0; font-size: 16px; color: var(--ink); }
+.ac-modal-close {
+  width: 28px; height: 28px; padding: 0; border-radius: 9px; cursor: pointer;
+  background: var(--chip); border: 1px solid var(--line); color: var(--muted);
+  font-size: 15px; line-height: 1;
+}
+.ac-modal-close:hover { color: var(--accent-text); border-color: var(--accent-line); }
+.ac-modal-sub { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+/* ---- drop zone: dragover/drop feedback ---- */
+.ac-dropzone {
+  display: grid; place-items: center; gap: 6px; padding: 22px 14px;
+  border-radius: 14px;
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: var(--muted-bg); color: var(--muted);
+  font-family: var(--mono); font-size: 10.5px; text-align: center;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.ac-dropzone.over {
+  border-color: var(--accent); border-style: solid;
+  background: var(--accent-soft); color: var(--accent-text);
+}
+.ac-dropzone svg { width: 22px; height: 22px; opacity: .8; }
+
+/* ---- directory input + Add button ---- */
+.ac-dir-row { display: flex; gap: 8px; }
+.ac-locate-field:not([hidden]) { display: grid; gap: 4px; font-size: 12px; color: var(--ink); }
+.ac-dir-input {
+  flex: 1; min-width: 0; padding: 9px 12px; border-radius: 13px;
+  font-family: var(--mono); font-size: 11px; color: var(--ink);
+  background: var(--panel-deep); border: 1px solid var(--line);
+}
+.ac-dir-input:focus {
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 1px; border-color: var(--accent-line);
+}
+.ac-add-btn, .ac-confirm-btn {
+  padding: 9px 18px; border-radius: 13px; cursor: pointer;
+  font-family: inherit; font-size: 12px; font-weight: 700;
+  background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+.ac-add-btn:hover, .ac-confirm-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.ac-add-btn:disabled, .ac-confirm-btn:disabled { opacity: .5; cursor: default; transform: none; }
+.ac-note { font-family: var(--mono); font-size: 10px; color: var(--warn); min-height: 12px; }
+.ac-note.hidden { display: none; }
+
+/* ---- report area: names, flags, sizes — never content ---- */
+.ac-report { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.ac-report-dir {
+  font-family: var(--mono); font-size: 10px; color: var(--dim); word-break: break-all;
+}
+.ac-report-hint, .ac-report-empty {
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+  padding: 12px; border-radius: 14px; background: var(--muted-bg); text-align: center;
+}
+.ac-file-row {
+  display: flex; flex-direction: column; gap: 2px; padding: 9px 12px;
+  border-radius: 13px; background: var(--panel-deep); border: 1px solid var(--line);
+}
+.ac-file-rel { font-family: var(--mono); font-size: 11px; color: var(--ink); word-break: break-all; }
+.ac-file-facts { font-family: var(--mono); font-size: 9.5px; color: var(--muted); }
+.ac-file-write { font-family: var(--mono); font-size: 9.5px; font-weight: 600; }
+.ac-file-write.can { color: var(--ok); }
+.ac-file-write.cant { color: var(--dim); }
+
+/* ---- deck footer reload (owner contract: ALWAYS rendered, visibility: hidden
+   until deck.wiped; bottom-right beside the status pill, bottom-left) ---- */
+.deck-reload {
+  margin-left: auto; flex-shrink: 0; visibility: hidden;
+  height: 24px; padding: 0 12px; border-radius: 999px;
+  font-family: var(--mono); font-size: 10px; font-weight: 600;
+}
+.deck-reload-note {
+  font-family: var(--mono); font-size: 9px; color: #7be2ae; flex-shrink: 0;
+}

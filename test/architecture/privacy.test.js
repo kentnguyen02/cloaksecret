@@ -110,3 +110,20 @@ test('Composer Home route read by a unit test is public', t => {
   f.add('test/unit/serviceControls.test.js', "const home = fs.readFileSync('../../src/composer/features/home/index.js');");
   assert.equal(f.check().status, 0);
 });
+
+test('only exact Composer Home CSS literals pass in the style list and its contract test', t => {
+  const f = fixture(t);
+  const style = ['features', 'home', 'style.css'].join('/');
+  const overview = ['features', 'home', 'overview.css'].join('/');
+  for (const file of ['src/service/composerStyles.js', 'test/unit/composerStyles.test.js']) {
+    f.add(file, `['${style}', '${overview}']`);
+    assert.equal(f.check().status, 0);
+    for (const invalid of [`'/${style}'`, `'${overview}/private'`, ['', 'home', 'fixture-person'].join('/')]) {
+      f.add(file, `'${style}', ${invalid}`);
+      assert.notEqual(f.check().status, 0);
+    }
+    f.add(file, 'clean');
+  }
+  f.add('src/service/sample.js', `'${style}'`);
+  assert.notEqual(f.check().status, 0);
+});

@@ -1,0 +1,411 @@
+
+/* =============================================================================
+   DASHBOARD TABLE (Vault tab + reuse)
+   ========================================================================== */
+
+.stored-panel {
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--panel);
+  box-shadow: var(--sh-chassis);
+  padding: 26px 28px; /* demo spacing — the compact 12/16 read as crowded */
+}
+.stored-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap;
+}
+.stored-head h2 { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+.stored-sub { margin-top: 3px; font-size: 13px; line-height: 1.5; }
+.stored-head-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+/* demo toolbar buttons: chunky clay-sm, not mini */
+.stored-head-actions button { min-height: 30px; padding: 6px 12px; font-size: 12.5px; border-radius: var(--r-sm); }
+.stored-head-actions button.primary { min-height: 34px; padding: 8px 14px; font-weight: 700; }
+
+.search-box {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--muted);
+}
+.search-box input {
+  font: 13px var(--mono);
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--sh-field);
+  min-width: 240px;
+}
+.search-box input:focus { outline: 2px solid var(--accent-line); outline-offset: -1px; }
+
+/* --- 2026-11-10 production polish: numeric alignment --- */
+.hist-time, .svc-health, .usage-col, .status-cell { font-variant-numeric: tabular-nums; }
+
+/* universal endpoint bar: the SAME recessed treatment as the wells — a pressed-in
+   neumorphic inset with the thin dark high-contrast line in light mode; the flat
+   1px OLED frame returns only in the dark theme */
+.universal-url {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 13px;
+  background: var(--well-bg);
+  color: var(--well-text);
+  border: none; margin-bottom: 18px;
+  border-radius: var(--r-well);
+  box-shadow: var(--sh-well);
+  padding: 10px 16px;
+}
+html[data-theme="dark"] .universal-url { border-width: 1px; }
+.universal-url code {
+  background: var(--feed-bubble);
+  border: 1px solid var(--well-line);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12.5px;
+  color: var(--mark-ok-fg);
+}
+.universal-url code.inline { padding: 1px 5px; }
+.universal-url .muted { color: var(--well-muted); }
+
+.vault-controls { display: flex; flex-direction: column; gap: 8px; }
+.vault-stats { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.vault-controls { margin-bottom: 16px; }
+@media (max-width: 900px) { .vault-stats { grid-template-columns: 1fr 1fr; } }
+.dash-table-wrap { overflow-x: auto; }
+.dash-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+}
+.dash-table th {
+  text-align: left;
+  font-size: 11.5px;
+  color: var(--muted);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--muted-bg);
+  font-weight: 600;
+  font-family: var(--mono);
+}
+#dash-table { table-layout: fixed; }
+.dash-table .th-app { width: 18%; }
+.dash-table .th-key { width: 32%; }
+.dash-table .th-prov { width: 12%; text-align: center; }
+.dash-table .th-url { width: 20%; }
+.dash-table .th-status { width: 18%; text-align: right; }
+/* Unassigned is 4 columns by default (owner spec 2026-11-09): Key | Reference |
+   Provider | Status — these widths mirror #unassigned-table .detail-inner exactly. */
+#unassigned-table .th-app { width: 26%; }
+#unassigned-table .th-key { width: 26%; }
+#unassigned-table .th-prov { width: 14%; }
+#unassigned-table .th-status { width: 34%; text-align: right; }
+/* Expanded mode (Usage column visible): widths mirror the show-usage grids above. */
+#unassigned-table.show-usage .th-app { width: 22%; }
+#unassigned-table.show-usage .th-key { width: 22%; }
+#unassigned-table.show-usage .th-prov { width: 12%; }
+#unassigned-table.show-usage .th-usage { width: 14%; }
+#unassigned-table.show-usage .th-status { width: 30%; }
+.dash-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: middle;
+}
+
+/* ---- app row ---------------------------------------------------------------------------- */
+
+.dash-app > td { padding: 0 10px; }
+.dash-app { border-bottom: 1px solid var(--line-soft); }
+.app-lbl { display: flex; align-items: center; gap: 10px; padding: 11px 0; min-width: 0; }
+.app-ico {
+  width: 24px; height: 24px; border-radius: 6px;
+  display: grid; place-items: center;
+  font-size: 12px; font-weight: 700;
+  background: var(--accent-soft); border: 1px solid var(--accent-line);
+  color: var(--accent-text); font-family: var(--mono); flex: none;
+}
+.app-ico svg { width: 15px; height: 15px; display: block; }
+.app-name { font-weight: 600; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.key-cell { font-family: var(--mono); font-size: 11.5px; color: var(--muted); min-width: 0; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.key-cell b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.key-cell .none, .url-cell .none { color: var(--dim); font-style: italic; }
+.key-cell .prov { margin-top: 2px; font-size: 11px; color: var(--dim); font-family: var(--mono); word-break: break-all; white-space: normal; }
+.key-cell .ref-short { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; display: inline-block; vertical-align: bottom; }
+/* Click-to-reveal key cells (Unassigned tab, owner spec 2026-11-11): hover promises the
+   reveal, click shows the real key in this cell for 15 s, then it auto re-masks to the tag.
+   Nothing is ever copied — see audit 2026-11-10 H3. */
+.key-cell .ref-short.revealable { cursor: pointer; }
+.key-cell .ref-short.revealed-inline { color: var(--danger); white-space: normal; word-break: break-all; }
+
+.pchip {
+  font-size: 12px; font-weight: 500;
+  background: var(--muted-bg); border: 1px solid var(--line);
+  color: var(--ink);
+  padding: 3px 10px; border-radius: 6px;
+  white-space: nowrap; font-family: var(--mono);
+  max-width: 220px; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: var(--sh-chip);
+}
+.pchip.opens {
+  border-color: var(--accent-line); color: var(--accent-text);
+  background: var(--accent-soft); cursor: pointer;
+}
+.pchip.opens:hover { border-color: var(--accent); }
+.chev {
+  width: 8px; height: 12px; color: var(--dim);
+  transition: transform .12s;
+  background: none; border: none; cursor: pointer; padding: 4px;
+  display: inline-grid; place-items: center;
+  box-shadow: none;
+}
+.chev svg {
+  width: 8px; height: 12px;
+  stroke: currentColor; fill: none;
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+tr.open .chev { transform: rotate(90deg); }
+tr.open .pchip.opens { border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); }
+
+.url-cell { font-family: var(--mono); font-size: 12px; color: var(--dim); overflow: hidden; overflow-wrap: anywhere; }
+.url-cell .u-proxy { color: var(--ok); }
+/* Owner rule 2026-11-30: a not-yet-cloaked key's real provider url is flagged RED. */
+.url-cell .u-proxy.raw { color: var(--danger, #c0392b); }
+
+.status-cell { text-align: right; white-space: nowrap; padding-right: 10px; }
+
+/* ---- unified badges: tinted chip + dot + explicit text (raw / ok / warn / info / mute) --- */
+
+.chip {
+  font-size: 11px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 6px;
+  font-family: var(--mono);
+  border: 1px solid transparent;
+  white-space: nowrap;
+  box-shadow: var(--sh-chip);
+}
+.chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.chip.raw { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-soft); }
+.chip.ok { background: var(--ok-soft); color: var(--ok); }
+.chip.cloaked { background: var(--ok-soft); color: var(--ok); }
+.chip.stale { background: var(--warn-soft); color: var(--warn); }
+.chip.drift { background: var(--warn-soft); color: var(--warn); } /* emitted by the per-app status chips — was unstyled */
+.chip.warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
+.chip.info { background: var(--info-soft); color: var(--info); }
+
+/* drift (i) notice — build contract §5: honest mismatch wording + [doc] button */
+
+/* ---- expanded key rows (5 lanes) + unassigned rows -------------------------------------- */
+
+tbody tr.dash-detail { display: none; }
+tbody tr.dash-detail.open { display: table-row; }
+/* vault stat filter: non-matching rows stay out of the table entirely */
+tr.filtered-out { display: none !important; }
+tr.dash-detail > td,
+tr.unassigned > td,
+tr.dash-extra > td {
+  background: var(--panel-deep);
+  /* NO left-indent hack here: the row grids mirror the header widths exactly, so a
+     padding-left would push every lane off its header (the 2026-11-09 mismatch). */
+  padding: 4px 10px 10px;
+  border-bottom: 1px solid var(--line-soft);
+}
+tr.unassigned > td { padding-top: 8px; }
+tr.dash-row:hover > td { background: var(--panel-deep); }
+
+.detail-inner {
+  display: grid;
+  /* Column widths MIRROR the table headers (th % widths). Header and rows can no longer
+     disagree — the owner's 2026-11-09 mismatch (content one column to the right) came
+     from grid fractions drifting away from the header's fixed percentages. */
+  gap: 0; align-items: center; padding: 4px 0;
+}
+/* Lane spacing without grid gap (gaps push % columns past 100%). */
+.detail-inner > * { min-width: 0; padding-right: 14px; }
+/* Vault key rows: [App indent | API key mask | Current provider | Ref URL | Usage | Status].
+   Usage is a hidden column by default (owner spec 2026-11-09): the table-level
+   "Usage ▸" sign expands the table, re-ratios the grid and reveals the lane. */
+/* Header order is App | Key | Provider | Url | STATUS | USAGE (Status 20%, Usage 13%) —
+   the grid used to swap the last two, so a revealed Usage lane took the Status width. */
+/* Unassigned rows: [Key | Reference | Provider | Usage | Status]. */
+#unassigned-table .detail-inner { grid-template-columns: 26% 26% 14% 34%; }
+#unassigned-table.show-usage .detail-inner { grid-template-columns: 22% 22% 12% 14% 30%; }
+
+/* Usage column: hidden until its table carries .show-usage. */
+.usage-col { display: none; }
+#dash-table.show-usage .usage-col,
+#unassigned-table.show-usage .usage-col { display: block; }
+#dash-table.show-usage td.usage-col,
+#unassigned-table.show-usage td.usage-col { display: table-cell; }
+th.th-usage { display: none; }
+#dash-table.show-usage th.th-usage,
+#unassigned-table.show-usage th.th-usage { display: table-cell; }
+
+/* Status + actions lane (owner spec 2026-11-09): status words with the actions under.
+   Content hugs the RIGHT edge to match the right-aligned `Status` header and the
+   right-aligned app-row `.status-cell` (2026-11-10 polish: left-vs-right drift made
+   the column read one lane off at wide widths). */
+.status-lane {
+  display: flex; flex-direction: column; gap: 6px;
+  align-items: flex-end; min-width: 0;
+}
+.status-line { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.status-lane .k-actions { justify-content: flex-end; }
+/* Full reference text (Unassigned) — always readable, wraps instead of truncating. */
+.ref-cell {
+  font-family: var(--mono); font-size: 12px; color: var(--muted);
+  word-break: break-all; line-height: 1.45;
+}
+.detail-inner .pchip { cursor: default; max-width: 100%; }
+.prov-col { display: flex; flex-direction: column; gap: 3px; align-items: center; min-width: 0; }
+.shared {
+  font-size: 11px; color: var(--info);
+  background: var(--info-soft); border-radius: 5px;
+  padding: 1px 7px; white-space: nowrap;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+}
+
+.usage { font-size: 12px; color: var(--muted); white-space: nowrap; font-family: var(--mono); }
+
+/* "filter this" cursor hint for the stat cards: a tiny label that
+   rides next to the cursor while hovering — the filter affordance is finally visible */
+.stat-hint {
+  position: fixed; z-index: 60; pointer-events: none;
+  background: var(--ink); color: var(--panel);
+  font: 600 11.5px var(--mono); line-height: 1;
+  padding: 4px 8px; border-radius: 6px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  white-space: nowrap;
+}
+/* "click to reveal" cursor hint for the reveal hotspots: the Vault
+   blank cells and the Unassigned Key column promise the reveal before the first click.
+   Use high contrast (the first version used an undefined color token and
+   was nearly invisible): solid ink background, panel text, accent border, no transparency. */
+.reveal-hint {
+  background: var(--ink); color: var(--panel);
+  border: 1px solid var(--accent);
+}
+
+/* The Vault row's blank App-column cell is the reveal hotspot: blank
+   by default, the raw key renders inside it during a reveal, blank again after.
+   The revealed value is a long UNBROKEN token: without min-width:0 on the grid item and
+   overflow-wrap on the text it spills across the neighboring lanes (caught by the owner
+   in Ocean Dark, 2026-11-13) — the key stays INSIDE its own box. */
+.reveal-slot { min-height: 20px; min-width: 0; max-width: 100%; }
+.revealable { cursor: pointer; }
+/* Owner bug 2026-12-02 (C2): the reveal waits on the service — the cell says so, so one
+   click is honest and re-clicks (which burn the server limiter) stop. */
+.reveal-busy { opacity: 0.45; cursor: progress; }
+.revealed-inline {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+/* the 15 s countdown rides after a revealed key — small gap, then [15]. */
+.reveal-count { margin-left: 6px; font-family: var(--mono); font-size: 11px; color: var(--dim); white-space: nowrap; }
+
+/* Decoy chip (owner design 2026-11-13): fake tokens are marked for the OWNER only - a
+   quiet outline chip, deliberately calmer than the provider chip next to it. */
+.dchip {
+  font: 600 10.5px var(--mono);
+  padding: 2px 7px; border-radius: 999px;
+  color: var(--muted); border: 1px dashed var(--muted);
+  background: transparent;
+  width: fit-content;
+}
+.uchip {
+  font: 600 10.5px var(--mono);
+  padding: 2px 7px; border-radius: 999px;
+  color: var(--amber, #b26a00); border: 1px solid currentColor;
+  background: transparent;
+  width: fit-content;
+  white-space: nowrap;
+  margin-left: 6px;
+  cursor: default;
+}
+.usage b { color: var(--ink); font-weight: 600; }
+.conn {
+  font-size: 12px; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 5px;
+  color: var(--dim); font-family: var(--mono);
+}
+.conn::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.conn.working { color: var(--ok); }
+.conn.rejected { color: var(--danger); }
+.conn-slot { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 0; }
+.conn-slot .test-steps { white-space: normal; }
+
+/* ---- per-key actions -------------------------------------------------------------------- */
+
+.k-actions {
+  display: inline-flex; gap: 6px; align-items: center;
+  justify-content: flex-end; position: relative; flex-wrap: wrap;
+}
+button.kebab { opacity: .6; transition: opacity .12s; font-family: var(--mono); }
+button.pchip { border: 0; background: none; color: inherit; font: inherit; padding: 0; cursor: pointer; }
+tr:hover button.kebab, .menu-open button.kebab, tr:focus-within button.kebab, button.kebab:focus-visible { opacity: 1; }
+.k-menu {
+  position: absolute; right: 0; top: 100%; margin-top: 4px; z-index: 20;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: var(--shadow-menu);
+  padding: 4px; display: none; min-width: 150px;
+}
+.k-menu.show { display: block; }
+.k-menu button {
+  display: block; width: 100%; text-align: left;
+  background: none; border: none; box-shadow: none; font: inherit; font-size: 12.5px;
+  padding: 7px 10px; border-radius: 6px; cursor: pointer; color: var(--ink);
+}
+.k-menu button:hover { background: var(--accent-soft); color: var(--accent-text); }
+.k-menu button.danger { color: var(--danger); }
+.k-menu button.danger:hover { background: var(--danger-soft); }
+
+tr.dash-zero > td, tr.dash-error-row > td { padding: 12px 10px; font-size: 12.5px; }
+tr.dash-zero > td { color: var(--muted); }
+tr.dash-error-row > td { color: var(--danger); background: var(--danger-soft); }
+
+/* ---- test steps, forms ------------------------------------------------------------------- */
+
+.test-steps { display: flex; flex-wrap: wrap; gap: 6px; }
+.step-chip {
+  font-size: 11.5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.step-chip.ok { border-color: var(--ok); color: var(--ok); }
+.step-chip.fail { border-color: var(--danger); color: var(--danger); background: var(--danger-soft); }
+
+.test-hint { font-size: 12px; line-height: 1.45; max-width: 320px; }
+.test-hint.ok { color: var(--ok); }
+.test-hint.fail { color: var(--warn); }
+
+/* Inline panel (rotate / pair / fix): note on top, then input + buttons on ONE line.
+   The panel animates in so switching from a reveal reads as a state change, not a
+   broken click that closed everything. */
+.refresh-box { max-width: 640px; display: flex; flex-direction: column; gap: 8px; animation: panel-in .18s ease-out; }
+@keyframes panel-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .refresh-box { animation: none; } }
+.refresh-box p { margin: 0; font-size: 12.5px; color: var(--muted); }
+.refresh-field-row { display: flex; align-items: center; gap: 8px; }
+.refresh-box input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--sh-field);
+}
+.refresh-actions { display: flex; align-items: center; gap: 8px; }
+.refresh-actions .small { margin: 0; }
+/* Inline panel error (rotate/pair/discovery results now render here instead of the
+   Home-only #status line) + the discovery toggle's current-state line. */
+.refresh-box .panel-error { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--danger); }
+.discovery-state { font-size: 12.5px; color: var(--ink); font-family: var(--mono); }

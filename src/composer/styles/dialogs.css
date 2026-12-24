@@ -1,0 +1,39 @@
+
+
+
+/* =============================================================================
+   DIALOG / SUGGESTION / STATUS / REPLY
+   ========================================================================== */
+
+.dialog {
+  border: 1px solid var(--danger);
+  background: var(--danger-soft);
+  border-radius: var(--r-ctrl);
+  padding: 12px;
+  font-size: 14px;
+}
+.dialog.hidden { display: none; }
+/* .diag-card sets display:flex LATER in this sheet than .hidden — without this override
+   the diagnostics card renders as an empty pill even when hidden (2026-11-10 polish). */
+.diag-card.hidden { display: none; }
+.dialog-actions { display: flex; gap: 8px; margin-top: 8px; }
+
+.note {
+  background: var(--warn-soft);
+  border: 1px solid var(--warn);
+  color: var(--warn);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.actions {
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  flex-wrap: wrap; /* audit #4: the hint yields its line before a button ever splits */
+}
+.actions > button { white-space: nowrap; }
+.hint { color: var(--muted); font-size: 12px; margin-right: auto; }
+
+.status { min-height: 20px; font-size: 14px; }
+.status[data-state="cloaked"] { color: var(--ok); }
+.status[data-state="warn"] { color: var(--warn); }
+.status[data-state="error"] { color: var(--danger); }

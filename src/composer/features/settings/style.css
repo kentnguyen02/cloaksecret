@@ -1,0 +1,37 @@
+
+.connection-settings { position: relative; }
+.connection-settings summary {
+  display: grid; place-items: center; width: 32px; height: 32px;
+  list-style: none; border: 1px solid var(--line); border-radius: 50%;
+  background: var(--panel); cursor: pointer;
+}
+.connection-settings summary::-webkit-details-marker { display: none; }
+.connection-settings-panel {
+  position: absolute; z-index: 100; inset-inline-end: 0; top: calc(100% + 8px);
+  width: min(310px, calc(100vw - 36px)); padding: 14px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel); color: var(--ink); box-shadow: var(--sh-neu-in);
+}
+#recent-changes button { white-space: normal; overflow-wrap: anywhere; max-width: 100%; margin-top: 8px; }
+.connection-settings-panel { max-height: 75dvh; overflow: auto; }
+.connection-settings-panel p { margin: 9px 0 0; font-size: 0.85rem; }
+.connection-settings-panel p:empty { display: none; }
+.connection-settings-panel .shield-switch[aria-checked="true"] .shield-knob {
+  transform: translateX(14px); background: var(--ok);
+}
+@media (min-width: 1450px) {
+  header .connection-settings {
+    position: absolute; inset-inline-start: calc(100% + 20px);
+    top: 50%; transform: translateY(-50%);
+  }
+}
+@media (max-width: 760px) {
+  header .connection-settings { position: static; }
+}
+
+#restore-choices label, .rotation-scope:not([hidden]) {
+  display: flex; align-items: center; gap: 10px; padding: 8px 0; cursor: pointer; overflow-wrap: anywhere;
+}
+#restore-choices:not(:empty) { margin-bottom: 18px; }
+#restore-choices input, .refresh-box .rotation-scope input { flex: none; width: 18px; height: 18px; }
+#restore-result { white-space: pre-line; overflow-wrap: anywhere; }

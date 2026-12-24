@@ -1,5 +1,7 @@
 'use strict';
 
+const composerCss = require('../../src/service/composerStyles').readComposerStyles().toString('utf8');
+
 // one file per subject (fewer test files, same tests).
 // merged, in order, from: appRowChip.test.js, toastLog.test.js, conveyorDrag.test.js, insertCreate.test.js, insertShapes.test.js, composerHistoryIntegrityNotice.test.js, wireFlowEndpointPicker.test.js
 
@@ -23,7 +25,6 @@ const vaultTable = fs.readFileSync(path.join(__dirname, '../../src/composer/feat
 const vaultRows = fs.readFileSync(path.join(__dirname, '../../src/composer/features/vault/rows.js'), 'utf8');
 const vaultCredentials = fs.readFileSync(path.join(__dirname, '../../src/composer/features/vault/credentials.js'), 'utf8');
 const editors = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'features/vault/editors.js'), 'utf8');
-const composerCss = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
 const pureStart = composerSrc.indexOf('// ---- pure-logic (unit-tested; keep DOM-free) ----');
 const pureEnd = composerSrc.indexOf('// ---- end pure-logic (unit-tested) ----');
 assert.ok(pureStart !== -1 && pureEnd > pureStart, 'the pure-logic block exists in composer.js');
@@ -1395,7 +1396,7 @@ test('chevron: NO auto-open at all — drift signals stay in the (i), the chip a
 test('drift (i) popup opens leftward from the actions lane, never widening the table', () => {
   // The (i) sits in the row's rightmost lane; a left-anchored absolute popup extended past
   // the table edge and forced a horizontal scrollbar (owner report 2026-12-03).
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   const pop = css.match(/\.drift-i-pop\s*\{[^}]*\}/);
   assert.ok(pop, 'the .drift-i-pop rule exists');
   assert.match(pop[0], /(?<!-)\bright\s*:\s*0/, 'anchored to the right edge');
@@ -1411,7 +1412,7 @@ test('C·L·O·A·K lockup: svg glyphs drawn from the icon construction, gold do
   assert.equal((glyphs.match(/class="dot"/g) || []).length, 4, 'four separator dots — C·L·O·A·K, not LOAK');
   assert.equal((glyphs.match(/<path(?![^>]*class=)/g) || []).length, 4, 'four letter glyphs: L, O, A, K');
   assert.doesNotMatch(indexSrc, /<h1>LOAK<\/h1>/, 'the text LOAK wordmark is gone');
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   assert.match(css, /.brand-glyphs { height: 25px/, 'letters a step smaller, below the visible tile (owner 2026-12-04)');
   assert.match(css, /\.brand-glyphs path\.dot \{ fill: url\(#bgGold\)/, 'dots are gold in dark theme');
   assert.match(css, /html\[data-theme="light"\] \.brand-glyphs path \{ fill: url\(#bgEngraveLight\)/, 'letters re-engrave in light theme');
@@ -1421,7 +1422,7 @@ test('C·L·O·A·K lockup: svg glyphs drawn from the icon construction, gold do
 
 test('update button A: status-island motion, stacked labels, timed fill, reduced motion (owner 2026-12-12)', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'index.html'), 'utf8');
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'features/settings/updates.js'), 'utf8');
   const pill = html.slice(html.indexOf('id="version-pill"'), html.indexOf('</button>', html.indexOf('id="version-pill"')));
   for (const s of ['current', 'staged', 'requesting', 'installing', 'done', 'error']) {
@@ -1443,7 +1444,7 @@ test('update button A: status-island motion, stacked labels, timed fill, reduced
 });
 
 test('update control: negative letters on a Dark roast face in light, on the CLOAK composite face in dark (owner 2026-12-12)', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   const control = css.match(/#version-pill \{[^}]*\}/);
   assert.ok(control, 'the update control rule exists');
   assert.match(control[0], /background:\s*var\(--update-face\)/, 'a full background clears the old clay image');
@@ -1461,7 +1462,7 @@ test('update control: negative letters on a Dark roast face in light, on the CLO
 });
 
 test('CLOAK letters in light: a lighter Dark roast engraving rim (owner 2026-12-12)', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   const light = css.match(/html\[data-theme="light"\] \.brand-glyphs \{[^}]*\}/);
   assert.ok(light, 'the light brand filter exists');
   assert.match(light[0], /drop-shadow\(0 -1px 1px color-mix\(in srgb, #3B2E26 30%, transparent\)\)/, 'the top rim is a lighter Dark roast');
@@ -1470,7 +1471,7 @@ test('CLOAK letters in light: a lighter Dark roast engraving rim (owner 2026-12-
 });
 
 test('update control: version and words are knocked out in the app background color (owner 2026-12-12)', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   const current = css.match(/#version-pill\[data-state="current"\] \[data-for="current"\] \{[^}]*\}/);
   assert.ok(current, 'the quiet version label exists');
   assert.match(current[0], /background:\s*var\(--update-ink\)/, 'the letters are filled with the app background');
@@ -1481,7 +1482,7 @@ test('update control: version and words are knocked out in the app background co
 });
 
 test('all terracotta buttons share the one clay material, light and dark (owner 2026-12-12)', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   assert.doesNotMatch(css, /html:not\(\[data-theme="dark"\]\) :is\(\s*\.subtab\.active,/, 'the lighter light-only clay override is gone');
   assert.doesNotMatch(css, /button\.primary \{\s*background: var\(--accent\)/, 'the flat accent primary override is gone');
   assert.doesNotMatch(css, /\.subtab\.active \{ background: var\(--accent\)/, 'the flat accent subtab override is gone');
@@ -1502,7 +1503,7 @@ test('C·L·O·A·K rhythm: every ink gap equals the O·A reference, letters sma
   // light = OLED espresso #3B2E26. Terracotta rim rides the drop-shadow (style.css).
   assert.match(indexSrc, /bgEngraveDark[\s\S]{0,200}stop-color="#1a2336"[\s\S]{0,120}stop-color="#151d2e"/, 'dark = the keycap blue gradient #1a2336→#151d2e');
   assert.match(indexSrc, /bgEngraveLight[\s\S]{0,200}stop-color="var\(--brand-word-color\)"[\s\S]{0,120}stop-color="var\(--brand-word-color\)"/, 'light glyphs use the shared brand color');
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   assert.match(css, /drop-shadow\(0 1px 0 rgba\(226, 146, 110, 0\.38\)\)/, 'dark letters catch a terracotta rim light, not white');
   assert.match(css, /.brand-glyphs { height: 25px/, 'letters a step smaller, below the visible tile (owner 2026-12-04)');
   assert.match(css, /\.brand \{ gap: 3\.6px/, 'the chip gap stays 3.6px (shared with the version pill)');
@@ -1520,7 +1521,7 @@ test('update control: the version pill IS the update button — one control, not
   assert.match(js, /version-pill[\s\S]{0,600}admin\/shield\/update/, 'the pill click asks the Shield');
   const pillClick = js.slice(js.indexOf("getElementById('version-pill')"), js.indexOf("getElementById('version-pill')") + 2600);
   assert.doesNotMatch(pillClick, /admin\/update\/run/, 'the silent service lane is closed to the page');
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   assert.match(css, /#version-pill\[data-state="staged"\]/, 'the staged state is one of the island states');
 });
 
@@ -1556,7 +1557,7 @@ test('scan-time honesty: the panel shows the real scan time, date-aware (owner 2
 });
 
 test('header: the service pill wears its chip again (owner 2026-12-05: "bring the chip back") — still status, not a control', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   const html = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'index.html'), 'utf8');
   const pill = css.slice(css.indexOf('#navbar-check {'), css.indexOf('#navbar-check .navbar-check-spin'));
   // the chip, verbatim as the build in the owner's crop had it (pre-9027c27 values)
@@ -1578,7 +1579,7 @@ test('header: the service pill wears its chip again (owner 2026-12-05: "bring th
 });
 
 test('navbar-check: owner rename + first-load prune to tick only (owner 2026-12-07)', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   const html = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'index.html'), 'utf8');
   const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'composer.js'), 'utf8');
   assert.match(html, /id="navbar-check"/, 'the pill was renamed to navbar-check');
@@ -1595,7 +1596,7 @@ test('navbar-check: owner rename + first-load prune to tick only (owner 2026-12-
 });
 
 test('half width: wordmark fades at 1010px, the band stays 46px, the toast ellipsizes behind the curve (owner 2026-12-07)', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'composer.js'), 'utf8');
   const narrow = css.match(/@media \(max-width: 1010px\)\s*\{[\s\S]*?\}/);
   assert.ok(narrow, 'the wordmark has a 1010px breakpoint');
@@ -1618,7 +1619,7 @@ test('half width: wordmark fades at 1010px, the band stays 46px, the toast ellip
 });
 
 test('half width navbar: one pill with prev/title/next, full-circle cycle both ways (owner 2026-12-07)', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   const html = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'index.html'), 'utf8');
   const navigation = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'layout/navigation.js'), 'utf8');
   const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'composer.js'), 'utf8');
@@ -1652,7 +1653,7 @@ test('half width navbar: one pill with prev/title/next, full-circle cycle both w
 });
 
 test('compact navbar inherits the rail material in both themes (owner 2026-12-07)', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   const shell = css.match(/\.nav-compact \{[^}]*\}/);
   assert.ok(shell, 'the compact shell exists');
   assert.match(shell[0], /height:\s*44px/, 'same height as the full rail');
@@ -1673,7 +1674,7 @@ test('compact navbar inherits the rail material in both themes (owner 2026-12-07
 });
 
 test('home curve: the depth is a tonal recess, no drawn line (owner 2026-12-07)', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   const html = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'index.html'), 'utf8');
   const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'composer.js'), 'utf8');
   // the line is gone from every layer: markup, CSS, JS
@@ -1693,7 +1694,7 @@ test('home curve: the depth is a tonal recess, no drawn line (owner 2026-12-07)'
 });
 
 test('light theme gentle wake: espresso ink, visible lines, kicker labels; shadow, numerals, focus ring rolled back (owner 2026-12-07)', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'layout/navigation.js'), 'utf8');
   const block = (sel) => {
     const at = css.indexOf(sel);
@@ -1725,7 +1726,7 @@ test('light theme gentle wake: espresso ink, visible lines, kicker labels; shado
 });
 
 test('toast: the line itself opens the log; action and chevron stay outside it (owner 2026-12-07)', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   const html = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'index.html'), 'utf8');
   const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'components/notifications.js'), 'utf8');
   assert.doesNotMatch(html, /id="toast-open"/, 'the paper-stack opener is gone');
@@ -1742,7 +1743,7 @@ test('toast: the line itself opens the log; action and chevron stay outside it (
 });
 
 test('tab peek: hover/focus tells each tab story, desktop only, theme-aware card (owner 2026-12-07)', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   const html = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'index.html'), 'utf8');
   const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'layout/navigation.js'), 'utf8');
   assert.match(html, /id="nav-peek"/, 'the peek layer exists');
@@ -1793,7 +1794,7 @@ test('discover apps: honest scanning, empty, error and filter states + a stable 
 });
 
 test('discover apps: the pane has its own width rules, not viewport media (owner 2026-12-07)', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   assert.match(css, /#pane-apps \{[^}]*container-type: inline-size/, 'the pane is the query container');
   assert.match(css, /@container \(max-width: 640px\)\s*\{\s*\.ac-switchboard \{ grid-template-columns: repeat\(2, 1fr\); \}/, 'two app columns when narrow');
   assert.match(css, /@container \(max-width: 420px\)\s*\{[\s\S]{0,200}\.deck-grid \{ grid-template-columns: 1fr; \}/, 'stacked info rows when very narrow');
@@ -1810,7 +1811,7 @@ test('discover apps: focus survives an internal rebuild, never silently to body 
 });
 
 test('overview: the one-line reconciliation is deleted (owner 2026-12-07)', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   const html = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'index.html'), 'utf8');
   const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'composer.js'), 'utf8');
   assert.doesNotMatch(html, /numbers-line/, 'the element is gone from the markup');
@@ -1876,7 +1877,7 @@ test('reload cache: the save carries the merged credentials, not the previous ge
 
 test('the subtabs read Cloak Keys / Discover Apps and share the one clay material (owner 2026-12-12)', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'index.html'), 'utf8');
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   assert.match(html, />Cloak Keys<\/button>/, 'subtab 1: Cloak Keys');
   assert.match(html, />Discover Apps<\/button>/, 'subtab 2: Discover Apps');
   assert.doesNotMatch(html, />Task composer<|>App Connect</, 'the old labels are gone');
@@ -2019,7 +2020,7 @@ test('docs: Midnight Copper tokens + --accent-ink both themes + SAME-TAB links (
 
 test('navbar (owner 2026-12-04): demo port 100% — OLED rail/pill/beam/chips verbatim, green top trace -> terracotta', () => {
   const root = path.join(__dirname, '..', '..');
-  const css = fs.readFileSync(path.join(root, 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   const html = fs.readFileSync(path.join(root, 'src', 'composer', 'index.html'), 'utf8');
   const js = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'layout/navigation.js'), 'utf8');
   const block = (sel) => {
@@ -2088,7 +2089,7 @@ test('navbar (owner 2026-12-04): demo port 100% — OLED rail/pill/beam/chips ve
 // This reverses the 2026-12-05 glass-btn ruling. Counts keep #481A16 and the
 // vanilla chip stays dead.
 test('navbar v2 (light): the terracotta chip = clay material; numbers #481A16, NO vanilla chip', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   const block = (sel) => {
     const at = css.indexOf(sel);
     assert.ok(at >= 0, `${sel} exists`);
@@ -2133,7 +2134,7 @@ test('navbar v2 (light): the terracotta chip = clay material; numbers #481A16, N
 // dark is the demo's 34px / 0 11px / 2px / no-border box. Light must match the demo size,
 // and the chip must read as clay, not a glassy translucent pill.
 test('navbar v2 (light): demo size (34px tab, 0 11px, 2px gap, no own border) + clay terracotta', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   const block = (sel) => {
     const at = css.indexOf(sel);
     assert.ok(at >= 0, `${sel} exists`);
@@ -2167,7 +2168,7 @@ test('navbar v2 (light): demo size (34px tab, 0 11px, 2px gap, no own border) + 
 // padding, padding equal on all four sides, and the two stay linked through CSS vars.
 // This supersedes the glass-btn 12px radius on the chip and the 9px/999px item radii.
 test('navbar corners: inner radius = outer radius - padding, linked by --pad / --r-out (owner 2026-12-05)', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'composer', 'style.css'), 'utf8');
+  const css = composerCss;
   const block = (sel) => {
     const at = css.indexOf(sel);
     assert.ok(at >= 0, `${sel} exists`);

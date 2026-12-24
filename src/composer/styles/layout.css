@@ -1,0 +1,100 @@
+
+/* =============================================================================
+   CLAY SYSTEM — outside-in:
+   tray + sheet, header brand, composer interior, conveyor, buttons, overview.
+   Read the ladder as: canvas < tray < floor < wells < sheets. Nothing inside
+   the app floats above the tray it sits in.
+   ========================================================================== */
+
+/* ---- 1. shell: ONE tray + the composer as a sheet pressed into it ---------- */
+:root {
+  --tray-pad: 20px;
+  --tray-w: 1320px;   /* 1278 sheet + 2x20 padding + 2x1 border — one step up from the 1180 demo target: ~+50px per inner column on a 1884px window */
+  --tray-r: 22px;
+  --sheet-r: 16px;
+}
+
+header {
+  width: min(var(--tray-w), calc(100% - 32px));
+  margin: 16px auto 0;
+  padding: 12px var(--tray-pad);
+  gap: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: var(--tray-r) var(--tray-r) 0 0;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45);
+}
+
+/* the right cluster has to hold one row inside the narrower tray, or the theme
+   toggle drops to a second line and the alignment story dies */
+.header-right { gap: 6px; flex-wrap: nowrap; }
+#navbar-check { font-size: 11.5px; padding: 5px 9px; gap: 6px; }
+.shield-switch { padding: 4px 9px 4px 5px; gap: 6px; }
+@media (max-width: 480px) {
+  .header-right { max-width: 100%; min-width: 0; }
+  #navbar-check { min-width: 0; }
+  #navbar-check-text { text-overflow: ellipsis; }
+  .shield-switch, .theme-toggle { flex: none; }
+}
+/* light and dark share the demo's 34px tab geometry; no late size overrides */
+
+main {
+  width: min(var(--tray-w), calc(100% - 32px));
+  margin: 0 auto 24px;
+  padding: 0 var(--tray-pad) var(--tray-pad);
+  gap: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 var(--tray-r) var(--tray-r);
+  box-shadow:
+    0 6px 12px -4px rgba(146, 104, 62, 0.22),
+    0 18px 32px -14px rgba(146, 104, 62, 0.40);
+}
+
+.tab-pane { gap: 0; }
+#tab-vault, #tab-unassigned, #tab-history { margin-top: 0; }
+
+/* the sheet is not a card resting on the tray: it is a WELL carved into it.
+   depth comes from the inset shadow pair, not a border (same rule .well-edit
+   already follows). */
+.hero {
+  background: var(--panel-deep);
+  border: 0;
+  border-radius: 0;
+  box-shadow: inset 0 2px 8px rgba(146, 104, 62, 0.24);
+}
+.chassis {
+  background: var(--panel-deep);
+  border: 0;
+  border-radius: 0 0 var(--sheet-r) var(--sheet-r);
+  box-shadow: inset 0 -6px 6px -6px rgba(146, 104, 62, 0.16);
+}
+/* the band floor reads as a carved groove in light too:
+   one dark hairline + one light hairline, the same groove language as the
+   chassis seams. Depth only — no flat rule across the continuous surface. */
+.chassis::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 1px 0 var(--seam), inset 0 2px 0 var(--seam-hi);
+}
+
+html[data-theme="dark"] header {
+  border-color: rgba(120, 170, 255, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+html[data-theme="dark"] main {
+  border-color: rgba(120, 170, 255, 0.10);
+  box-shadow:
+    0 6px 14px -4px rgba(0, 0, 0, 0.50),
+    0 18px 34px -14px rgba(0, 0, 0, 0.60);
+}
+html[data-theme="dark"] .hero {
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.52);
+}
+html[data-theme="dark"] .chassis {
+  box-shadow: inset 0 -6px 6px -6px rgba(0, 0, 0, 0.36);
+}

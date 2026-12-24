@@ -70,6 +70,110 @@ test('browser assets must exist and load before their consumer', t => {
   fails(f.check(), 'browser-assets');
 });
 
+function composerStylesFixture(t) {
+  const f = fixture(t);
+  const styleFiles = ['style.css', 'styles/base.css', 'features/vault/style.css'];
+  const styleInputs = (paths = styleFiles) => {
+    const literals = paths.map(file => `  '${file}',`).join('\n');
+    f.write('src/service/composerStyles.js', `const STYLE_FILES = [\n${literals}\n];\n`);
+  };
+  const staticFiles = extra => f.write('src/service/composerStatic.js', `
+const { readComposerStyles } = require('./composerStyles');
+const STATIC_FILES = {
+  '/style.css': [readComposerStyles, 'text/css; charset=utf-8'],
+  '/icon.png': ['icon.png', 'image/png'],
+  '/docs/docs.css': ['docs/docs.css', 'text/css'],
+  '/docs/mark.png': ['docs/mark.png', 'image/png'],
+  ${extra || ''}
+};\n`);
+  staticFiles();
+  styleInputs();
+  f.write('src/composer/index.html', '<link rel="stylesheet" href="/style.css">');
+  f.write('src/composer/icon.png', 'fixture');
+  f.write('src/composer/docs/docs.css', '.mark { background: url(mark.png) }');
+  f.write('src/composer/docs/mark.png', 'fixture');
+  for (const file of styleFiles) f.write(`src/composer/${file}`, '.icon { background: url(icon.png) }');
+  return { ...f, styleFiles, styleInputs, staticFiles };
+}
+
+test('Composer stylesheet fragments resolve URLs from /style.css and count as package assets', t => {
+  const f = composerStylesFixture(t);
+  passes(f.check());
+
+  f.write('src/composer/features/vault/style.css', '.icon { background: url(missing.png) }');
+  const url = f.check();
+  fails(url, 'browser-assets');
+  assert.match(url.output, /\/style\.css references an asset with no static route \/missing\.png/);
+  f.write('src/composer/features/vault/style.css', '.icon { background: url(icon.png) }');
+
+  f.write('package.json', JSON.stringify({ name: 'fixture', files: [
+    'bin/', 'src/cloak-core/', 'src/service/', 'src/shield/', 'src/mcp/', 'src/composer/index.js',
+    'src/composer/index.html', 'src/composer/icon.png', 'src/composer/style.css', 'src/composer/styles/', 'src/composer/docs/',
+  ] }));
+  const packaged = f.check();
+  fails(packaged, 'package-assets');
+  assert.match(packaged.output, /excludes src\/composer\/features\/vault\/style\.css/);
+});
+
+test('the Windows payload must stage Composer stylesheet inputs', t => {
+  const f = composerStylesFixture(t);
+  f.write('installer/windows/build.ps1', "$files = @(& git -C $repo ls-files -- bin src)\nif ($file -notmatch '\\.(js|ps1|html|css|png)$') { throw 'fixture' }\n");
+  f.git('add', 'installer/windows/build.ps1', 'src');
+  passes(f.check('--staged'));
+  f.git('reset', '-q', 'HEAD', '--', 'src/composer/features/vault/style.css');
+  const payload = f.check();
+  fails(payload, 'installer-assets');
+  assert.match(payload.output, /cannot stage src\/composer\/features\/vault\/style\.css/);
+});
+
+test('the composed stylesheet preserves the existing /style.css route through migration', t => {
+  const f = composerStylesFixture(t);
+  const staticFile = 'src/service/composerStatic.js';
+  const source = fs.readFileSync(path.join(f.dir, staticFile), 'utf8');
+  f.write(staticFile, "const STATIC_FILES = { '/style.css': ['style.css', 'text/css'] };\n");
+  f.git('add', staticFile, 'src/composer/style.css');
+  f.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'legacy stylesheet');
+  f.write(staticFile, source);
+  passes(f.check());
+  f.write(staticFile, source.replace("'/style.css': [readComposerStyles, 'text/css; charset=utf-8'],", ''));
+  fails(f.check(), 'browser-assets');
+});
+
+test('Composer stylesheet fragments must be listed exactly once and stay private', t => {
+  const f = composerStylesFixture(t);
+  const [, base, feature] = f.styleFiles;
+  f.styleInputs([...f.styleFiles, base]);
+  const duplicate = f.check();
+  fails(duplicate, 'browser-assets');
+  assert.match(duplicate.output, /duplicate stylesheet input src\/composer\/styles\/base\.css/);
+
+  f.styleInputs([base, feature]);
+  const omitted = f.check();
+  fails(omitted, 'browser-assets');
+  assert.match(omitted.output, /omits stylesheet input src\/composer\/style\.css/);
+  f.styleInputs([f.styleFiles[0], base]);
+  const omittedFeature = f.check();
+  fails(omittedFeature, 'browser-assets');
+  assert.match(omittedFeature.output, /omits stylesheet input src\/composer\/features\/vault\/style\.css/);
+
+  f.styleInputs();
+  f.staticFiles("'/styles/base.css': ['styles/base.css', 'text/css'],");
+  const exposed = f.check();
+  fails(exposed, 'browser-assets');
+  assert.match(exposed.output, /exposes a Composer stylesheet input/);
+
+  f.staticFiles("'/styles.css': [readComposerStyles, 'text/css'],");
+  const alias = f.check();
+  fails(alias, 'browser-assets');
+  assert.match(alias.output, /\/styles\.css exposes the composed Composer stylesheet/);
+  f.staticFiles();
+
+  fs.unlinkSync(path.join(f.dir, 'src/composer/styles/base.css'));
+  const missing = f.check();
+  fails(missing, 'browser-assets');
+  assert.match(missing.output, /static file src\/composer\/styles\/base\.css is missing/);
+});
+
 test('private roadmap and development skills cannot be staged or packaged', t => {
   const f = fixture(t);
   f.write('docs/private.md', 'private\n');

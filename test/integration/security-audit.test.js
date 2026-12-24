@@ -655,6 +655,28 @@ test('Composer loads its History view script from the static allowlist', async t
   assert.equal(unlisted.status, 404);
 });
 
+test('Composer serves the concatenated stylesheet on GET and HEAD without exposing fragments', async t => {
+  const { startTestService } = require('../helpers/servers');
+  const svc = await startTestService();
+  t.after(() => svc.close());
+  const { STYLE_FILES, readComposerStyles } = require('../../src/service/composerStyles');
+  const get = await fetch(svc.baseUrl + '/style.css');
+  assert.equal(get.status, 200);
+  assert.equal(get.headers.get('content-type'), 'text/css; charset=utf-8');
+  assert.equal(await get.text(), readComposerStyles().toString('utf8'));
+
+  const head = await fetch(svc.baseUrl + '/style.css', { method: 'HEAD' });
+  assert.equal(head.status, 200);
+  assert.equal(head.headers.get('content-length'), get.headers.get('content-length'));
+  assert.equal(await head.text(), '');
+
+  for (const file of STYLE_FILES) {
+    const route = '/' + file;
+    if (route === '/style.css') continue;
+    assert.equal((await fetch(svc.baseUrl + route)).status, 404, `${route} is not a static route`);
+  }
+});
+
 test('backup inheritance requires an authenticated backup marker', () => {
   // Split contract Unit 3: inheritFromBackup lives in ./appCloak — the guard follows the code.
   const appCloak = read('src/service/appCloak.js');
@@ -724,7 +746,7 @@ test('Docs serve the dashboard logo and five walkthroughs on the isolated servic
 
 test('dashboard header: ONE update control — the pill morphs, no separate button (owner 2026-12-04)', () => {
   const html = read('src/composer/index.html');
-  const css = read('src/composer/style.css');
+  const css = require('../../src/service/composerStyles').readComposerStyles().toString('utf8');
   const composer = read('src/composer/composer.js');
   const updates = read('src/composer/features/settings/updates.js');
   const server = read('src/service/system/updates.js');

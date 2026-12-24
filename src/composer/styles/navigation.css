@@ -1,0 +1,278 @@
+
+/* =============================================================================
+   TABS — Home | Vault | Unassigned | History, with count badges (contract §2)
+   ========================================================================== */
+
+/* Tactile rail navbar: recessed rail; the active item is a raised keycap.
+   Light and dark share the demo's 34px tab geometry; light keeps the cream rail + clay
+   terracotta chip. The demo's OLED layers are in the DOM in both themes but inert in light.
+   Dark ports the demo 1:1; the ONLY hue change is the green top trace -> terracotta (owner). */
+.tabs {
+  position: relative;
+  display: inline-flex; align-items: center;
+  /* concentric corners: the inner radius is always outer radius minus
+     the padding, and both stay linked. Equal padding on all four sides, so the gap around
+     the first/last tab is the same above, below and at the ends. */
+  --pad: 4px;
+  --r-out: 14px;
+  padding: var(--pad); border-radius: var(--r-out);
+  background: linear-gradient(180deg, var(--muted-bg) 0%, var(--chip) 100%);
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 2px 6px color-mix(in srgb, var(--ink) 10%, transparent),
+    inset 0 1px 0 var(--seam-hi),
+    0 1px 0 var(--seam-hi);
+  overflow: hidden;
+  user-select: none;
+}
+.nav-tabs-row { position: relative; z-index: 5; display: inline-flex; align-items: center; flex-wrap: nowrap; gap: 2px; }
+.tab {
+  position: relative; z-index: 6;
+  background: none; border: 0; box-shadow: none; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 34px; padding: 0 11px; border-radius: calc(var(--r-out) - var(--pad)); gap: 6px; cursor: pointer;
+  font-family: inherit; font-size: 13px; font-weight: 500; color: var(--muted);
+  transition: all 140ms ease; /* light keeps its approved tactile transition */
+}
+.tab:hover { color: var(--ink); }
+/* zero layout-shift bold reservation (demo .tab-label) */
+.tab .tab-label { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
+.tab .tab-label::after {
+  content: attr(data-label); font-weight: 600; height: 0;
+  visibility: hidden; overflow: hidden; user-select: none; pointer-events: none;
+}
+.tab.active {
+  /* The light theme uses a matte terracotta surface. */
+  color: #fff4ec;
+  font-weight: 600;
+  border: 1px solid rgba(150, 82, 52, .55);
+  border-radius: calc(var(--r-out) - var(--pad)); /* concentric with the rail */
+  box-shadow:
+    0 2px 6px rgba(120, 58, 32, .26),
+    0 1px 1px rgba(120, 58, 32, .22),
+    inset 0 1px 0 rgba(255, 228, 214, .30),
+    inset 0 -2px 3px rgba(95, 42, 22, .20);
+  text-shadow: 0 1px 1px rgba(90, 30, 10, .35);
+  transition: background .2s, box-shadow .2s, transform .1s;
+  padding: 0 11px;
+  position: relative;
+}
+.tab.active:hover {
+  color: #fff4ec;
+  filter: brightness(1.06);
+  box-shadow:
+    0 3px 8px rgba(120, 58, 32, .30),
+    inset 0 1px 0 rgba(255, 232, 220, .35),
+    inset 0 -2px 3px rgba(95, 42, 22, .22);
+}
+
+/* One clay material for every solid terracotta object, both themes: all buttons ride --clay-primary-bg, the active tab's color. */
+.tab.active:active { transform: translateY(1px); }
+.tab .tab-cnt {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 19px; padding: 0 5.5px; margin-left: 0;
+  font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+  font-variant-numeric: tabular-nums; line-height: 1;
+  background: none; border: 0; border-radius: 999px;
+  color: #481A16; /* the count = warning red #481A16, and the white vanilla chip is dead */
+}
+.tab.active .tab-cnt { background: none; color: #481A16; border-color: transparent; }
+.tab .tab-cnt.attn { background: none; color: #481A16; border-color: transparent; }
+.tab .tab-cnt.info { background: none; color: #481A16; border-color: transparent; }
+
+/* demo instrument layers — rendered in the DOM, switched off in light */
+.oled-health-trace, .nav-hover-ghost, .nav-active-pill, .nav-optical-beam { display: none; }
+
+/* ---- dark = the demo's OLED instrument, verbatim. The ONLY hue change: the demo's
+   green top health trace is terracotta. ---- */
+html[data-theme="dark"] .tabs {
+  padding: var(--pad); border-radius: var(--r-out);
+  background: linear-gradient(180deg, #0d1322 0%, #090e1a 100%);
+  border: 1px solid rgba(148, 168, 198, 0.15);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.65);
+}
+html[data-theme="dark"] .nav-tabs-row { flex-wrap: nowrap; gap: 2px; }
+html[data-theme="dark"] .tab {
+  /* the demo tab has NO border of its own (the pill layer owns the rim); the light
+     base border would add 2px per tab and break the demo geometry */
+  height: 34px; padding: 0 11px; border: 0; border-radius: calc(var(--r-out) - var(--pad)); gap: 6px;
+  font-size: 13px; font-weight: 500; color: #a5998c;
+  background: transparent; box-shadow: none;
+  transition: color 200ms ease; /* demo tab motion */
+}
+html[data-theme="dark"] .tab:hover { color: #e2d8cb; }
+html[data-theme="dark"] .tab.active {
+  color: #d7e7ec; font-weight: 600; padding: 0 11px;
+  background: transparent; border-color: transparent; box-shadow: none;
+}
+html[data-theme="dark"] .oled-health-trace {
+  display: block; position: absolute; top: 0; left: 14px; right: 14px;
+  height: 1.5px; border-radius: 999px; opacity: 1;
+  pointer-events: none; z-index: 9;
+  background: linear-gradient(90deg, transparent 0%, rgba(238, 146, 105, 0.55) 32%, rgba(238, 146, 105, 0.95) 50%, rgba(238, 146, 105, 0.55) 68%, transparent 100%);
+  transition: opacity 240ms ease, background 260ms ease;
+}
+html[data-theme="dark"] .nav-hover-ghost {
+  display: block; position: absolute; top: var(--pad); left: 0; height: calc(100% - var(--pad) * 2);
+  width: 0; border-radius: calc(var(--r-out) - var(--pad)); background: rgba(255, 245, 232, 0.06);
+  opacity: 0; pointer-events: none; z-index: 2;
+  transition: opacity 170ms ease, background-color 220ms ease;
+  will-change: transform, width;
+}
+html[data-theme="dark"] .nav-active-pill {
+  display: block; position: absolute; top: var(--pad); left: 0; height: calc(100% - var(--pad) * 2);
+  width: 0; border-radius: calc(var(--r-out) - var(--pad)); pointer-events: none; z-index: 3;
+  background: linear-gradient(180deg, #1b2438 0%, #151d2e 100%);
+  border: 1px solid rgba(229, 147, 111, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 230, 0.12), 0 4px 12px -4px rgba(0, 0, 0, 0.72);
+  transition: background 240ms ease, border-color 240ms ease, box-shadow 240ms ease, opacity 200ms ease;
+  will-change: transform, width;
+}
+html[data-theme="dark"] .nav-optical-beam {
+  display: block; position: absolute; bottom: var(--pad); left: 0; height: 2px;
+  width: 0; border-radius: calc(var(--r-out) - var(--pad)); opacity: 1; pointer-events: none; z-index: 8;
+  background: linear-gradient(90deg, #ae5535, #e5936f, #ae5535);
+  box-shadow: 0 0 8px rgba(214, 120, 82, 0.3);
+  will-change: transform, width;
+  transition: opacity 220ms ease, background 220ms ease, box-shadow 220ms ease;
+}
+html[data-theme="dark"] .tab .tab-cnt {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 19px; padding: 0 5.5px; margin-left: 0;
+  border-radius: 999px; border: 1px solid rgba(255, 245, 232, 0.14);
+  font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+  font-variant-numeric: tabular-nums; line-height: 1;
+  background: rgba(255, 245, 232, 0.08); color: #d6cbc0;
+}
+html[data-theme="dark"] .tab.active .tab-cnt { background: rgba(255, 245, 232, 0.08); color: #d6cbc0; border-color: rgba(255, 245, 232, 0.14); }
+html[data-theme="dark"] .tab .tab-cnt.attn { background: rgba(224, 90, 84, 0.18); color: #ff9c96; border-color: rgba(224, 90, 84, 0.42); }
+html[data-theme="dark"] .tab .tab-cnt.info { background: rgba(255, 245, 232, 0.08); color: #d6cbc0; border-color: rgba(255, 245, 232, 0.14); }
+
+/* the demo shrinks the rail on narrow screens (line-for-line from the lab) */
+@media (max-width: 640px) {
+  html[data-theme] .tab { height: 31px; padding: 0 7px; font-size: 11.5px; gap: 4px; }
+  html[data-theme] .tab.active { padding: 0 7px; }
+}
+
+/* below ~760px the rail can outgrow the two 1fr columns; wrap instead of
+   fighting the grid (centering only matters on the real desktop width) */
+@media (max-width: 760px) {
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; }
+  header .header-right { justify-self: auto; }
+}
+
+/* half width: the rail folds into one pill - prev | title | next.
+   The pill inherits the RAIL's own material: same 44px height, 14px outer curve,
+   4px pad, beige in light and OLED navy in dark. Base is hidden; the 1010px block
+   swaps it in for #tabs. */
+.nav-compact {
+  display: none; align-items: center; gap: 2px; padding: 4px; border-radius: 14px;
+  height: 44px; position: relative;
+  background: linear-gradient(180deg, var(--muted-bg) 0%, var(--chip) 100%);
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 2px 6px color-mix(in srgb, var(--ink) 10%, transparent),
+    inset 0 1px 0 var(--seam-hi),
+    0 1px 0 var(--seam-hi);
+}
+.nav-compact-arrow {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 34px; padding: 0; border: 0; border-radius: 10px; background: none;
+  color: var(--muted); font: 600 16px/1 var(--mono); cursor: pointer;
+  transition: color .15s ease, background .15s ease, transform .1s ease;
+}
+.nav-compact-arrow:hover, .nav-compact-arrow:focus-visible { color: var(--ink); background: var(--muted-bg); outline: none; }
+.nav-compact-arrow:focus-visible { box-shadow: 0 0 0 2px var(--focus-ring); }
+.nav-compact-arrow:active { color: var(--accent); transform: translateY(1px); }
+/* the title wears the active tab's chip (clay in light, OLED pill in dark) */
+.nav-compact-title {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 74px; height: 34px; padding: 0 14px; border-radius: 10px;
+  font-size: 12.5px; font-weight: 600; color: #fff4ec;
+  border: 1px solid rgba(150, 82, 52, .55);
+  box-shadow:
+    0 2px 6px rgba(120, 58, 32, .26),
+    0 1px 1px rgba(120, 58, 32, .22),
+    inset 0 1px 0 rgba(255, 228, 214, .30),
+    inset 0 -2px 3px rgba(95, 42, 22, .20);
+  text-shadow: 0 1px 1px rgba(90, 30, 10, .35);
+  white-space: nowrap; overflow: hidden;
+}
+html[data-theme="dark"] .nav-compact {
+  background: linear-gradient(180deg, #0d1322 0%, #090e1a 100%);
+  border-color: rgba(148, 168, 198, 0.15);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.65);
+}
+/* the rail's terracotta top trace, same geometry as .oled-health-trace */
+html[data-theme="dark"] .nav-compact::before {
+  content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 1.5px;
+  border-radius: 999px; pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(238, 146, 105, 0.55) 32%, rgba(238, 146, 105, 0.95) 50%, rgba(238, 146, 105, 0.55) 68%, transparent 100%);
+}
+html[data-theme="dark"] .nav-compact-title {
+  background: linear-gradient(180deg, #1b2438 0%, #151d2e 100%);
+  background-blend-mode: normal;
+  color: #d7e7ec; border-color: rgba(229, 147, 111, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 230, 0.12), 0 4px 12px -4px rgba(0, 0, 0, 0.72);
+  text-shadow: none;
+}
+/* the copper beam under the active title, as in the full rail */
+html[data-theme="dark"] .nav-compact-title::after {
+  content: ""; position: absolute; left: 12px; right: 12px; bottom: 4px; height: 2px;
+  border-radius: 999px; pointer-events: none;
+  background: linear-gradient(90deg, #ae5535, #e5936f, #ae5535);
+  box-shadow: 0 0 8px rgba(214, 120, 82, 0.3);
+}
+html[data-theme="dark"] .nav-compact-arrow { color: #a5998c; }
+html[data-theme="dark"] .nav-compact-arrow:hover, html[data-theme="dark"] .nav-compact-arrow:focus-visible {
+  color: #e2d8cb; background: rgba(255, 245, 232, 0.06);
+}
+html[data-theme="dark"] .nav-compact-arrow:active { color: #e5936f; }
+/* the title slides in from the direction of travel; Docs → Home keeps going */
+.nav-compact-title.slide-next { animation: compactNext .24s cubic-bezier(.22, 1, .36, 1); }
+.nav-compact-title.slide-prev { animation: compactPrev .24s cubic-bezier(.22, 1, .36, 1); }
+@keyframes compactNext { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+@keyframes compactPrev { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .nav-compact-title.slide-next, .nav-compact-title.slide-prev { animation: none; }
+}
+
+/* tab peek: the floating story card under a hovered/focused tab.
+   Desktop only - composer.js gates it at the 1010px breakpoint. */
+.nav-peek {
+  position: fixed; top: 0; left: 0; z-index: 80; pointer-events: none;
+  opacity: 0; transform: translate3d(-50%, -6px, 0) scale(0.96);
+  transition: opacity 160ms ease, transform 210ms cubic-bezier(.22, 1, .36, 1), left 210ms cubic-bezier(.22, 1, .36, 1);
+  will-change: left, transform, opacity;
+}
+.nav-peek.is-visible { opacity: 1; transform: translate3d(-50%, 0, 0) scale(1); }
+.nav-peek-card {
+  position: relative; display: inline-flex; align-items: center; gap: 8px;
+  padding: 6.5px 11.5px; border-radius: 10px; white-space: nowrap;
+}
+.nav-peek-caret {
+  position: absolute; top: -5px; left: 50%; width: 9px; height: 9px;
+  transform: translateX(-50%) rotate(45deg);
+}
+.nav-peek-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.nav-peek-title { font: 10px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.nav-peek-sep { opacity: .5; }
+.nav-peek-detail { font-size: 11.5px; font-weight: 500; }
+/* dark: the demo's OLED card */
+html[data-theme="dark"] .nav-peek-card {
+  background: linear-gradient(180deg, #1f1c18 0%, #141210 100%);
+  border: 1px solid rgba(255, 244, 228, 0.13); color: #f4ece0;
+  box-shadow: 0 14px 28px -8px rgba(16, 11, 6, 0.54), inset 0 1px 0 rgba(255, 244, 228, 0.1);
+}
+html[data-theme="dark"] .nav-peek-caret { background: #1f1c18; border-left: 1px solid rgba(255, 244, 228, 0.13); border-top: 1px solid rgba(255, 244, 228, 0.13); }
+html[data-theme="dark"] .nav-peek-title { color: #a5998c; }
+/* light: the same card on the app's own panel material */
+html[data-theme="light"] .nav-peek-card {
+  background: var(--panel); border: 1px solid var(--line); color: var(--ink);
+  box-shadow: 0 12px 24px -8px color-mix(in srgb, var(--ink) 26%, transparent), inset 0 1px 0 var(--seam-hi);
+}
+html[data-theme="light"] .nav-peek-caret { background: var(--panel); border-left: 1px solid var(--line); border-top: 1px solid var(--line); }
+html[data-theme="light"] .nav-peek-title { color: var(--muted); }
+
+.tab-pane { display: flex; flex-direction: column; min-width: 0; }
+.tab-pane.hidden { display: none; }

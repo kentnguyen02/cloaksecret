@@ -1,0 +1,180 @@
+
+/* =============================================================================
+   TOAST / A11Y / NARROW
+   ========================================================================== */
+
+.toast {
+  position: fixed; top: 96px; right: 22px;
+  transform: translateX(calc(100% + 22px));
+  background: var(--panel); color: var(--ink);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
+  border-radius: 10px; padding: 11px 16px;
+  font-size: 13px; box-shadow: var(--shadow-menu);
+  transition: transform .22s ease; z-index: 50;
+  max-width: 560px; text-align: left;
+}
+.toast.show { transform: translateX(0); pointer-events: none; }
+.toast .toast-action { pointer-events: auto; }
+.toast.toast-ok { border-left-color: var(--ok); }
+.toast.toast-warn { border-left-color: var(--warn); }
+.toast.toast-err { border-left-color: var(--danger); }
+.toast b { color: var(--ok); font-family: var(--mono); }
+.toast.toast-warn b, .toast.toast-err b { color: inherit; }
+
+/* Home notice line. The groove keeps its fixed height. */
+.hero-tools { display: flex; align-items: center; gap: 10px; min-width: 0; flex: none; }
+.hero .subtabs { margin-bottom: 0; }
+.toast-lane {
+  container: notices / inline-size;
+  display: flex; align-items: center; justify-content: flex-end;
+  flex: 1; min-width: 0; max-width: calc(var(--home-right, 100%) - var(--notice-gap, 30px));
+  --notice-rim: rgba(135, 87, 52, .44);
+}
+html[data-theme="dark"] .toast-lane { --notice-rim: rgba(229, 147, 111, .52); }
+.toast-strip {
+  /* Stay past the rightmost point of the curve. */
+  display: flex; align-items: center; gap: 7px; min-width: 0; height: 34px;
+  max-width: min(100%, 78ch, calc(var(--home-right, 100vw) - var(--notice-gap, 30px)));
+  padding: 3px 4px 3px 10px;
+  /* Complete rim with depth only on the right. */
+  border: 1px solid var(--notice-rim); border-radius: 11px;
+  background: color-mix(in srgb, var(--panel) 52%, transparent);
+  box-shadow: inset -2px 0 5px color-mix(in srgb, var(--ink) 9%, transparent);
+}
+html[data-theme="dark"] .toast-strip { box-shadow: inset -2px 0 6px rgba(0, 0, 0, .38); }
+.toast-strip[hidden], .toast-strip [hidden] { display: none; }
+.toast-strip[data-level="ok"] { --notice-mark: var(--ok); }
+.toast-strip[data-level="warn"] { --notice-mark: var(--warn); }
+.toast-strip[data-level="err"] { --notice-mark: var(--danger); }
+.toast-strip::before {
+  content: ""; flex: none; width: 3px; height: 14px; border-radius: 3px;
+  background: var(--notice-mark, var(--notice-rim));
+}
+/* The line opens the log. Keep the action and collapse buttons separate. */
+.toast-line {
+  display: flex; align-items: center; gap: 8px; min-width: 0; height: 26px;
+  margin: 0; padding: 0; background: none; border: 0; box-shadow: none;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.toast-line:hover .toast-text { text-decoration: underline; text-underline-offset: 3px; }
+.toast-line:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; border-radius: 6px; }
+.toast-time { font: 10.5px/1 var(--mono); color: var(--muted); flex: none; }
+.toast-text { font-size: 12px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.toast-text > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+#toast-repeat, #toast-unread { flex: none; white-space: nowrap; font: 600 10.5px/1.4 var(--mono); color: var(--muted); }
+#toast-repeat { color: var(--accent-text); }
+#toast-unread { padding-inline-start: 8px; border-left: 1px solid var(--notice-rim); }
+.toast-strip .toast-action {
+  flex: none; max-width: 32%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  margin: 0; padding: 0 8px; height: 24px; border-radius: 7px; font-weight: 600; line-height: 1.2;
+  background: transparent; border-color: var(--notice-rim); box-shadow: none; color: var(--ink);
+}
+.toast-strip .toast-action:hover { background: var(--panel); }
+.toast-collapse {
+  flex: none; background: none; border: 0; box-shadow: none; padding: 0; width: 22px; height: 24px;
+  color: var(--muted); font: 600 14px/1 var(--mono); cursor: pointer; border-radius: 6px;
+}
+.toast-collapse:hover { color: var(--ink); background: var(--chip); }
+.toast-collapse:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.toast-strip.collapsed .toast-line, .toast-strip.collapsed .toast-action { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .toast-text > span { animation: notice-in 180ms cubic-bezier(.22,.7,.24,1); }
+  @keyframes notice-in { from { opacity: .25; transform: translateY(3px); } }
+}
+@container notices (max-width: 460px) {
+  .toast-time { display: none; }
+  .toast-line, .toast-strip { gap: 5px; }
+}
+@container notices (max-width: 340px) {
+  #toast-unread { display: none; }
+  .toast-strip .toast-action { max-width: none; width: 25px; padding: 0; font-size: 0; }
+  .toast-strip .toast-action::before { content: '↗'; font: 14px/1 var(--mono); }
+}
+@container notices (max-width: 175px) {
+  .toast-strip { padding-inline: 5px 3px; gap: 3px; }
+  .toast-strip .toast-action, #toast-repeat { display: none; }
+  .toast-line::before { content: 'Notices'; font: 600 11px/1.2 var(--mono); }
+  .toast-text { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+}
+@container notices (max-width: 102px) {
+  .toast-line::before { content: '•••'; }
+}
+@container notices (max-width: 64px) {
+  .toast-strip:not(.collapsed) .toast-collapse { display: none; }
+}
+@media (max-width: 560px) {
+  #tab-home .hero { padding-inline: 9px; gap: 5px; --notice-gap: 12px; }
+  .hero .subtab { padding-inline: 6px; font-size: 11.5px; }
+}
+
+/* the log: the Add-an-app modal language, on the deepest surface */
+.toast-log-backdrop {
+  position: fixed; inset: 0; z-index: 80;
+  display: grid; place-items: center; padding: 20px;
+  background: color-mix(in srgb, var(--ink) 38%, transparent);
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+}
+.toast-log-backdrop[hidden] { display: none; }
+.toast-log {
+  width: min(560px, 100%); max-height: 86vh;
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 22px; border-radius: 20px;
+  background: var(--bg); color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 28px rgba(52, 34, 18, 0.18);
+}
+.toast-log-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.toast-log-head h3 { margin: 0; font-size: 16px; color: var(--ink); }
+.toast-log-close {
+  width: 28px; height: 28px; padding: 0; border-radius: 9px; cursor: pointer;
+  background: var(--chip); border: 1px solid var(--line); color: var(--muted);
+  font-size: 15px; line-height: 1;
+}
+.toast-log-close:hover { color: var(--accent-text); border-color: var(--accent-line); }
+.toast-log-sub { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.toast-log-list {
+  list-style: none; margin: 0; padding: 4px 6px; position: relative; flex: 1 1 auto;
+  max-height: 46vh; overflow-y: auto;
+  scrollbar-width: none; -ms-overflow-style: none; outline: none;
+}
+.toast-log-list::-webkit-scrollbar { display: none; }
+.toast-log-list:focus-visible { box-shadow: inset 0 0 0 2px var(--focus-ring); border-radius: 8px; }
+.toast-log-item {
+  display: flex; align-items: baseline; gap: 8px;
+  padding: 7px 8px; border-radius: 8px;
+  border-left: 2px solid transparent;
+  font-size: 12px;
+}
+.toast-log-item + .toast-log-item { border-top: 1px solid var(--line-soft); }
+.toast-log-item.toast-ok { border-left-color: var(--ok); }
+.toast-log-item.toast-warn { border-left-color: var(--warn); }
+.toast-log-item.toast-err { border-left-color: var(--danger); }
+.toast-log-item time { font: 10px/1.3 var(--mono); color: var(--dim); flex: none; }
+.toast-log-item .tli-msg { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.toast-log-item .toast-action { flex: none; margin: 0; white-space: nowrap; }
+@media (max-width: 520px) {
+  .toast-log { min-width: 0; padding: 16px; }
+  .toast-log-item { display: grid; grid-template-columns: 1fr auto; }
+  .toast-log-item .tli-msg { grid-area: 2 / 1 / 3 / -1; }
+}
+.toast-log-foot { display: flex; justify-content: flex-end; }
+.toast-log-clear {
+  background: none; border: 1px solid var(--line); border-radius: 999px;
+  color: var(--muted); font: 600 10.5px/1 var(--mono); padding: 5px 10px; cursor: pointer;
+}
+.toast-log-clear:hover { color: var(--danger); border-color: var(--danger); }
+
+footer {
+  margin-top: auto;
+  padding: 12px 20px;
+  font-size: 12px;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  position: relative;
+  z-index: 1;
+}
+footer a { color: var(--accent-text); }
+footer p { margin: 0 0 6px; }
+.footer-signature, .footer-links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.footer-brand { color: var(--brand-word-color); }

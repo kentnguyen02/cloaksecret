@@ -1,0 +1,121 @@
+
+/* =============================================================================
+   BASE
+   ========================================================================== */
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  background: var(--bg-canvas) fixed, var(--bg);
+  background-attachment: fixed;
+  color: var(--ink);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  /* the tabs rail must sit on the header's true center.
+     space-between only centers a middle child when the side blocks are equal
+     width (brand ≪ status pills pushed it left). 1fr auto 1fr pins it;
+   minmax(0, 1fr) lets the sides shrink so the wordmark can collapse. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  position: relative;
+  z-index: 2;
+}
+
+header .brand { justify-self: start; }
+header .header-right { justify-self: end; }
+.brand { display: flex; align-items: center; min-width: 0; }
+.brand h1 { font-size: 17px; margin: 0; white-space: nowrap; }
+.brand-ico {
+  width: 34px; height: 34px; border-radius: var(--r-ctrl);
+  display: grid; place-items: center; flex: none;
+  color: var(--accent-ink);
+}
+/* gold C icon (raster) fills the whole brand chip; PNG corners are transparent */
+.brand-ico { background: transparent; box-shadow: none; overflow: hidden; }
+.brand-ico img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: var(--r-ctrl); }
+
+.header-right { display: flex; align-items: center; }
+
+/* compact always-visible service pill: state dot only, NO scan time (owner spec) */
+/* The ONE connection indicator: the former big hero pill,
+   now compact in the app header. Full honest line + the animation (spinner whilst
+   connecting → tick → first-visit glow). The small duplicate chip is retired. */
+#navbar-check {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 12.5px; font-weight: 600;
+  /* the chip is back ("bring the chip back") — the exact pre-9027c27
+     values, the build in his crop. Still a status span, never a control. */
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--panel-deep);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  box-shadow: var(--sh-btn);
+  min-height: 28px;
+  white-space: nowrap;
+}
+#navbar-check .navbar-check-spin {
+  width: 11px; height: 11px; flex: none;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  border-top-color: var(--accent);
+  animation: navbar-check-spin 0.9s linear infinite;
+}
+@keyframes navbar-check-spin { to { transform: rotate(360deg); } }
+#navbar-check .navbar-check-tick { display: none; color: var(--ok); }
+#navbar-check[data-state="ok"] {
+  background: var(--ok-soft);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+#navbar-check[data-state="ok"] .navbar-check-spin { display: none; }
+#navbar-check[data-state="ok"] .navbar-check-tick { display: inline-flex; }
+#navbar-check[data-state="error"] {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+  font-size: 11.5px;
+}
+#navbar-check[data-state="error"] .navbar-check-spin { display: none; }
+#navbar-check[data-state="error"] .navbar-check-tick { display: none; }
+#navbar-check[data-state="restarting"] {
+  border-color: var(--accent-line);
+}
+/* the one restrained glow on the connecting→tick moment (contract §7) */
+#navbar-check.just-connected { animation: navbar-check-glow 1.4s ease-out 1; }
+@keyframes navbar-check-glow {
+  0% { box-shadow: 0 0 0 0 var(--ok-glow); }
+  100% { box-shadow: 0 0 0 8px transparent; }
+}
+/* first-load prune: the honest line shows on load, then the
+   words collapse to zero width and the chip shrinks to the tick, saving navbar
+   space. The text stays in the DOM; the aria-label carries the full status. */
+#navbar-check-text { overflow: hidden; white-space: nowrap; }
+#navbar-check.pruned { padding: 5px 8px; gap: 0; }
+#navbar-check.pruned #navbar-check-text {
+  max-width: 0; opacity: 0; margin: 0; padding: 0;
+}
+#navbar-check:not(.pruned) #navbar-check-text {
+  transition: max-width .28s ease, opacity .28s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  #navbar-check, #navbar-check-text, #navbar-check.pruned #navbar-check-text { transition: none; }
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  z-index: 1;
+}
+
+.muted { color: var(--muted); }
+.small { font-size: 11px; padding: 3px 8px; }
+.small-note { font-size: 11px; color: var(--muted); margin: 6px 0 0; }
+.hidden { display: none; }

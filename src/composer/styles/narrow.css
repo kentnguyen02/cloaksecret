@@ -1,0 +1,48 @@
+
+/* narrow windows: the lane indent + fixed lanes overflows — drop the indent,
+   let the lanes wrap instead (ratified narrow check) */
+@media (max-width: 1160px) {
+  tr.dash-detail > td, tr.unassigned > td, tr.dash-extra > td { padding-left: 10px; }
+  /* id-scoped so these beat the per-table width mirrors above */
+  #dash-table .detail-inner,
+  #unassigned-table .detail-inner { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+}
+
+.pchip-muted { color: var(--muted); font-style: italic; }
+
+/* Drift (i) icon + hover notice (owner spec 2026-11-14): icon only under the errored
+   key's row; the words (with [doc]) appear while the cursor is on the (i). */
+.drift-i { position: relative; display: inline-block; margin-top: 6px; cursor: help; }
+.drift-i-dot {
+  display: inline-block; padding: 1px 7px; border-radius: 999px;
+  font-size: 11px; font-weight: 700;
+  color: var(--amber, #7a4b08); background: var(--amber-soft, rgba(122, 75, 8, .12));
+  border: 1px solid var(--amber, #7a4b08);
+}
+.drift-i-pop {
+  /* opens LEFTWARD (owner report 2026-12-03): the (i) sits in the row's rightmost lane, so a
+     left-anchored popup extended past the table edge and forced a horizontal scrollbar. */
+  display: none; position: absolute; right: 0; bottom: calc(100% + 6px);
+  min-width: 260px; max-width: 380px; padding: 10px 12px; z-index: 40;
+  font-size: 12.5px; line-height: 1.5; border-radius: 10px;
+  background: var(--panel, #fff); color: var(--ink, #1c1c1c);
+  border: 1px solid var(--amber, #7a4b08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .14);
+}
+.drift-i-pop .doc-link, .drift-i-pop button { font-size: 12px; }
+.drift-i:hover .drift-i-pop, .drift-i:focus .drift-i-pop { display: block; }
+.pchip-toggle { cursor: pointer; }
+
+/* One obvious next action: the why + what-to-do
+   line under the overview's primary/secondary buttons. */
+.overview-why { margin-top: 8px; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+.overview-why:empty { display: none; }
+/* Unassigned one-liner: the why, without any new controls (no bulk friction). */
+@media (max-width: 420px) {
+  .stored-panel .stored-head-actions, .stored-panel .search-box { min-width:0; max-width:100%; }
+  .stored-panel .search-box input { min-width:0; width:100%; }
+  #baseurl-text { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+  .vault-stats { grid-template-columns:minmax(0,1fr); gap:6px; }
+  .vault-stats .stat { padding:8px 12px; }
+}
+.unassigned-hint { margin: 2px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }

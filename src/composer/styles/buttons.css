@@ -1,0 +1,123 @@
+
+/* =============================================================================
+   BUTTONS — clay system on the primary/danger classes; secondary/default get
+   the soft neumorphic extrusion (light theme). 6 states: hover / active /
+   pressed / on / disabled / focus ring.
+   ========================================================================== */
+
+button {
+  font: inherit;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  padding: 7px 14px;
+  cursor: pointer;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--sh-btn);
+}
+button.primary {
+  background: var(--clay-primary-bg);
+  /* a transparent 1px border keeps the outer box identical to the secondary buttons */
+  border: 1px solid transparent;
+  color: var(--accent-ink);
+  box-shadow: var(--sh-clay-primary-btn);
+  font-weight: 600;
+}
+button.primary:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
+button.primary:active:not(:disabled) { transform: translateY(1px); box-shadow: var(--sh-press); }
+button.primary:disabled {
+  /* 7A inert clay: no gradient, no shadow, still a button shape
+     but visibly not one you can press. */
+  opacity: 1; cursor: not-allowed; box-shadow: none; transform: none; font-weight: 600;
+  background: #d8c3b2; color: #8a7364; border-color: #c9b3a1;
+  background-blend-mode: normal;
+}
+html[data-theme="dark"] button.primary:disabled {
+  background: #3a2e28; color: #8f7c70; border-color: #4a3a32;
+}
+button.secondary { color: var(--muted); }
+button.secondary:hover:not(:disabled) { color: var(--ink); border-color: var(--accent-line); }
+button.secondary:active:not(:disabled) { transform: translateY(1px); box-shadow: var(--sh-neu-in); }
+button.danger { background: var(--danger); border-color: var(--danger); color: var(--accent-ink); }
+button:disabled { opacity: 0.6; cursor: default; }
+
+/* Shield switch in the header — the MASTER control:
+   ON = the Shield process runs in this session (tray icon) + armed; OFF =
+   stopped (tray icon gone). Honest states: on / off / not-running /
+   starting… / stopping… Liveness always wins the display. */
+.shield-switch {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--panel); border: 1px solid var(--line);
+  padding: 4px 10px 4px 6px; border-radius: 999px;
+}
+.shield-track {
+  width: 30px; height: 16px; border-radius: 999px;
+  background: var(--muted-bg); border: 1px solid var(--line);
+  display: inline-flex; align-items: center; padding: 1px;
+  transition: background 0.15s ease;
+}
+.shield-knob {
+  width: 12px; height: 12px; border-radius: 50%;
+  background: var(--dim); transition: transform 0.15s ease, background 0.15s ease;
+}
+.shield-switch[aria-pressed="true"] .shield-track { background: var(--ok-soft); border-color: var(--ok); }
+.shield-switch[aria-pressed="true"] .shield-knob { transform: translateX(14px); background: var(--ok); }
+.shield-switch[aria-pressed="true"] .shield-label { color: var(--ok); font-weight: 600; }
+.shield-switch[data-state="starting"] .shield-track,
+.shield-switch[data-state="stopping"] .shield-track { background: var(--warn-soft); border-color: var(--warn); }
+.shield-switch[data-state="starting"] .shield-knob,
+.shield-switch[data-state="stopping"] .shield-knob { background: var(--warn); }
+.shield-switch[data-state="starting"] .shield-label,
+.shield-switch[data-state="stopping"] .shield-label { color: var(--warn); font-weight: 600; }
+/* Audit 2026-11-10 #2: Shield OFF is the most important fact in a security tool — the
+   old grey OFF read exactly like a disabled setting. OFF / not-running get the danger
+   treatment (not protecting = red); retry stays amber (uncertain, not known-off). */
+.shield-switch[data-state="off"] .shield-track,
+.shield-switch[data-state="not-running"] .shield-track { background: var(--danger-soft); border-color: var(--danger); }
+.shield-switch[data-state="off"] .shield-knob,
+.shield-switch[data-state="not-running"] .shield-knob { background: var(--danger); }
+.shield-switch[data-state="off"] .shield-label { color: var(--danger); font-weight: 600; }
+.shield-switch[data-state="not-running"] .shield-label { color: var(--danger); font-weight: 600; font-style: italic; }
+.shield-switch[data-state="unknown"] .shield-track { background: var(--warn-soft); border-color: var(--warn); }
+.shield-switch[data-state="unknown"] .shield-knob { background: var(--warn); }
+.shield-switch[data-state="unknown"] .shield-label { color: var(--warn); font-weight: 600; font-style: italic; }
+.shield-switch[data-state="retry"] .shield-track { background: var(--warn-soft); border-color: var(--warn); }
+.shield-switch[data-state="retry"] .shield-knob { background: var(--warn); }
+.shield-switch[data-state="retry"] .shield-label { color: var(--warn); font-weight: 600; }
+.shield-label { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+/* Icon-only theme toggle (, from the glass-light-toggle
+   experiment): frosted pill, edge-lit; the knob slides sun-left ↔ moon-right and the
+   two icons crossfade. Neutral rim only — no colored halos. */
+.theme-toggle {
+  position: relative;
+  width: 40px; height: 24px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--well-bg);
+  box-shadow: var(--sh-btn), inset 0 1px 0 0 rgba(255, 255, 255, 0.55);
+  cursor: pointer;
+  flex: none;
+}
+.theme-toggle .tt-knob {
+  position: absolute; top: 1px; left: 1px;
+  width: 20px; height: 20px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 3px rgba(44, 33, 24, 0.18);
+  transition: transform 0.25s ease;
+}
+.theme-toggle .tt-sun { color: var(--warn); opacity: 0; transition: opacity 0.2s ease; }
+.theme-toggle .tt-moon { color: var(--dim); opacity: 1; position: absolute; transition: opacity 0.2s ease; }
+html[data-theme="dark"] .theme-toggle {
+  background: var(--well-bg);
+  box-shadow: var(--sh-btn), inset 0 1px 0 0 rgba(255, 255, 255, 0.10);
+}
+html[data-theme="dark"] .theme-toggle .tt-knob { transform: translateX(16px); }
+html[data-theme="dark"] .theme-toggle .tt-sun { opacity: 1; color: var(--well-text); }
+html[data-theme="dark"] .theme-toggle .tt-moon { opacity: 0; }
+
+/* focus ring everywhere (terracotta in light, ocean blue in dark) */
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 4px; }

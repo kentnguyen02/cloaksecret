@@ -1,0 +1,99 @@
+
+/* ---------------------------------------------------------------------------
+   OCEAN DARK (dark) — same token names, swapped values only. This is the ONLY
+   theme with the near-black OLED well treatment.
+   --------------------------------------------------------------------------- */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #040814;
+  --bg-canvas:
+    radial-gradient(ellipse 80% 52% at 20% 8%, rgba(36, 56, 108, 0.16), transparent 58%),
+    radial-gradient(ellipse 70% 48% at 84% 18%, rgba(44, 62, 114, 0.12), transparent 56%),
+    radial-gradient(ellipse 70% 58% at 50% 96%, rgba(18, 32, 68, 0.18), transparent 64%),
+    linear-gradient(180deg, #040814 0%, #070e20 48%, #040917 100%);
+  --panel: rgba(20, 26, 40, 0.89);
+  --panel-deep: #0f1524;
+  --ink: #d8d0c6;
+  --brand-word-color: #d68f58;
+  --update-face: var(--brand-word-color);
+  --update-ink: var(--bg);
+  --muted: #8896b0;
+  --dim: #65738e;
+  --line: rgba(148, 168, 206, 0.2);
+  --line-soft: rgba(148, 168, 206, 0.12);
+  --muted-bg: rgba(148, 168, 206, 0.08);
+  --chip: #1a2030;
+
+  --neu-hi: rgba(210, 224, 245, 0.06);
+  --neu-lo: rgba(0, 0, 0, 0.5);
+  --sh-chassis: 0 14px 32px rgba(0, 0, 0, 0.42);
+  --sh-btn: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --sh-chip: none;
+  --sh-neu-in: inset 0 3px 8px rgba(0, 0, 0, 0.5);
+  --sh-field: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+  --sh-press: inset 0 3px 8px rgba(0, 0, 0, 0.4);
+  --seam: rgba(148, 168, 206, 0.14);
+  --seam-hi: rgba(0, 0, 0, 0.4);
+
+  /* Midnight Copper accent family (owner combo 2026-12-01) */
+  --accent: #cf724d;
+  --accent-ink: #fff8f3;
+  --accent-soft: rgba(214, 120, 82, 0.16);
+  --accent-line: rgba(229, 147, 111, 0.4);
+  --clay-primary-bg:
+    var(--clay-grain) 0 0 / 180px 180px repeat,
+    radial-gradient(130% 150% at 28% 12%, rgba(255, 196, 168, .14) 0%, rgba(255, 196, 168, 0) 48%),
+    linear-gradient(165deg, #b05e3c 0%, #8f4728 52%, #6f321b 100%);
+  --update-bg: #b55938;
+  --sh-clay-primary-btn:
+    inset 0 2px 3px rgba(255, 255, 255, 0.28),
+    inset 0 -5px 8px rgba(0, 0, 0, 0.35),
+    0 3px 11px rgba(120, 45, 20, 0.4);
+  --focus-ring: #e5936f;
+
+  --ok: #79cfa9;
+  --ok-soft: rgba(109, 201, 164, 0.14);
+  --danger: #e48492;
+  --danger-soft: rgba(223, 131, 148, 0.14);
+  --warn: #e2be84;
+  --warn-soft: rgba(229, 178, 108, 0.14);
+  --amber: #e89d7c;                    /* drift (i) tokens — Midnight Copper pair */
+  --amber-soft: rgba(229, 147, 111, 0.14);
+  --info: #7ccce0;                     /* Ready keeps the cool ice-cyan (spec §6 note) */
+  --info-soft: rgba(124, 204, 224, 0.14);
+  --ok-glow: rgba(109, 201, 164, 0.55);
+  --warn-glow: rgba(212, 166, 92, 0.5);
+
+  /* Smoked Copper OLED wells: near-black in the DARK theme only */
+  --well-bg: #0d111b;
+  --well-line: rgba(164, 178, 208, 0.12);
+  --well-text: #c4bcb1;
+  --well-muted: #8a95ab;
+  --feed-bubble: #141926;
+  --mark-raw-fg: #e495a4;
+  --mark-ok-fg: #79cfa9;
+  --sh-well: inset 0 4px 12px rgba(0, 0, 0, 0.72);
+
+  --shadow-menu: 0 6px 20px rgba(0, 0, 0, 0.55);
+
+  --star-display: block;
+}
+
+/* sparse static star field — Ocean Dark only */
+.stars {
+  display: var(--star-display);
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, var(--accent-ink), transparent),
+    radial-gradient(1px 1px at 34% 62%, var(--ink), transparent),
+    radial-gradient(1.5px 1.5px at 58% 28%, var(--accent-ink), transparent),
+    radial-gradient(1px 1px at 79% 74%, var(--ink), transparent),
+    radial-gradient(1px 1px at 91% 12%, var(--accent-ink), transparent),
+    radial-gradient(1.5px 1.5px at 22% 86%, var(--ink), transparent);
+  background-size: 420px 380px;
+  opacity: 0.5;
+}

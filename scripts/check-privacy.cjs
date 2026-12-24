@@ -70,7 +70,10 @@ function contentProblem(name, text) {
     const composerHomeRoute = (name === 'src/composer/index.html' || name === 'src/service/composerStatic.js' ||
       name === 'test/unit/serviceControls.test.js' || name === 'test/architecture/privacy.test.js') &&
       match[0] === ['', 'home', 'index.js'].join('/') && text.slice(match.index - 8, match.index) === 'features';
-    if (composerHomeRoute) continue;
+    const composerHomeStyle = (name === 'src/service/composerStyles.js' || name === 'test/unit/composerStyles.test.js') &&
+      (match[1] === 'style.css' || match[1] === 'overview.css') &&
+      text.slice(match.index - 9, match.index + match[0].length + 1) === ["'features", 'home', match[1] + "'"].join('/');
+    if (composerHomeRoute || composerHomeStyle) continue;
     if (!examples.has(match[1].toLowerCase()) && !/^\d+$/.test(match[1])) return 'personal directory';
   }
   const normalized = text.replace(/\\+/g, '/');

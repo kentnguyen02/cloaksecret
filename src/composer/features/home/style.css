@@ -1,0 +1,238 @@
+
+/* =============================================================================
+   HERO — brand line + the BIG service pill (owner verbatim spec, contract §3)
+   ========================================================================== */
+
+.hero {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  box-shadow: var(--sh-chassis);
+  padding: 18px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.hero-title { font-size: 21px; font-weight: 700; margin: 0; }
+/* =============================================================================
+   HOME — ONE neumorphic chassis ("the 3 components of
+   the home must be link together as a whole... it look better than bento").
+   The composer, protection overview and warn strip are SECTIONS of one soft
+   extruded body; sections are separated by subtle inset seams (one dark
+   hairline + one light hairline = a groove), never by card gaps. Narrow
+   viewports stack the sections, each keeping a visible seam so they never blur
+   into one blob.
+   ========================================================================== */
+
+.chassis {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: stretch;
+  background: var(--panel);
+  border-radius: var(--r-panel);
+  box-shadow: var(--sh-chassis);
+  overflow: hidden; /* section tints never poke past the soft corners */
+}
+.sec-composer { grid-column: span 7; }
+/* the overview tile hugs its own content. Without
+   align-self it stretches to the App Connect tile's height and the
+   margin-top:auto actions row (Cloak all / Repair / scan strip) gets pushed
+   to the bottom, leaving a big gap under the stat tiles. */
+.sec-overview { grid-column: span 5; align-self: start; }
+.sec-warn { grid-column: 1 / -1; }
+
+.chassis-sec {
+  position: relative;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.chassis-sec h2 { font-size: 15px; margin: 0; }
+.tile-actions { display: flex; gap: 8px; margin-top: auto; }
+.tile-actions > button { flex: 1; }
+
+/* seams: a groove drawn on a pseudo-element so animations (flash) never eat it */
+.chassis-sec::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sec-composer::before {
+  box-shadow: inset -1px 0 0 var(--seam), inset -2px 0 0 var(--seam-hi);
+}
+.sec-warn::before {
+  box-shadow: inset 0 1px 0 var(--seam), inset 0 2px 0 var(--seam-hi);
+}
+@media (max-width: 1080px) {
+  .sec-composer { grid-column: 1 / -1; }
+  .sec-overview { grid-column: 1 / -1; }
+  .sec-composer::before {
+    box-shadow: inset 0 -1px 0 var(--seam), inset 0 -2px 0 var(--seam-hi);
+  }
+}
+
+/* --- dual-well composer: LIGHT neumorphic inset wells (the two
+       dark rectangles die in light mode; OLED survives only in Ocean Dark).
+       Micro-labels sit ABOVE their own well, left-aligned to it, exactly the
+       width of the well block (mono, uppercase, letterspaced; the hint rides
+       right after the label, never justified across the full split). --- */
+
+.well-block { display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1; }
+/* Sentence-case pane headings: plain words, one
+   line each — the uppercase mono micro-label style is retired. */
+.well-label {
+  display: flex; align-items: baseline; justify-content: flex-start; gap: 10px;
+  font-size: 12.5px; line-height: 1.4; font-weight: 600;
+  color: var(--ink);
+}
+.well {
+  background: var(--well-bg);
+  color: var(--well-text);
+  border: 1px solid var(--well-line);
+  border-radius: var(--r-well);
+  box-shadow: var(--sh-well);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+/* the ONE dark high-contrast line: a THIN 1.5px frame around the editable well
+   in light mode — an accent, not a dominating border (owner screenshots). */
+/* no dark border lines — depth comes from the inset shadow pair. */
+.well-edit { border: none; }
+/* wells back at their natural 170px floor — the stretch-fill
+   is RETIRED (the gap reads better to the owner); the dead space above the buttons stays. */
+/* Placeholders read as EXAMPLES, never as content: plain —
+   no italic — and one step back from the ink. The color stays at/above the 4.5:1 floor
+   (a lighter grey would fail WCAG AA), so the recession comes from tone + one line. */
+/* Shortcut hint removed */
+
+/* (i) reveals the hidden overview warning */
+.info-btn {
+  border-radius: 999px; width: 22px; min-width: 22px; height: 22px; padding: 0;
+  font-style: italic; font-weight: 700; line-height: 1;
+}
+
+/* --- overview: 4 stat filter tiles (Home + Vault) — extruded soft toggles,
+       pressed = pressed INTO the surface --- */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.stat {
+  appearance: none;
+  text-align: left;
+  cursor: pointer;
+  /* demo tile, demo shape + explicit outline + soft float */
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+  padding: 16px 18px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--panel);
+  box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.28), 0 2px 6px -2px rgba(0, 0, 0, 0.14);
+  color: var(--ink);
+  font: inherit;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+/* dark tiles take the demo's own stat-tile gradient (Midnight Copper spec §1) */
+html[data-theme="dark"] .stat {
+  background: linear-gradient(180deg, rgba(25, 33, 50, 0.85) 0%, rgba(20, 27, 42, 0.9) 100%);
+  border-color: rgba(148, 168, 198, 0.1);
+}
+.stat:hover { transform: translateY(-1px); }
+.stat[aria-pressed="true"] {
+  box-shadow: var(--sh-neu-in), 0 0 0 1.5px var(--accent);
+  transform: none;
+}
+.stat-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12.5px; font-weight: 700; }
+.stat b { font: 700 24px/1.1 var(--mono); }
+.vault-stats .stat b { font-size: 26px; }
+.vault-stats .stat-top { font-size: 13.5px; }
+.vault-stats .stat .sub { font-size: 12px; margin-top: 2px; }
+.stat .sub { font-size: 11.5px; color: var(--muted); }
+
+/* gentle wake, light only: the label recedes into a
+   kicker. The tile shadow, numeral size and focus ring were rolled back on
+   request. */
+html:not([data-theme="dark"]) .stat-top {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.stat--r b { color: var(--danger); }
+.stat--g b { color: var(--ok); }
+.stat--a b { color: var(--warn); }
+.stat--m b { color: var(--accent); }
+/* Unassigned is a saved-key total, not a warning: info tone, never danger/amber. */
+.stat--i b { color: var(--info); }
+
+/* the 5th tile takes the full row instead of leaving a dead half-cell */
+.stat--full { grid-column: 1 / -1; }
+
+/* --- service line inside the Overview section (diagnostics + restart live here) --- */
+.svc-line {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+}
+.svc-health { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+.svc-actions { display: flex; gap: 6px; }
+
+.diag-card {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 10px 12px;
+  background: var(--panel-deep);
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctrl);
+  box-shadow: var(--sh-btn);
+  font-size: 12.5px;
+}
+.diag-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.diag-row .diag-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.diag-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.diag-dot.diag-ok { background: var(--ok); }
+.diag-dot.diag-warn { background: var(--warn); }
+.diag-dot.diag-fail { background: var(--danger); }
+.diag-note { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+.diag-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; }
+
+/* --- warn strip: the chassis's bottom seam section (no own card chrome).
+       Its single Fix control is a FOCUS LINK (scroll + flash the Overview
+       Fix-all) — never a second fix action. --- */
+.warn-strip {
+  position: relative; /* anchors the .sec-warn seam pseudo-element */
+  min-width: 0;
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+  padding: 12px 18px;
+  background: var(--warn-soft);
+  color: var(--ink);
+  font-size: 13px;
+}
+.warn-strip b { color: var(--warn); }
+.warn-strip.hidden { display: none; }
+.warn-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.warn-link {
+  background: none; border: none; box-shadow: none;
+  color: var(--warn); font-weight: 700; cursor: pointer;
+  text-decoration: underline; font: inherit;
+  padding: 4px 6px;
+}
+.warn-link:hover { color: var(--ink); }
+.warn-strip.flash, #tile-overview.flash { animation: warn-flash 1.2s ease-out 1; }
+/* Audit 2026-11-10 #7: the revocation honesty line was the quietest text on the page
+   (11px muted inside the strip). Body size in ink — "Revoke it in the provider console"
+   reads with the weight its risk deserves. */
+.warn-strip .small-note { font-size: 13px; color: var(--ink); margin-top: 2px; }
+@keyframes warn-flash {
+  0% { box-shadow: 0 0 0 0 var(--warn-glow); }
+  100% { box-shadow: 0 0 0 12px transparent; }
+}

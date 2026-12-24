@@ -2,6 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { readComposerStyles } = require('./composerStyles');
 
 const COMPOSER_DIR = path.join(__dirname, '..', 'composer');
 
@@ -37,7 +38,7 @@ const STATIC_FILES = {
   '/features/vault/credentials.js': ['features/vault/credentials.js', 'text/javascript; charset=utf-8'],
   '/features/vault/rows.js': ['features/vault/rows.js', 'text/javascript; charset=utf-8'],
   '/features/vault/index.js': ['features/vault/index.js', 'text/javascript; charset=utf-8'],
-  '/style.css': ['style.css', 'text/css; charset=utf-8'],
+  '/style.css': [readComposerStyles, 'text/css; charset=utf-8'],
   '/icon.png': ['icon.png', 'image/png'],
   // the LOAK wordmark's typeface is self-hosted (OFL, see assets/OFL.txt)
   '/docs': ['docs/index.html', 'text/html; charset=utf-8'],
@@ -57,10 +58,11 @@ const STATIC_FILES = {
 function handleComposerStatic(req, res, url, sendJson) {
   const entry = STATIC_FILES[url.pathname];
   if (!entry || (req.method !== 'GET' && req.method !== 'HEAD')) return sendJson(res, 404, { error: 'not_found' });
-  const [file, type] = entry;
+  const [asset, type] = entry;
   try {
-    let content = fs.readFileSync(path.join(COMPOSER_DIR, file));
-    if (file.startsWith('docs/') && file.endsWith('.html')) {
+    const isFile = typeof asset === 'string';
+    let content = isFile ? fs.readFileSync(path.join(COMPOSER_DIR, asset)) : asset();
+    if (isFile && asset.startsWith('docs/') && asset.endsWith('.html')) {
       const dashboard = fs.readFileSync(path.join(COMPOSER_DIR, 'index.html'), 'utf8');
       const word = dashboard.match(/<h1 class="brand-word"[^>]*>([\s\S]*?)<\/h1>/);
       if (word) content = Buffer.from(content.toString().replace('<span class="doc-word">Cloak</span>', () =>

@@ -1,7 +1,6 @@
 'use strict';
 
-// Dead-selector check: every class and id that src/composer/style.css
-// names in a SELECTOR must be used by the app DOM — the markup (index.html) or the JS
+// Every class and id in a Composer selector must appear in the markup or the JS
 // (the Composer entry and its loaded UI scripts). CSS whose elements no longer exist survived earlier cleanups
 // because nothing checked it (the syntax check only parses). This check went red first on
 // the orphan set before the sweep landed.
@@ -19,9 +18,10 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { STYLE_FILES } = require('../src/service/composerStyles');
 
 const ROOT = path.join(__dirname, '..');
-const CSS_FILE = path.join(ROOT, 'src', 'composer', 'style.css');
+const COMPOSER_DIR = path.join(ROOT, 'src', 'composer');
 const DOM_FILES = [
   path.join(ROOT, 'src', 'composer', 'index.html'),
   path.join(ROOT, 'src', 'composer', 'composer.js'),
@@ -61,29 +61,33 @@ function productivePrefixes(dom) {
 }
 
 function run() {
-  const css = fs.readFileSync(CSS_FILE, 'utf8');
   const html = fs.readFileSync(DOM_FILES[0], 'utf8');
   const uiScripts = [...html.matchAll(/<script\s+src="(\/(?:features|components|layout|state|api)\/[\w/-]+\.js)"/g)]
-    .map((match) => path.join(path.dirname(CSS_FILE), match[1].slice(1)));
+    .map((match) => path.join(COMPOSER_DIR, match[1].slice(1)));
   const dom = [html, ...DOM_FILES.slice(1).concat(uiScripts).map((file) => fs.readFileSync(file, 'utf8'))].join('\n');
-  const names = selectorNames(css);
   const prefixes = productivePrefixes(dom);
   const orphans = [];
-  for (const [name, line] of names) {
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const used = new RegExp(`(?<![\\w-])${escaped}(?![\\w-])`).test(dom)
-      || [...prefixes].some((p) => name.startsWith(p));
-    if (!used) orphans.push({ name, line });
+  const checked = new Set();
+  for (const relative of STYLE_FILES) {
+    const css = fs.readFileSync(path.join(COMPOSER_DIR, relative), 'utf8');
+    const names = selectorNames(css);
+    for (const [name, line] of names) {
+      checked.add(name);
+      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const used = new RegExp(`(?<![\\w-])${escaped}(?![\\w-])`).test(dom)
+        || [...prefixes].some((p) => name.startsWith(p));
+      if (!used) orphans.push({ file: relative, name, line });
+    }
   }
   if (orphans.length) {
-    console.error(`[css-usage] ${orphans.length} selector name(s) in style.css have no DOM use:`);
-    for (const o of orphans.sort((a, b) => a.line - b.line)) {
-      console.error(`  style.css:${o.line}  .${o.name} / #${o.name}`);
+    console.error(`[css-usage] ${orphans.length} selector name(s) have no DOM use:`);
+    for (const o of orphans.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line)) {
+      console.error(`  ${o.file}:${o.line}  .${o.name} / #${o.name}`);
     }
     console.error('[css-usage] Remove unused selectors or include them in the UI.');
     process.exit(1);
   }
-  console.log(`[css-usage] all ${names.size} selector names in style.css are used by Composer`);
+  console.log(`[css-usage] all ${checked.size} selector names across ${STYLE_FILES.length} Composer stylesheets are used by Composer`);
 }
 
 if (require.main === module) run();
