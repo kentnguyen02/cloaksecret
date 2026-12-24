@@ -11,7 +11,7 @@ const { readLedger, forgetApp } = require('../appLedger');
 const NEXT = require('../http/next');
 
 function createConnectionsRoutes({
-  logger, sendJson, connectionState, composerValue, resolveUpstreamBinding, syncSecrets, secretsById,
+  logger, sendJson, connectionState, composerValue, repairCapturedEndpoint, resolveUpstreamBinding, syncSecrets, secretsById,
   registry, assertPublicDestination, options, isUnresolvedOnly, store, redactor, installApps,
   historyStore, clipboard, scanResultCache, withKnownApps, refreshScan, scanWithConnections, ctx,
   dataDir, scanApps, buildVaultView, keyIdSecret, scanRootsFor, modelCalls, deleteCredentialRecord,
@@ -31,6 +31,7 @@ function createConnectionsRoutes({
       if (!rb.ok) return sendJson(res, 413, { error: 'body_too_large' });
       let payload;
       try { payload = JSON.parse(rb.buffer.toString('utf8')); } catch { return sendJson(res, 400, { error: 'invalid_json' }); }
+      await repairCapturedEndpoint(payload, scope);
       const value = composerValue(payload, scope);
       if (payload?.captureId && !value) return sendJson(res, 409, { error: 'capture-or-destination-changed' });
       const appIds = Array.isArray(payload && payload.apps) ? payload.apps.map(String) : [];

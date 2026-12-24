@@ -5,8 +5,7 @@
 // never binds, it waits behind the keyboard-verified tray confirm.
 
 const RESERVED_NAMES = new Set(['generic', 'openai', 'anthropic', 'google', 'mock-provider', '__proto__', 'constructor', 'prototype']);
-// the proxy re-adds /v1/... from the app path, so a bound baseUrl must not carry it.
-const STRIP_SUFFIXES = ['/chat/completions', '/completions', '/messages', '/embeddings', '/models', '/v1beta', '/v1', '/mcp'];
+const STRIP_SUFFIXES = ['/chat/completions', '/completions', '/messages', '/embeddings', '/models'];
 
 function extractVendorEndpoint(text) {
   if (typeof text !== 'string' || text.length > 65536) return null;

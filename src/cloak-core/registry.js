@@ -275,7 +275,7 @@ class Registry {
   // bind a validated upstream destination at cloak time (universal routing 2026-11-05). a binding is
   // locked once the credential has been USED (usage.count > 0); a never-used one is a cloak-time mistake
   // and may be corrected, returning { ok: true, rebound: true }.
-  setUpstream(id, upstream) {
+  setUpstream(id, upstream, { expectedBaseUrl } = {}) {
     this._refreshIfChanged();
     if (!this.records.get(id)) return null;
     this._syncUsage();
@@ -292,6 +292,10 @@ class Registry {
     };
     let result = null;
     const next = this._mutateRecord(id, (rec) => {
+      if (expectedBaseUrl !== undefined && (rec.status !== 'active' || rec.upstream?.baseUrl !== expectedBaseUrl)) {
+        result = { ok: false, reason: 'destination-changed' };
+        return rec;
+      }
       if (rec.upstream && rec.upstream.baseUrl !== upstream.baseUrl) {
         const tally = this.usage.get(id);
         const used = (tally && Number.isInteger(tally.count) && tally.count > 0)

@@ -13,7 +13,7 @@ const NEXT = require('../http/next');
 function createCredentialsRoutes({
   logger, sendJson, vaultDamagedCount, demo, registry, maxCredentials, customProviders, store,
   secretsById, redactor, savedForSetup, ctx, copied, scrubLimiter, callerKey, syncSecrets, swapLimiter,
-  composerValue, resolveUpstreamBinding, assertPublicDestination, isUnresolvedOnly, fireDecoyHit,
+  composerValue, repairCapturedEndpoint, resolveUpstreamBinding, assertPublicDestination, isUnresolvedOnly, fireDecoyHit,
   historyStore,
 }) {
   return async function route(req, res, url, scope) {
@@ -178,6 +178,7 @@ function createCredentialsRoutes({
       let payload;
       try { payload = JSON.parse(rb.buffer.toString('utf8')); } catch { return sendJson(res, 400, { error: 'invalid_json' }); }
       const { provider } = payload || {};
+      await repairCapturedEndpoint(payload, scope);
       const value = composerValue(payload, scope);
       if (payload?.captureId && !value) return sendJson(res, 409, { error: 'capture-or-destination-changed' });
       if (typeof value !== 'string' || value.length === 0 || value.length > MAX_SECRET_CHARS) {

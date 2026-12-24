@@ -3,6 +3,86 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startTestService, scopeFetch } = require('../helpers/servers');
 
+for (const legacy of [false, true]) test('isolated Shield uses the same endpoint through Hermes install and proxy (legacy: ' + legacy + ')', async t => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { Readable } = require('node:stream');
+  const { makeTempDir } = require('../helpers/servers');
+  const { FakeHelper } = require('../helpers/fakeHelper');
+  const { Shield } = require('../../src/shield/shield');
+  const { ShieldVault } = require('../../src/shield/vault');
+  const root = makeTempDir();
+  const hermes = path.join(root, 'AppData', 'Local', 'hermes');
+  fs.mkdirSync(hermes, { recursive: true });
+  const envFile = path.join(hermes, '.env');
+  fs.writeFileSync(envFile, '');
+  fs.writeFileSync(path.join(hermes, 'config.yaml'), 'model: {}\n');
+  const requests = [];
+  const svc = await startTestService({
+    appScanRoots: [root],
+    dnsLookup: async () => [{ address: '93.184.216.34', family: 4 }],
+    upstreamDial: async ({ target, headers }) => {
+      requests.push({ url: target.href, authorization: headers.authorization });
+      const payload = target.pathname.endsWith('/models') ? { data: [{ id: 'fixture' }] } : {
+        choices: [{ message: { content: 'fixture response' } }],
+      };
+      return Object.assign(Readable.from([Buffer.from(JSON.stringify(payload))]), {
+        statusCode: 200, headers: { 'content-type': 'application/json' },
+      });
+    },
+  });
+  t.after(() => svc.close());
+  const origin = 'https://api.fixture.example';
+  const value = 'AbcdefGHIjklMNOpqrSTUvwxYZ0123456789abcd';
+  const post = (role, route, body) => scopeFetch(svc, role, 'POST', route, { body: JSON.stringify(body) });
+  if (legacy) {
+    const seeded = await post('shield', '/admin/swap', { value, upstreamUrl: origin });
+    assert.equal(seeded.status, 200);
+  }
+  const dataDir = makeTempDir();
+  fs.writeFileSync(path.join(dataDir, 'mode.json'), JSON.stringify({ mode: 'isolated', serviceUrl: svc.baseUrl }));
+  fs.copyFileSync(path.join(svc.dataDir, 'gates', 'shield-token.json'), path.join(dataDir, 'shield-token.json'));
+  const helper = new FakeHelper();
+  const events = [];
+  const shield = new Shield({ helper, vault: new ShieldVault(dataDir), dataDir,
+    logger: { event: name => events.push(name), security() {} },
+    options: { brokerPort: 0, commandPollMs: 3600000 } });
+  shield.start();
+  t.after(() => shield.stop());
+  const waitFor = async event => {
+    for (let i = 0; i < 200 && !events.includes(event); i++) await new Promise(resolve => setTimeout(resolve, 10));
+    assert.ok(events.includes(event), event);
+  };
+  const status = async () => (await (await scopeFetch(svc, 'page', 'GET', '/admin/status')).json()).shieldCapture;
+  helper.copy(value);
+  await waitFor('shield-swapped');
+  await shield.captureReport;
+  const { captureId } = await status();
+  helper.copy(origin + '/v1');
+  if (!legacy) await waitFor('shield-paired-key-first');
+  const payload = { captureId, upstreamUrl: helper.clipboard, protocol: 'openai' };
+  assert.equal((await status()).captureId, captureId);
+  for (const upstreamUrl of [origin + '/other/v1', 'https://other.example/v1']) {
+    assert.equal((await post('page', '/admin/apps/models', { ...payload, upstreamUrl })).status, 409);
+  }
+  assert.deepEqual(requests, []);
+  const models = await post('page', '/admin/apps/models', payload);
+  assert.equal(models.status, 200);
+  assert.deepEqual((await models.json()).models, ['fixture']);
+  const installed = await post('page', '/admin/apps/cloak-pick', { ...payload, modelId: 'fixture', apps: ['hermes'] });
+  assert.equal(installed.status, 200);
+  assert.equal((await installed.json()).results[0].status, 'inserted');
+  const reference = fs.readFileSync(envFile, 'utf8').match(/CLOAK_REF_[A-Z]+_[a-f0-9]+/)[0];
+  const response = await fetch(svc.proxyBaseUrl + '/v1/chat/completions', {
+    method: 'POST', headers: { authorization: 'Bearer ' + reference, 'content-type': 'application/json' },
+    body: JSON.stringify({ model: 'fixture', messages: [] }),
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).choices[0].message.content, 'fixture response');
+  assert.deepEqual(requests.map(request => request.url), [origin + '/v1/models', origin + '/v1/chat/completions']);
+  assert.ok(requests.every(request => request.authorization === 'Bearer ' + value));
+});
+
 test('only Shield publishes the latest copy and only that capture can configure a destination', async t => {
   const svc = await startTestService({ dnsLookup: async () => [{ address: '93.184.216.34', family: 4 }] });
   t.after(() => svc.close());

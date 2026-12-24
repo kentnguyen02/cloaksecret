@@ -525,8 +525,8 @@ async function startService(options = {}) {
     trackPending, pendingByBinding, pendingByCredential, modelCalls, sendScanEvent, customProviders,
     store, sendJson, timingSafeEqualStr, getCallerApps: () => discovery.scanCache?.callerApps || [], getRotation: () => rotation,
   });
-  const { saveProofs, clipboard, copied, currentCopy, composerValue, savedForSetup } = createCapture({
-    registry, secretsById, syncSecrets, customProviders, resolveUpstreamBinding,
+  const { saveProofs, clipboard, copied, currentCopy, composerValue, repairCapturedEndpoint, savedForSetup } = createCapture({
+    registry, secretsById, syncSecrets, customProviders, resolveUpstreamBinding, assertPublicDestination,
   });
   const { allowedPrefixesOf, probePathsFor, probeCredential, computeRouting, inheritSlotUpstream, referenceForValue, inheritFromBackup, urlConflictSkip, cloakOneKey, repointUrlPairing, uncloakOneKey, deleteAppKey } = createAppCloak({ ctx, historyStore, customProviders, resolveUpstreamBinding, assertPublicDestination, instantForget });
   attachDesktopChecks({
@@ -571,7 +571,7 @@ async function startService(options = {}) {
     createCredentialsRoutes({
       logger, sendJson, vaultDamagedCount, demo, registry, maxCredentials, customProviders, store,
       secretsById, redactor, savedForSetup, ctx, copied, scrubLimiter, callerKey, syncSecrets,
-      swapLimiter, composerValue, resolveUpstreamBinding, assertPublicDestination, isUnresolvedOnly,
+      swapLimiter, composerValue, repairCapturedEndpoint, resolveUpstreamBinding, assertPublicDestination, isUnresolvedOnly,
       fireDecoyHit, historyStore,
     }),
     createShieldReveal({
@@ -617,7 +617,7 @@ async function startService(options = {}) {
       scanWithConnections, syncSecrets, mutationScan, repointUrlPairing, modelCalls, withKnownApps,
     }),
     createConnectionsRoutes({
-      logger, sendJson, connectionState, composerValue, resolveUpstreamBinding, syncSecrets, secretsById,
+      logger, sendJson, connectionState, composerValue, repairCapturedEndpoint, resolveUpstreamBinding, syncSecrets, secretsById,
       registry, assertPublicDestination, options, isUnresolvedOnly, store, redactor, installApps,
       historyStore, clipboard, scanResultCache, withKnownApps, refreshScan, scanWithConnections, ctx,
       dataDir, scanApps, buildVaultView, keyIdSecret, scanRootsFor, modelCalls, deleteCredentialRecord,

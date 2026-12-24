@@ -707,6 +707,19 @@ test('a rebind to a DIFFERENT baseUrl never carries the old verification state',
   assert.equal(rec.upstream.verified, undefined, 'the new binding starts without a verdict');
   assert.equal(rec.upstream.verifyError, undefined, 'and without the old reason');
 });
+
+test('a guarded endpoint repair rejects stale state and preserves active consumer bindings', t => {
+  const registry = makeRegistry(t);
+  const original = { ...UP, baseUrl: 'https://gateway.example' };
+  const repaired = { ...UP, baseUrl: original.baseUrl + '/v1' };
+  const { id } = registry.create({ provider: 'generic', upstream: original });
+  assert.equal(registry.setUpstream(id, repaired, { expectedBaseUrl: 'https://other.example' }).reason, 'destination-changed');
+  const bindingId = 'binding_' + 'a'.repeat(32);
+  const reference = registry.ensureBinding(id, bindingId, {});
+  assert.equal(registry.setUpstream(id, repaired, { expectedBaseUrl: original.baseUrl }).reason, 'already-bound');
+  assert.equal(registry.get(id).upstream.baseUrl, original.baseUrl);
+  assert.equal(registry.get(id).bindings[0].reference, reference);
+});
 }
 
 // ---- bindingName.test.js ----
