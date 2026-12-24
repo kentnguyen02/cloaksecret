@@ -572,7 +572,7 @@ test('An occupied OpenCode built-in only changes after confirmation; repeating I
   assert.equal(fs.readFileSync(catalog, 'utf8'), catalogBefore);
   assert.equal(read(), original);
 
-  const confirmed = await install('openai', ['opencode'], { confirmReplacement: {
+  const confirmed = await install('openai', ['opencode'], { displayName: 'Attempted built-in rename', confirmReplacement: {
     app: 'opencode', providerId: result.results[0].providerId, token: result.results[0].confirmationToken,
   } });
   assert.equal(confirmed.success, 1, confirmed.results[0].error);
@@ -580,6 +580,7 @@ test('An occupied OpenCode built-in only changes after confirmation; repeating I
   const key = JSON.parse(fs.readFileSync(auth, 'utf8')).vendor.key;
   assert.equal(doc.model, model);
   assert.deepEqual(Object.keys(doc.provider), ['vendor']);
+  assert.ok(!read().includes('Attempted built-in rename'));
   assert.equal(doc.provider.vendor.options.baseURL, svc.proxyBaseUrl + '/v1');
   assert.ok(key.startsWith('CLOAK_REF_'));
   assert.equal(svc.ctx.registry.getByReference(key).protocol, 'openai');

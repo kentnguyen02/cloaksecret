@@ -162,19 +162,20 @@ const createComposerKeySetup = ({
     }
   }
 
-  function acResolvedProtocol(picked, upstreamUrl, endpointUrl) {
-    const endpoint = resolveProtocol({ url: endpointUrl || upstreamUrl });
-    if (endpoint.protocol) return endpoint.protocol;
+  function acResolvedProtocol(apps, upstreamUrl) {
     const hints = new Set();
-    const selectedUrls = new Map();
-    for (const app of picked) for (const key of acFacts(app).keys) {
-      const selected = key.apiProtocol;
-      if (!selected || !key.cloakEligibility?.ready) continue;
-      const hint = resolveProtocol({ url: key.baseUrl, selected });
-      if (!selectedUrls.has(selected)) selectedUrls.set(selected, resolveProtocol({ url: upstreamUrl, selected }).baseUrl);
-      if (hint.baseUrl && hint.baseUrl === selectedUrls.get(selected)) hints.add(selected);
+    for (const app of apps) {
+      for (const target of builtinMatches(app, upstreamUrl)) {
+        if (['openai', 'anthropic'].includes(target.protocol)) hints.add(target.protocol);
+      }
+      for (const key of acFacts(app).keys) {
+        const selected = key.apiProtocol;
+        if (!['openai', 'anthropic'].includes(selected) || !key.cloakEligibility?.ready) continue;
+        const hint = resolveProtocol({ url: key.baseUrl, selected });
+        if (hint.baseUrl && hint.baseUrl === resolveProtocol({ url: upstreamUrl, selected }).baseUrl) hints.add(selected);
+      }
     }
-    return hints.size === 1 ? [...hints][0] : null;
+    return hints;
   }
 
   function acReceiptData() {
@@ -188,12 +189,20 @@ const createComposerKeySetup = ({
     const resolved = resolveProtocol({ url });
     const upstreamUrl = resolved.baseUrl || url;
     const providerId = raw.providerBlock || raw.provider || customProviderId('', upstreamUrl);
-    const protocol = acProtocol.value && acProtocol.value !== 'auto'
-      ? acProtocol.value : acResolvedProtocol(picked, upstreamUrl, endpoint) || 'auto';
+    const detected = acSecret() && endpoint && !resolved.protocol && resolved.error === 'protocol-required'
+      ? acResolvedProtocol(apps, upstreamUrl) : new Set();
+    const automatic = endpoint && acSecret() ? resolved.protocol : null;
+    const dual = detected.size === 2;
+    const selectedHints = dual ? acResolvedProtocol(picked, upstreamUrl) : detected;
+    const inferred = automatic || (selectedHints.size === 1 ? [...selectedHints][0] : null);
+    const manual = acProtocol.value && acProtocol.value !== 'auto' ? acProtocol.value : null;
+    const existingProtocol = !endpoint && (raw.apiProtocol || resolved.protocol);
+    const protocol = manual || inferred || existingProtocol || 'auto';
     const matches = picked.map(app => builtinMatches(app, upstreamUrl));
     const first = matches[0]?.[0];
-    const fixed = first && matches.every(rows => rows.length === 1 && rows[0].id === first.id && rows[0].name === first.name);
-    const labels = matches.map((rows, i) => rows.length === 1 ? picked[i].name + ' · ' + rows[0].name + ' (Built-in)'
+    const builtinOnly = matches.length > 0 && matches.every(rows => rows.length === 1);
+    const fixed = builtinOnly && matches.every(([row]) => row.id === first.id && row.name === first.name);
+    const labels = matches.map((rows, i) => rows.length === 1 ? picked[i].name + ' · ' + rows[0].name + ' (' + rows[0].id + ', Built-in)'
       : rows.length > 1 ? picked[i].name + ' · Multiple matches' : '').filter(Boolean);
     if (URL.canParse(upstreamUrl)) {
       const host = new URL(upstreamUrl).hostname;
@@ -201,10 +210,10 @@ const createComposerKeySetup = ({
         if (app.serviceKeys?.some(key => key.hosts.includes(host))) labels.push(app.name + ' · Service key on this host');
       }
     }
-    const protocols = new Set(matches.flat().map(t => t.protocol).filter(Boolean));
-    return { picked, fixed, labels, providerId: fixed ? first.id : providerId,
+    return { picked, fixed, builtinOnly, mixedProviders: !builtinOnly && matches.some(rows => rows.length === 1),
+      labels, providerId: fixed ? first.id : providerId,
       providerName: fixed ? first.name : typed || raw.providerName || providerId || '',
-      upstreamUrl, protocol: !acProtocol.value && protocols.size === 1 ? [...protocols][0] : protocol, modelId: acModel.value.trim(), baseUrl: upstreamUrl ? acProxyBase(upstreamUrl) : '' };
+      upstreamUrl, protocol, inferred, dual, modelId: acModel.value.trim(), baseUrl: upstreamUrl ? acProxyBase(upstreamUrl) : '' };
   }
 
   function renderAcReceipt() {
@@ -212,11 +221,12 @@ const createComposerKeySetup = ({
     const restoreNameFocus = document.activeElement?.id === 'ac-prov-name';
     const nameSelection = restoreNameFocus ? [document.activeElement.selectionStart, document.activeElement.selectionEnd, document.activeElement.selectionDirection] : null;
     const secret = acSecret();
-    const { picked, fixed, labels, providerId, providerName, baseUrl, upstreamUrl, protocol } = acReceiptData();
+    const { picked, fixed, builtinOnly, mixedProviders, labels, providerId, providerName,
+      baseUrl, upstreamUrl, protocol, inferred, dual } = acReceiptData();
     if (acProtocol.options?.[0]) {
-      acProtocol.options[0].textContent = protocol === 'anthropic' ? 'Auto · Anthropic Messages'
-        : protocol === 'openai' ? 'Auto · OpenAI-compatible' : protocol === 'gemini' ? 'Gemini · Unsupported'
-          : upstreamUrl ? 'Auto · Check app' : 'Auto';
+      acProtocol.options[0].textContent = dual ? 'OpenAI + Anthropic' : inferred === 'anthropic' ? 'Anthropic Messages'
+        : inferred === 'openai' ? 'OpenAI-compatible' : inferred === 'gemini' ? 'Gemini · Unsupported'
+          : 'Choose protocol';
     }
     acReceipt.textContent = '';
 
@@ -229,12 +239,13 @@ const createComposerKeySetup = ({
     nameInput.type = 'text';
     nameInput.spellcheck = false;
     nameInput.autocomplete = 'off';
-    nameInput.setAttribute('aria-label', 'Provider name');
-    nameInput.value = providerName;
-    nameInput.readOnly = !!fixed;
+    nameInput.setAttribute('aria-label', mixedProviders ? 'Custom provider name' : 'Provider name');
+    nameInput.value = builtinOnly && !fixed ? 'Set by each app' : providerName;
+    nameInput.readOnly = builtinOnly;
     nameInput.placeholder = providerId || 'Provider name';
     const fitName = () => { nameInput.style.width = Math.max(14, (nameInput.value || nameInput.placeholder).length + 1) + 'ch'; };
     nameInput.addEventListener('input', () => {
+      if (nameInput.readOnly) return;
       acNameValue = nameInput.value;
       fitName();
     });
@@ -256,7 +267,7 @@ const createComposerKeySetup = ({
     fitName();
 
     const rows = [
-      ['provider id', providerId || '—', !providerId],
+      ['provider id', builtinOnly && !fixed ? 'Set by each app' : providerId || '—', !builtinOnly && !providerId],
       ['base_url', baseUrl || '—', !baseUrl],
       ['reference', acReferenceDisplay(secret), !secret],
     ];
@@ -285,6 +296,7 @@ const createComposerKeySetup = ({
     if (!apps.length) { setStatus('warn', 'Pick at least one app that should receive this key.'); return; }
     if (acInstallPending) return;
     const snapshot = { key, modelId: acModel.value.trim(), protocol: acProtocol.value, endpoint: acEndpoint.value.trim(), name: acNameValue.trim(), apps };
+    const effectiveProtocol = acReceiptData().protocol;
     if (resolveProtocol({ url: snapshot.endpoint }).protocol === 'gemini') {
       setStatus('warn', 'Gemini Native is not supported here. Use an OpenAI-compatible or Anthropic Messages endpoint.');
       return;
@@ -295,8 +307,9 @@ const createComposerKeySetup = ({
       const submit = (apps, confirmReplacement) => api('/admin/apps/cloak-pick', {
         method: 'POST',
         headers: authHeaders({ 'content-type': 'application/json' }),
-        body: JSON.stringify({ ...(captureId ? { captureId } : { value: snapshot.key }), name: snapshot.name || undefined,
-          modelId: snapshot.modelId || undefined, upstreamUrl: snapshot.endpoint || undefined, protocol: snapshot.protocol || (snapshot.endpoint ? 'auto' : undefined), apps, confirmReplacement }),
+        body: JSON.stringify({ ...(captureId ? { captureId } : { value: snapshot.key }), displayName: snapshot.name,
+          modelId: snapshot.modelId || undefined, upstreamUrl: snapshot.endpoint || undefined,
+          protocol: snapshot.endpoint || snapshot.protocol ? effectiveProtocol : undefined, apps, confirmReplacement }),
       });
       const res = await submit(snapshot.apps);
       if (!res.ok) {
@@ -429,7 +442,7 @@ const createComposerKeySetup = ({
     const apps = lane.live.filter(a => state.acSelected.has(a.id) && lane.tickable(a));
     if (!apps.length || !acSecret()) return;
     const snapshot = () => JSON.stringify([acKey.value, state.acCapture?.captureId, acModel.value, acProtocol.value,
-      acEndpoint.value, acNameValue, [...state.acSelected]]);
+      acReceiptData().protocol, acEndpoint.value, acNameValue, [...state.acSelected]]);
     const before = snapshot();
     askConfirm('Install in ' + apps.map(a => a.name).join(', ') + '?', () => {
       if (before === snapshot()) void acWriteToApps();
@@ -586,15 +599,17 @@ const createComposerKeySetup = ({
       const value = acKey.value.trim(), upstreamUrl = acEndpoint.value.trim();
       const captureId = !value && state.acCapture?.captureId;
       if ((!value && !captureId) || !upstreamUrl) return setStatus('warn', 'Enter a key and endpoint first.');
+      const protocol = acReceiptData().protocol;
+      if (protocol === 'auto') return setStatus('warn', 'Choose an API protocol first.');
       const revision = modelRevision;
       findModels.disabled = true;
       findModels.textContent = 'Loading…';
       try {
         const res = await api('/admin/apps/models', {
           method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }),
-          body: JSON.stringify({ ...(captureId ? { captureId } : { value }), upstreamUrl, protocol: acProtocol.value || 'auto' }),
+          body: JSON.stringify({ ...(captureId ? { captureId } : { value }), upstreamUrl, protocol }),
         });
-        if (revision !== modelRevision) return;
+        if (revision !== modelRevision || protocol !== acReceiptData().protocol) return;
         if (res.body?.error === 'protocol-required') return setStatus('warn', 'Choose an API protocol first.');
         if (!res.ok) throw new Error();
         acModels.replaceChildren(...res.body.models.map(id => new Option(id, id)));

@@ -81,12 +81,13 @@ for (const legacy of [false, true]) test('isolated Shield uses the same endpoint
   assert.equal(models.status, 200);
   assert.deepEqual((await models.json()).models, ['fixture']);
   const installed = await post('page', '/admin/apps/cloak-pick', {
-    ...payload, name: 'Renamed provider', modelId: 'fixture', apps: ['hermes'],
+    ...payload, displayName: 'Renamed provider', modelId: 'fixture', apps: ['hermes'],
   });
   assert.equal(installed.status, 200);
   assert.equal((await installed.json()).results[0].status, 'inserted');
   const reference = fs.readFileSync(envFile, 'utf8').match(/^FIXTURE_API_KEY=(CLOAK_REF_[A-Z]+_[a-f0-9]+)/m)?.[1];
   assert.ok(reference, 'display name does not change the consumer provider ID');
+  assert.match(fs.readFileSync(path.join(hermes, 'config.yaml'), 'utf8'), /name: "Renamed provider"/);
   const response = await fetch(svc.proxyBaseUrl + '/v1/chat/completions', {
     method: 'POST', headers: { authorization: 'Bearer ' + reference, 'content-type': 'application/json' },
     body: JSON.stringify({ model: 'fixture', messages: [] }),

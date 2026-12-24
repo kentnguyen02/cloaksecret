@@ -70,7 +70,8 @@ function createConnectionsRoutes({
         }
       }
       if (listModels && (!supplied || !CLOAK_PROTOCOLS.has(protocol))) return sendJson(res, 400, { error: 'protocol-required' });
-      const wantedName = typeof payload.name === 'string' && payload.name.trim() ? payload.name.trim().slice(0, 80) : null;
+      const legacyName = payload.displayName === undefined && typeof payload.name === 'string' ? payload.name.trim() : '';
+      const wantedName = (typeof payload.displayName === 'string' ? payload.displayName.trim() : legacyName).slice(0, 80);
       let bind = null;
       if (supplied !== undefined) {
         bind = resolveUpstreamBinding(supplied);
@@ -155,7 +156,7 @@ function createConnectionsRoutes({
         const rec = registry.get(credId);
         if (!rec || rec.status !== 'active') return sendJson(res, 409, { error: 'credential_unavailable' });
         const { results, changes } = await installApps({
-          rec, value, appIds, supplied, wantedName, protocol, modelId: payload.modelId, confirmReplacement: payload.confirmReplacement,
+          rec, value, appIds, supplied, wantedName, legacyName, protocol, modelId: payload.modelId, confirmReplacement: payload.confirmReplacement,
         });
         const runTs = new Date().toISOString();
         historyStore.append({

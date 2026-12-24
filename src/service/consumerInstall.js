@@ -34,10 +34,12 @@ function insertionTarget(app, providerId, envVar) {
 }
 
 function createInstaller({ ctx, keyIdSecret, scan, computeRouting, cloakOneKey, queueEncSeeds }) {
-  async function insert(app, rec, supplied, wantedName, changes, protocol, requestedModel, requestedReference, builtin) {
+  async function insert(app, rec, supplied, wantedName, changes, protocol, requestedModel, requestedReference, builtin, options) {
     if (!supplied || !rec.upstream) return { status: 'skipped', error: 'needs-endpoint' };
-    const providerId = builtin?.id || customProviderId('', supplied);
-    if (!providerId) return { status: 'skipped', error: 'invalid-provider-name' };
+    const providerId = builtin?.id || options.approvedProviderId || customProviderId(options.legacyName, supplied);
+    if (!providerId || (!builtin && options.approvedProviderId && !/^[a-z0-9][a-z0-9-]{0,79}$/.test(providerId))) {
+      return { status: 'skipped', error: 'invalid-provider-name' };
+    }
     const envVar = builtin?.env || providerId.toUpperCase().replace(/[^A-Z0-9]+/g, '_') + '_API_KEY';
     const k = insertionTarget(app, providerId, envVar);
     if (!k) return { status: 'skipped', error: 'insert-shape-unknown' };
@@ -217,7 +219,7 @@ function createInstaller({ ctx, keyIdSecret, scan, computeRouting, cloakOneKey, 
       if (!keys.length && app.cloakEligibility?.installable === false && !app.cloakEligibility.createShape) {
         return skip('insert-shape-unknown', 'Cannot verify where this app accepts a new provider.');
       }
-      return insert(app, rec, supplied, wantedName, changes, protocol, options.modelId, referenceByApp?.[app.id], fixed);
+      return insert(app, rec, supplied, wantedName, changes, protocol, options.modelId, referenceByApp?.[app.id], fixed, options);
     }
     if (!k.emptySlot && !k.cloakEligibility.ready) return skip(k.cloakEligibility.reason);
     const routing = computeRouting(app, k, supplied);

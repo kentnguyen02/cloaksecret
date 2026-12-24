@@ -88,15 +88,18 @@ function cloakKeysHarness(confirm = () => false) {
   const cloakStart = keySetup.indexOf("    const acCloakOnly = $('btn-ac-cloak-only');");
   const cloakEnd = keySetup.indexOf('\n  }', cloakStart);
   const inputStart = keySetup.indexOf("    acEndpoint.addEventListener('input'");
+  const modelsStart = keySetup.indexOf("    findModels.addEventListener('click'");
   const inputEnd = keySetup.indexOf('\n    if (acKey)', inputStart);
   const code = fn('keysOf', composerSrc) + fn('receiveShieldCopy') + keySetup.slice(start, end) + fn('acFacts') + fn('acLaneModel', conveyor) +
     fn('acResolvedProtocol') + fn('acReceiptData') + fn('renderAcReceipt') + fn('acWriteToApps') + fn('renderAcConveyor', conveyor) +
     fn('acFocusKey', switchboard) + fn('acRestoreFocus', switchboard) + fn('acHandoffText') +
-    keySetup.slice(cloakStart, cloakEnd) + keySetup.slice(inputStart, inputEnd);
+    keySetup.slice(cloakStart, cloakEnd) + keySetup.slice(modelsStart, inputEnd);
   const askConfirm = (text, accept, cancel) => confirm(text) ? accept() : cancel();
   const flow = new Function('state', '$', 'document', 'api', 'navigator', 'setStatus', 'setTimeout', 'clearTimeout', 'askConfirm', 'resolveProtocol', 'customProviderId', 'builtinMatches',
     `const acKey = $('ac-key'), acEndpoint = $('ac-endpoint'), acProtocol = $('ac-protocol'), acReceipt = $('ac-receipt'), acStrip = $('ac-strip'), acWrite = $('btn-ac-write');
-const acModel = $('ac-model'); function clearModels(){acModel.value=''} let acNameValue = ''; let acNameInputFocused = false; const acAutoCloaked = new Set(); const acSaveFlights = new Map(); let acInstallPending = false;
+const acModel = $('ac-model'), acModels = $('ac-models'), findModels = $('ac-find-models');
+const Option = function (text, value) { this.textContent = text; this.value = value; };
+let modelRevision = 0; function clearModels(){modelRevision++; acModel.value=''} let acNameValue = ''; let acNameInputFocused = false; const acAutoCloaked = new Set(); const acSaveFlights = new Map(); let acInstallPending = false;
 const authHeaders = x => x, detectSecrets = () => [], isReference = v => v.startsWith('CLOAK_REF_'), CSS = { escape: value => value };
 const loadCreds = async () => true, renderMatrix = () => {}, loadMatrix = async () => {}, setKeyMasked = () => {}, updateAcChrome = () => {};
 const acGlyphEl = () => document.createElement('span');
@@ -377,7 +380,8 @@ test('Install snapshots its draft and rejects concurrent installs after redraw',
   assert.equal(h.$('ac-key').value, 'new-draft-key');
   assert.deepEqual([...h.state.acSelected], ['b']);
   assert.equal(h.$('ac-endpoint').value, 'https://new.example/v2');
-  assert.equal(h.calls[0].payload.name, 'Old provider');
+  assert.equal(h.calls[0].payload.displayName, 'Old provider');
+  assert.equal(h.calls[0].payload.name, undefined);
 });
 
 test('Install preserves selections for a changed key even when selected apps stayed the same', async () => {
@@ -581,6 +585,57 @@ test('Install protocol: preview uses the selected app settings for a neutral end
   assert.doesNotMatch(h.$('ac-protocol').options[0].textContent, /Anthropic Messages/);
 });
 
+test('Protocol recognition waits for a key and dispatches no background request', () => {
+  const h = cloakKeysHarness();
+  h.$('ac-key').value = '';
+  h.$('ac-endpoint').value = 'https://api.anthropic.com';
+  h.redraw();
+  assert.equal(h.$('ac-protocol').options[0].textContent, 'Choose protocol');
+  h.receiveShieldCopy({ id: 'fixture', reference: 'CLOAK_REF_GENERIC_fixture', captureId: 'first' }, false);
+  h.$('ac-endpoint').value = 'https://api.anthropic.com';
+  h.redraw();
+  assert.equal(h.$('ac-protocol').options[0].textContent, 'Anthropic Messages');
+  assert.deepEqual(h.calls, []);
+});
+
+for (const protocol of ['openai', 'anthropic']) {
+  test('Find models and Install share the detected protocol ' + protocol, async () => {
+    const h = cloakKeysHarness();
+    h.state.acSelected = new Set(['a']);
+    h.state.scan.apps[0].builtinTargets = [{ id: 'a', url: h.$('ac-endpoint').value, protocol }];
+    h.respond(async route => route === '/admin/apps/models'
+      ? { ok: true, body: { models: ['fixture'] } }
+      : { ok: true, body: { results: [{ app: 'a', status: 'inserted' }] } });
+    h.redraw();
+    assert.deepEqual(h.calls, []);
+    await h.$('ac-find-models').listeners.click();
+    await h.acWriteToApps();
+    assert.deepEqual(h.calls.map(c => [c.route, c.payload.protocol]), [
+      ['/admin/apps/models', protocol], ['/admin/apps/cloak-pick', protocol],
+    ]);
+  });
+}
+
+test('Two verified protocol declarations at the exact endpoint show both and preserve manual selection', async () => {
+  const h = cloakKeysHarness();
+  const url = h.$('ac-endpoint').value;
+  h.state.scan.apps[0].builtinTargets = [{ url, protocol: 'openai' }];
+  h.state.scan.apps[1].builtinTargets = [{ url: url + '/v1', protocol: 'anthropic' }];
+  h.redraw();
+  assert.equal(h.$('ac-protocol').options[0].textContent, 'OpenAI-compatible');
+  h.state.scan.apps[1].builtinTargets[0].url = url;
+  h.redraw();
+  assert.equal(h.$('ac-protocol').options[0].textContent, 'OpenAI + Anthropic');
+  await h.$('ac-find-models').listeners.click();
+  assert.deepEqual(h.calls, []);
+  h.$('ac-protocol').value = 'anthropic';
+  h.redraw();
+  assert.equal(h.$('ac-protocol').value, 'anthropic');
+  h.respond(async () => ({ ok: true, body: { models: [] } }));
+  await h.$('ac-find-models').listeners.click();
+  assert.equal(h.calls[0].payload.protocol, 'anthropic');
+});
+
 test('Install protocol: full request URL previews the same proxy base that Install writes', () => {
   const h = cloakKeysHarness();
   h.$('ac-endpoint').value = 'https://api.anthropic.com/team/v1/messages';
@@ -614,11 +669,37 @@ test('Install retains an app with a successful key and a failed key', async () =
 test('Editing Provider Name keeps the endpoint ID and caret', () => {
   const h = cloakKeysHarness(); h.renderAcReceipt();
   const input = h.$('ac-receipt').children[1].children[0];
+  assert.equal(input.value, 'example');
+  assert.equal(input.readOnly, false);
   input.value = 'River AI'; input.selectionStart = 3; input.selectionEnd = 3;
   input.focus(); input.listeners.input();
   assert.equal(h.$('ac-receipt').children[3].textContent, 'example');
   assert.equal(h.document.activeElement, input);
   assert.equal(input.selectionStart, 3);
+});
+
+test('Selected built-in providers keep their own names and IDs even when apps disagree', () => {
+  const h = cloakKeysHarness();
+  const endpoint = h.$('ac-endpoint').value;
+  h.setName('My custom name');
+  h.state.scan.apps[0].builtinTargets = [{ id: 'built-a', name: 'Built A', url: endpoint }];
+  h.state.scan.apps[1].builtinTargets = [{ id: 'built-b', name: 'Built B', url: endpoint }];
+  const receipt = h.$('ac-receipt');
+  h.renderAcReceipt();
+  assert.equal(receipt.children[1].children[0].readOnly, true);
+  assert.match(receipt.textContent, /Built A \(built-a, Built-in\)/);
+  assert.match(receipt.textContent, /Built B \(built-b, Built-in\)/);
+  h.state.acSelected.delete('b');
+  h.renderAcReceipt();
+  assert.equal(receipt.children[1].children[0].value, 'Built A');
+  assert.equal(receipt.children[3].textContent, 'built-a');
+  assert.equal(receipt.children[1].children[0].readOnly, true);
+  h.state.scan.apps[1].builtinTargets = [];
+  h.state.acSelected.add('b');
+  h.renderAcReceipt();
+  assert.equal(receipt.children[1].children[0]['aria-label'], 'Custom provider name');
+  assert.match(receipt.textContent, /Built A \(built-a, Built-in\)/);
+  assert.equal(receipt.children[3].textContent, 'example');
 });
 
 test('Cloak Keys app lane stacks responsively without shrinking its scroll area', () => {

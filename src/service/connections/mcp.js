@@ -39,7 +39,8 @@ function createConnectionsMcp({
       let result;
       try {
         result = await installApps({ rec, value, supplied: handoff.upstreamUrl, wantedName: handoff.providerName,
-          protocol: handoff.protocol, modelId: handoff.modelId, appIds: apps.map(app => app.id), referenceByApp });
+          approvedProviderId: handoff.providerId, protocol: handoff.protocol, modelId: handoff.modelId,
+          appIds: apps.map(app => app.id), referenceByApp });
       } catch {
         return sendJson(res, 500, { error: 'integration-failed' });
       }
