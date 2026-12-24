@@ -13,7 +13,7 @@ const files = new Set(('.cloak-public-snapshot .gitignore LICENSE package.json p
   'SECURITY.md SUPPORT.md THIRD_PARTY_NOTICES.md .githooks/pre-commit .githooks/pre-push .github/CODEOWNERS').split(' '));
 const paths = [
   /^src\/(?:cloak-core|composer|service|shield|mcp)\/.+\.(?:js|html|css|ps1)$/,
-  /^(?:scripts|bin|test|test-doubles)\/.+\.(?:cjs|js|ps1)$/,
+  /^(?:scripts|bin|test|test-doubles)\/.+\.(?:cjs|js|ps1|py)$/,
   /^scripts\/architecture\/baseline\.json$/,
   /^test\/performance\/README\.md$/,
   /^skills\/(?:cloak-agent|cloak-setup|verify-cloak)\/.+\.(?:md|js)$/,
@@ -32,6 +32,10 @@ const images = new Map([
   [
     "assets/playground.gif",
     "bec4c1e06cdfef85588669b3bde0db59af6472a1"
+  ],
+  [
+    "assets/social-preview.png",
+    "5cb04f5891ea9b7609a56330595ca7ba48d8bf18"
   ],
   [
     "src/composer/icon.png",
