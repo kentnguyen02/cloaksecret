@@ -23,7 +23,6 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const SRC = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'cloak-core', 'appInventory.js'), 'utf8');
 const { extractEnv, insertProviderEntry } = require('../../src/cloak-core/appInventory');
 const SYNTH_OPENROUTER = 'sk-or-v1-' + 'a'.repeat(64);
 
