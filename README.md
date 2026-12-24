@@ -3,6 +3,7 @@
 [![Windows tests](https://github.com/kentnguyen02/cloaksecret/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/kentnguyen02/cloaksecret/actions/workflows/test.yml)
 [![npm latest](https://img.shields.io/npm/v/cloaksecret/latest?label=npm%20latest&color=cb3837)](https://www.npmjs.com/package/cloaksecret?activeTab=versions)
 [![GitHub release](https://img.shields.io/github/v/release/kentnguyen02/cloaksecret?include_prereleases&label=GitHub%20release&color=2563eb)](https://github.com/kentnguyen02/cloaksecret/releases)
+[![Usage survey](https://img.shields.io/badge/Usage-Survey-0f766e)](https://github.com/kentnguyen02/cloaksecret/discussions/6)
 
 **Keep API keys out of AI app configuration files on Windows.**
 
