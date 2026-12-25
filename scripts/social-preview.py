@@ -102,7 +102,7 @@ CARD = """<!doctype html>
     </svg>
   </div>
 
-  <div class="hook">Your agent can use<br>your keys. It can&rsquo;t <em>read</em> them.</div>
+  <div class="hook">Your agent can use<br>your keys. <em>But</em> it can&rsquo;t <em>read</em> them.</div>
   <div class="rule"></div>
   <div class="sub">Local encrypted vault &middot; proxy-routed requests &middot; Windows</div>
 </div>
