@@ -16,8 +16,12 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ICON = ROOT / "src" / "composer" / "icon.png"
+# Prefer the dedicated card capture (consumer app pinned in "Send to"); fall back to
+# the README shot, whose bottom caption strip is trimmed below.
+CARD_SHOT = ROOT / "assets" / "social-preview-shot.png"
 DASH = ROOT / "assets" / "dashboard.png"
 OUT = ROOT / "assets" / "social-preview.png"
+SHOT_WIDTH = 600
 
 EDGE = [
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
@@ -59,10 +63,10 @@ CARD = """<!doctype html>
   .rule { width:104px; height:4px; background:#d4af37; border-radius:2px; margin-top:26px; }
   .sub { margin-top:22px; font-size:23px; line-height:1.45; color:#94a3b8; }
 
+  /* height is computed per capture so the frame aspect matches the image */
   .shot { position:absolute; right:62px; top:50%; transform:translateY(-50%);
-          width:600px; height:362px; border-radius:16px; overflow:hidden;
+          width:600px; height:__SHOT_H__px; border-radius:16px; overflow:hidden;
           border:1px solid #2c364e; box-shadow:0 30px 70px rgba(0,0,0,.7); }
-  /* 362px = 600 * 762/1264: crops the caption strip off dashboard.png's bottom edge */
   .shot img { width:100%; display:block; }
 </style></head>
 <body>
@@ -115,15 +119,32 @@ def find_edge():
     sys.exit("Edge not found - install Microsoft Edge or edit EDGE in this script")
 
 
+def shot_size(path):
+    """PNG width/height straight from the IHDR chunk - no imaging library needed."""
+    blob = path.read_bytes()
+    if blob[:8] != b"\x89PNG\r\n\x1a\n":
+        sys.exit(f"not a PNG: {path}")
+    width = int.from_bytes(blob[16:20], "big")
+    height = int.from_bytes(blob[20:24], "big")
+    return width, height
+
+
 def main():
-    for src in (ICON, DASH):
+    shot_path = CARD_SHOT if CARD_SHOT.exists() else DASH
+    for src in (ICON, shot_path):
         if not src.exists():
             sys.exit(f"missing source image: {src}")
 
+    width, height = shot_size(shot_path)
+    # dashboard.png carries a caption strip at the bottom; the card capture does not.
+    visible = height - 38 if shot_path == DASH else height
+    frame_h = round(SHOT_WIDTH * visible / width)
+
     icon = base64.b64encode(ICON.read_bytes()).decode()
-    shot = base64.b64encode(DASH.read_bytes()).decode()
+    shot = base64.b64encode(shot_path.read_bytes()).decode()
     html = CARD.replace("__ICON__", "data:image/png;base64," + icon) \
-               .replace("__SHOT__", "data:image/png;base64," + shot)
+               .replace("__SHOT__", "data:image/png;base64," + shot) \
+               .replace("__SHOT_H__", str(frame_h))
 
     with tempfile.TemporaryDirectory() as tmp:
         page = pathlib.Path(tmp) / "card.html"
