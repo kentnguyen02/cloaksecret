@@ -32,7 +32,7 @@
     "type": "git",
     "url": "git+https://github.com/kentnguyen02/cloaksecret.git"
   },
-  "homepage": "https://github.com/kentnguyen02/cloaksecret",
+  "homepage": "https://cloakkey.pages.dev/",
   "engines": {
     "node": ">=22"
   },
