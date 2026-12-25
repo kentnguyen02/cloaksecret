@@ -464,7 +464,7 @@ async function main() {
   }
   console.log(`Cloak service started (${svc.ctx.demo ? 'demo' : 'production'} mode, vault: ${process.env.CLOAK_VAULT_MODE || 'inline'}).`);
   if (demo) console.log(`  Demo data dir: ${dataDir} (separate from the real vault; --data-dir overrides it)`);
-  console.log(`  Composer:   http://127.0.0.1:${svc.port}/  (or double-click the "Cloak Shield" desktop icon)`);
+  console.log(`  Composer:   http://127.0.0.1:${svc.port}/  (or double-click the "Cloak" desktop icon)`);
   console.log(`  Admin link: http://127.0.0.1:${svc.port}/?token=${svc.adminToken}`);
   console.log(`              (keep the Admin link private: it is full control of Cloak)`);
   console.log(`  Proxy base: ${svc.proxyBaseUrl}`);

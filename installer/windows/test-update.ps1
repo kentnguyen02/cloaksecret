@@ -13,6 +13,7 @@ function Wait-Health {
 function Test-ShieldRunning { return $fault -ne 'off' }
 function Start-CloakShield { if ($fault -eq 'shield' -and (Get-Content $runtimeNode) -eq 'new') { throw 'shield' }; $state.shield = $true }
 function Set-ItemProperty { param($LiteralPath,$Name,$Value) $state.active = $Value }
+function Install-DesktopShortcut { $state.shortcut = $payload }
 $deploymentFiles = @('app2', 'updater', 'deploy-stamp.json', 'update-payload-pin.json')
 foreach ($fault in 'none','deploy','health','shield','off') {
   $state = @{running=$true;shield=$false;active='old'}
@@ -36,6 +37,8 @@ if (`$fault -eq 'deploy') { throw 'deploy' }
   try { Update-Cloak } catch { $failure = $_.Exception.Message }
   $expected = if ($fault -in 'none','off') {'new'} else {'old'}
   if (($fault -in 'none','off' -and $failure) -or ($fault -notin 'none','off' -and $failure -ne $fault)) { throw "Unexpected failure $failure" }
+  if (($expected -eq 'new' -and $state.shortcut -ne $payload) -or
+      ($expected -eq 'old' -and $state.shortcut)) { throw "Wrong shortcut target after $fault" }
   if (!$state.running -or ($state.shield -ne ($fault -ne 'off')) -or (Get-Content $runtimeNode) -ne $expected -or (Get-Content "$runtime\app2\version") -ne $expected -or (Get-Content "$root\vault") -ne 'old') { throw "Inconsistent runtime after $fault" }
   if ($fault -notin 'none','off' -and ((Get-Content $launcher) -ne 'old' -or (Get-Content "$runtime\update-payload-pin.json") -ne 'old')) { throw 'Rollback incomplete' }
   Write-Output "PASS $fault"
@@ -57,6 +60,8 @@ foreach ($fault in 'none','setup','health','shield') {
   try { Install-Cloak } catch { $failure = $_.Exception.Message }
   if (($fault -eq 'none' -and $failure) -or ($fault -ne 'none' -and $failure -ne $fault)) { throw "Unexpected failure $failure" }
   if ($state.running -ne ($fault -eq 'none') -or $state.registered -ne $state.running) { throw "Partial setup after $fault" }
+  if (($fault -eq 'none' -and $state.shortcut -ne $payload) -or
+      ($fault -ne 'none' -and $state.shortcut)) { throw "Wrong shortcut target after install $fault" }
   Write-Output "PASS install $fault"
 }
 
@@ -104,3 +109,15 @@ foreach ($path in $keep) {
   if ((Get-Content -LiteralPath $path) -ne 'fixture') { throw 'Recovery or unrecognized file changed' }
 }
 Write-Output 'PASS uninstall runtime cleanup and retention'
+
+$clear = $ast.Find({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Clear-Installation'}, $true)
+. ([scriptblock]::Create($clear.Extent.Text))
+function Get-ScheduledTask {}
+function Invoke-DesktopShortcut($Mode) { $state.shortcutMode = $Mode }
+$modeFile = Join-Path $root 'mode.json'
+$marker = Join-Path $root 'install-marker'
+Clear-Installation
+if ($state.shortcutMode) { throw 'Failed-install cleanup touched the shortcut' }
+Clear-Installation -RemoveRuntime
+if ($state.shortcutMode -ne '-RemoveShortcut') { throw 'Uninstall did not remove the shortcut' }
+Write-Output 'PASS uninstall shortcut cleanup'

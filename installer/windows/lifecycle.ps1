@@ -60,6 +60,17 @@ function Assert-Owner {
   }
 }
 
+function Invoke-DesktopShortcut([ValidateSet('-InstallShortcut', '-RemoveShortcut')][string]$Mode) {
+  $script = Join-Path $payload 'scripts\restart-shield.ps1'
+  & (Join-Path $PSHOME 'powershell.exe') -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $script $Mode
+  if ($LASTEXITCODE -ne 0) { throw "Cloak desktop shortcut action failed ($Mode)." }
+}
+
+function Install-DesktopShortcut {
+  try { Invoke-DesktopShortcut '-InstallShortcut' }
+  catch { Write-Warning $_.Exception.Message }
+}
+
 function Stop-CloakTasks {
   if (Test-ShieldRunning) {
     $sessionToken = (Invoke-RestMethod "$url/session/page-token" -TimeoutSec 5 -MaximumRedirection 0).pageToken
@@ -117,6 +128,7 @@ function Update-Cloak {
     Wait-Health $true
     if ($restartShield) { Start-CloakShield }
     Set-ItemProperty -LiteralPath $marker -Name Active -Value $payload
+    Install-DesktopShortcut
   } catch {
     if ($deployStarted) {
       Stop-CloakTasks
@@ -174,6 +186,7 @@ function Remove-InstalledRuntime {
 
 function Clear-Installation([switch]$RemoveRuntime) {
   Stop-CloakTasks
+  if ($RemoveRuntime) { Invoke-DesktopShortcut '-RemoveShortcut' }
   foreach ($task in @('CloakShield', 'CloakService')) {
     if (Get-ScheduledTask -TaskName $task -TaskPath '\' -ErrorAction SilentlyContinue) {
       Unregister-ScheduledTask -TaskName $task -TaskPath '\' -Confirm:$false
@@ -204,6 +217,7 @@ function Install-Cloak {
     Assert-Deployment
     Wait-Health $true
     Start-CloakShield
+    Install-DesktopShortcut
   } catch {
     Clear-Installation
     throw

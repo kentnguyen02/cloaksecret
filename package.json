@@ -1,6 +1,6 @@
 {
   "name": "cloaksecret",
-  "version": "0.2.21-beta.1",
+  "version": "0.2.22-beta.1",
   "private": false,
   "description": "Cloak - inline secret-protection layer for AI agents. Clipboard Shield, isolated vault, policy proxy, MCP server. Paste-time key protection on Windows.",
   "keywords": [

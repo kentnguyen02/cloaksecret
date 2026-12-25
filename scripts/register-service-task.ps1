@@ -140,4 +140,4 @@ if ($conn) {
   Stop-Process -Id $conn.OwningProcess -Force -ErrorAction Stop
   Write-Host "[=] Stopped the stale service (pid $($conn.OwningProcess))"
 }
-Write-Host '[+] Repair done. Click the Cloak Shield desktop icon (or run restart-shield.ps1) to bring the service back without elevation.'
+Write-Host '[+] Repair done. Click the Cloak desktop icon (or run restart-shield.ps1) to bring the service back without elevation.'

@@ -121,7 +121,7 @@
 <p>After Cloak is updated, restart the pieces so they run the new code.</p>
 <ul>
   <li><strong>The service:</strong> press <strong>Restart service</strong> on the dashboard, or run <code>schtasks /End /TN CloakService</code> then <code>schtasks /Run /TN CloakService</code> in an elevated terminal.</li>
-  <li><strong>The Shield:</strong> tray → <strong>Quit Cloak Shield</strong>, then run <code>schtasks /Run /TN CloakShield</code>. Faster: double-click the <strong>Cloak Shield</strong> desktop shortcut, which restarts the Shield on the latest code and opens the dashboard.</li>
+  <li><strong>The Shield:</strong> tray → <strong>Quit Cloak Shield</strong>, then run <code>schtasks /Run /TN CloakShield</code>. Faster: double-click the <strong>Cloak</strong> desktop shortcut, which restarts the Shield on the latest code and opens the dashboard.</li>
   <li><strong>The staged build:</strong> dashboard header → the <strong>update button</strong> (it appears only while a build is staged). Windows asks permission once, the script installs the build, restarts CloakService, and a toast confirms the health check passed. Press <span class="kbd">Ctrl</span> + <span class="kbd">F5</span> on the dashboard afterwards.</li>
 </ul>
 

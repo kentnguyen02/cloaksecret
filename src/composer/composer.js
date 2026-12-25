@@ -909,7 +909,7 @@
     let copy = '';
     if (stateName === 'error') {
       copy = text === 'no capability'
-        ? 'This page has no capability for this boot — open Cloak with the "Cloak Shield" desktop shortcut. Secret storage is unavailable.'
+        ? 'This page has no capability for this boot — open Cloak with the "Cloak" desktop shortcut. Secret storage is unavailable.'
         : 'Cloak service is unreachable — composer actions are paused until it returns.';
     } else if (stateName === 'checking') {
       copy = 'Connecting to the Cloak service…';

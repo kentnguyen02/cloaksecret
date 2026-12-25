@@ -8,6 +8,8 @@ Build with Inno Setup 6. Install Node.js 22 or later for Windows x64 in Program 
 
 The build writes `Cloak-Setup-x64.exe` and a SHA-256 sidecar. It does not start
 Cloak. The Start menu shortcut opens the local dashboard in the default browser.
+Setup adds a Cloak shortcut with the gold icon to the installing user's Desktop.
+It restarts Clipboard Shield and opens the dashboard. Uninstall removes it.
 
 The preview uses the isolation setup for fresh installation and the existing
 deployment copier for an upgrade. It requires elevation under the same account
@@ -17,7 +19,7 @@ It preserves the Vault and recovery files.
 
 ## Acceptance on a disposable Windows x64 machine
 
-- [ ] Verify Setup refuses installation without compatible Node. Install Node 22+ in Program Files and retry. Open the dashboard from Start, verify localhost
+- [ ] Verify Setup refuses installation without compatible Node. Install Node 22+ in Program Files and retry. Open the dashboard from the gold Cloak Desktop shortcut, verify localhost
   binding and confirm the Shield runs under the interactive account.
 - [ ] Repeat with a port conflict, a Unicode profile, UAC cancellation and
   elevation with a different account. Confirm a refusal preserves existing state.
@@ -29,7 +31,7 @@ It preserves the Vault and recovery files.
 - [ ] Refuse uninstall at confirmation and while a fixture cannot be restored.
   Confirm Windows retains the program, service and Vault. Retry after resolving
   the issue and check that the already restored app keeps its direct connection.
-- [ ] Uninstall successfully. Verify each original slot has its real key and
+- [ ] Uninstall successfully. Verify the Cloak Desktop shortcut is gone and each original slot has its real key and
   endpoint, both apps make a direct request, startup tasks are gone and Vault
   remains. Inspect retained migration and recovery files before reinstalling.
 

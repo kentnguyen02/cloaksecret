@@ -616,6 +616,11 @@ test('setup: uninstall removes the desktop shortcut', () => {
   assert.equal(seen[seen.length - 1], '-RemoveShortcut');
 });
 
+test('setup: the desktop shortcut uses the Cloak product name', () => {
+  const src = fs.readFileSync(RESTART_SCRIPT, 'utf8');
+  assert.match(src, /^\$SHORTCUT_NAME = 'Cloak\.lnk'$/m);
+});
+
 test('shield: the restart stops the helper before the controller (no false alarm)', () => {
   const src = fs.readFileSync(RESTART_SCRIPT, 'utf8');
   const helperStop = src.indexOf('Stop-Process -Id $h.ProcessId');

@@ -53,7 +53,8 @@ $runtimeDir = Get-CloakRuntimeDir
 # the updater dir and can no longer read its own location as "the repo".
 $repoRoot = if ($Repo) { $Repo } else { Split-Path -Parent $PSScriptRoot }
 
-$SHORTCUT_NAME = 'Cloak Shield.lnk'
+$SHORTCUT_NAME = 'Cloak.lnk'
+$LEGACY_SHORTCUT_NAME = 'Cloak Shield.lnk'
 $DASHBOARD_URL = 'http://127.0.0.1:8787/'
 $DEPLOY_STAMP = Join-Path $runtimeDir 'deploy-stamp.json'
 $REPO_MARKER = Join-Path $runtimeDir 'RUNNING-FROM-REPO.txt'
@@ -211,9 +212,21 @@ function Show-Notice([string]$text, [string]$kind = 'info', [int]$milliseconds =
   } catch { }
 }
 
-function Get-ShortcutPath {
+function Get-ShortcutPath([string]$name = $SHORTCUT_NAME) {
   $desktop = [Environment]::GetFolderPath('Desktop')
-  return (Join-Path $desktop $SHORTCUT_NAME)
+  return (Join-Path $desktop $name)
+}
+
+function Test-CloakShortcut($shortcut) {
+  return $shortcut.Arguments -match '-File\s+"[^"]*[\\/]restart-shield\.ps1"\s+-OpenDashboard\s*$'
+}
+
+function Remove-CloakShortcut($shell, [string]$link) {
+  if ((Test-Path -LiteralPath $link -PathType Leaf) -and
+      (Test-CloakShortcut ($shell.CreateShortcut($link)))) {
+    Remove-Item -LiteralPath $link -Force
+    return $link
+  }
 }
 
 function Install-Shortcut {
@@ -222,6 +235,9 @@ function Install-Shortcut {
   $link = Get-ShortcutPath
   $shell = New-Object -ComObject WScript.Shell
   $shortcut = $shell.CreateShortcut($link)
+  if ((Test-Path -LiteralPath $link) -and -not (Test-CloakShortcut $shortcut)) {
+    throw 'A different desktop shortcut already uses the name Cloak.'
+  }
   $shortcut.TargetPath = $exe
   $shortcut.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$script`" -OpenDashboard"
   $shortcut.WorkingDirectory = (Split-Path -Parent $script)
@@ -235,16 +251,14 @@ function Install-Shortcut {
     $shortcut.IconLocation = "$exe,0"
   }
   $shortcut.Save()
+  $null = Remove-CloakShortcut $shell (Get-ShortcutPath $LEGACY_SHORTCUT_NAME)
   return $link
 }
 
 function Remove-Shortcut {
-  $link = Get-ShortcutPath
-  if (Test-Path -LiteralPath $link) {
-    Remove-Item -LiteralPath $link -Force
-    return $link
-  }
-  return $null
+  $shell = New-Object -ComObject WScript.Shell
+  Remove-CloakShortcut $shell (Get-ShortcutPath)
+  Remove-CloakShortcut $shell (Get-ShortcutPath $LEGACY_SHORTCUT_NAME)
 }
 
 # BOM-tolerant git file reader (same logic as install-app-code.ps1): git never writes a
