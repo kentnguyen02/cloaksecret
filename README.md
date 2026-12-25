@@ -13,7 +13,7 @@ The proxy gets the key from an encrypted Vault on your PC and adds it to request
 
 **Found a bug in the beta?** [Open an issue](https://github.com/kentnguyen02/cloaksecret/issues) or [email the maintainer](mailto:santhraki0902+cloaksecret@gmail.com). Report vulnerabilities through [private security reporting][security].
 
-[Install](#install-the-beta-with-npm) · [Try the Playground](#see-what-changes) · [Recovery][support] · [Security][security]
+[Website](https://cloakkey.pages.dev/) · [Install](#install-the-beta-with-npm) · [Try the Playground](#see-what-changes) · [Recovery][support] · [Security][security]
 
 ![Cloak dashboard in a clean demo profile, with key setup on the left and protection status on the right](https://raw.githubusercontent.com/kentnguyen02/cloaksecret/main/assets/dashboard.png?preview=b895417b)
 
