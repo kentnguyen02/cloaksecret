@@ -86,7 +86,11 @@ jobs:
             Get-Content "$env:RUNNER_TEMP\install.log" | Select-Object -Last 13
             $life = @(Get-ChildItem "$env:ProgramFiles\Cloak\*\installer\lifecycle.ps1")
             "Installed lifecycle scripts: $($life.Count)"
-            if ($life.Count -eq 1) {
+            if ($n -eq 26) {
+              $retry = Start-Process "$env:RUNNER_TEMP\26.exe" -ArgumentList '/VERYSILENT','/NORESTART','/SUPPRESSMSGBOXES',"/LOG=$env:RUNNER_TEMP\retry.log" -Wait -PassThru
+              "Second setup exit $($retry.ExitCode), registered: $(Test-Path 'HKLM:\Software\Cloak\Installer'), exception: $([bool](Select-String -Path "$env:RUNNER_TEMP\retry.log" -SimpleMatch 'raised an exception'))"
+            }
+            if ($life.Count -eq 1 -and !(Test-Path 'HKLM:\Software\Cloak\Installer')) {
               $script = $life[0].FullName
               $PSNativeCommandUseErrorActionPreference = $false
               $lines = & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $script -Action Install 2>&1
@@ -161,17 +165,17 @@ jobs:
           $scope = [Windows.Automation.TreeScope]
           $any = [Windows.Automation.Condition]::TrueCondition
           $p = Start-Process -FilePath $uninstall[0].FullName -PassThru
-          for ($i=0; $i -lt 90 -and !$p.HasExited; $i++) {
+          for ($i=0; $i -lt 60 -and !$p.HasExited; $i++) {
             Start-Sleep -Seconds 1
             foreach ($win in $ui::RootElement.FindAll($scope::Children,$any)) {
-              if ($win.Current.Name -notmatch 'Cloak|Confirm Uninstall') {continue}
-              $proc = Get-Process -Id $win.Current.ProcessId -ErrorAction SilentlyContinue
-              if ($proc.Name -notmatch '^unins\d+|^_iu|^uninstall') {continue}
+              $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$($win.Current.ProcessId)"
+              if ($proc.ProcessId -ne $p.Id -and $proc.ParentProcessId -ne $p.Id) {continue}
               $items = $win.FindAll($scope::Descendants,$any)
               $body = ($items | ForEach-Object {$_.Current.Name}) -join ' '
-              if ($body -notmatch 'Restore the real keys|completely remove Cloak|successfully removed|successfully uninstalled') {continue}
+              if ($i -in 1,5,15,30) { "Dialog: $($proc.Name) class $($win.Current.ClassName) $($win.Current.Name) controls: $($items.Count)"; $items | Where-Object {$_.Current.ControlType -eq [Windows.Automation.ControlType]::Button} | ForEach-Object { "Button $($_.Current.Name) id $($_.Current.AutomationId)" } }
+              if ($body -notmatch 'Restore the real keys|completely remove Cloak|remove Cloak and all|successfully removed|successfully uninstalled') {continue}
               foreach ($item in $items) {
-                if ($item.Current.Name -match '^&?(Yes|OK)$' -and $item.Current.ControlType -eq [Windows.Automation.ControlType]::Button) {
+                if ($item.Current.Name -match '^&?(Yes|OK)\b' -and $item.Current.ControlType -eq [Windows.Automation.ControlType]::Button) {
                   $item.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
                   'Confirmed test uninstall dialog'
                   break
