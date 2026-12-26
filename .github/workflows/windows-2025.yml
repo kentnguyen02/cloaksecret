@@ -102,10 +102,100 @@ jobs:
           $active = (Get-ItemProperty 'HKLM:\Software\Cloak\Installer').Active
           if ((Get-Content "$active\package.json" -Raw | ConvertFrom-Json).version -ne "0.2.$n-beta.1") { throw 'Unexpected version' }
           'PASS clean EXE install'
-      - name: Upgrade from 25 to 26
-        if: matrix.first == 25
+      - name: Exercise recovered installation with disposable consumer fixtures
+        if: always() && !cancelled()
+        shell: powershell
         run: |
-          $p = Start-Process "$env:RUNNER_TEMP\26.exe" -ArgumentList '/VERYSILENT','/NORESTART','/SUPPRESSMSGBOXES' -Wait -PassThru
-          $active = (Get-ItemProperty 'HKLM:\Software\Cloak\Installer').Active
-          if ($p.ExitCode -ne 0 -or (Get-Content "$active\package.json" -Raw | ConvertFrom-Json).version -ne '0.2.26-beta.1') { throw 'Upgrade failed' }
-          'PASS EXE upgrade'
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Hosted only' }
+          $marker = 'HKLM:\Software\Cloak\Installer'
+          $homeA = Join-Path $env:LOCALAPPDATA 'hermes'
+          $homeB = Join-Path $env:USERPROFILE '.zcode'
+          $fixture = (Resolve-Path installer/windows/fixture.cjs).Path
+          $old = (Get-ItemProperty $marker).Active
+          if (!(Test-Path "$old\package.json")) { throw 'No recovered install' }
+          function Step-Setup($n) {
+            $p = Start-Process "$env:RUNNER_TEMP\$n.exe" -ArgumentList '/VERYSILENT','/NORESTART','/SUPPRESSMSGBOXES',"/LOG=$env:RUNNER_TEMP\step-$n.log" -Wait -PassThru
+            $app = (Get-ItemProperty $marker).Active
+            $v = (Get-Content "$app\package.json" -Raw | ConvertFrom-Json).version
+            "EXE target $n active $v exit $($p.ExitCode)"
+            if ($p.ExitCode -ne 0 -or $v -ne "0.2.$n-beta.1" -or (Select-String -Path "$env:RUNNER_TEMP\step-$n.log" -SimpleMatch 'raised an exception')) { throw 'Version transition failed' }
+            if (!(Invoke-RestMethod 'http://127.0.0.1:8787/healthz').ok) {throw 'Health failed'}
+            if (Compare-Object $before (Get-FileHash -LiteralPath $envFile,$yaml,$custom).Hash -SyncWindow 0) { throw 'Changed fixture files' }
+            Invoke-Fixture $app verify
+            "PASS transition to $v"
+          }
+          New-Item -ItemType Directory -Path $homeA,"$homeB\v2" | Out-Null
+          $envFile = Join-Path $homeA '.env'
+          $yaml = Join-Path $homeA 'config.yaml'
+          $custom = Join-Path $homeB 'v2\provider_config.json'
+          $key = 'sk-or-v1-' + ('8' * 64)
+          Set-Content -LiteralPath $envFile -Value "OPENROUTER_API_KEY=$key" -Encoding ascii
+          Set-Content -LiteralPath $yaml -Value "providers:\n  openrouter:\n    key_env: OPENROUTER_API_KEY".Replace('\n',[Environment]::NewLine) -Encoding ascii
+          Set-Content -LiteralPath "$homeA\models_dev_cache.json" -Value '{"openrouter":{"id":"openrouter","api":"https://openrouter.ai/api/v1","models":{}}}' -Encoding ascii
+          Set-Content -LiteralPath $custom -Value '{"providers":{}}' -Encoding ascii
+          function Invoke-Fixture($app,$step) {
+            Push-Location -LiteralPath $app
+            try {
+              & "C:\ProgramData\Cloak\node.exe" "$fixture" $step --disposable-guest
+              if ($LASTEXITCODE) { throw 'Guest binding check failed.' }
+            } finally { Pop-Location }
+          }
+          Invoke-Fixture $old seed
+          $before = (Get-FileHash -LiteralPath $envFile,$yaml,$custom).Hash
+          if (${{ matrix.first }} -eq 25) {
+            Step-Setup 26
+            Step-Setup 25
+            Step-Setup 26
+          }
+          $vaultOwner = 'C:\ProgramData\Cloak\vault\ownerProfile.json'
+          $ownerHash = (Get-FileHash -LiteralPath $vaultOwner).Hash
+          $recovery = Join-Path $homeA 'cloak-recovery.bak'
+          Set-Content -LiteralPath $recovery -Value 'synthetic recovery copy' -Encoding ascii
+          $recoveryHash = (Get-FileHash -LiteralPath $recovery).Hash
+          $uninstall = @(Get-ChildItem "$env:ProgramFiles\Cloak\unins*.exe")
+          if ($uninstall.Count -ne 1) { throw 'Expected one uninstaller.' }
+          Add-Type -AssemblyName UIAutomationClient
+          Add-Type -AssemblyName UIAutomationTypes
+          $ui = [Windows.Automation.AutomationElement]
+          $scope = [Windows.Automation.TreeScope]
+          $any = [Windows.Automation.Condition]::TrueCondition
+          $p = Start-Process -FilePath $uninstall[0].FullName -PassThru
+          for ($i=0; $i -lt 90 -and !$p.HasExited; $i++) {
+            Start-Sleep -Seconds 1
+            foreach ($win in $ui::RootElement.FindAll($scope::Children,$any)) {
+              if ($win.Current.Name -notmatch 'Cloak|Confirm Uninstall') {continue}
+              $proc = Get-Process -Id $win.Current.ProcessId -ErrorAction SilentlyContinue
+              if ($proc.Name -notmatch '^unins\d+|^_iu|^uninstall') {continue}
+              $items = $win.FindAll($scope::Descendants,$any)
+              $body = ($items | ForEach-Object {$_.Current.Name}) -join ' '
+              if ($body -notmatch 'Restore the real keys|completely remove Cloak|successfully removed|successfully uninstalled') {continue}
+              foreach ($item in $items) {
+                if ($item.Current.Name -match '^&?(Yes|OK)$' -and $item.Current.ControlType -eq [Windows.Automation.ControlType]::Button) {
+                  $item.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+                  'Confirmed test uninstall dialog'
+                  break
+                }
+              }
+            }
+          }
+          if (!$p.HasExited) {throw 'Interactive uninstaller timeout'}
+          if ($p.ExitCode -ne 0 -or (Test-Path $marker) -or !(Test-Path 'C:\ProgramData\Cloak\vault') -or
+              (Get-ScheduledTask -TaskName CloakService,CloakShield -ErrorAction SilentlyContinue) -or
+              (Get-NetTCPConnection -State Listen -LocalPort 8787 -ErrorAction SilentlyContinue)) { throw 'Removal incomplete.' }
+          if ((Get-Content $envFile) -ne "OPENROUTER_API_KEY=$key" -or (Get-Content $yaml -Raw) -match '127\.0\.0\.1|CLOAK_REF_') { throw 'Hermes restoration failed.' }
+          $providers = (Get-Content $custom -Raw | ConvertFrom-Json).providers.PSObject.Properties
+          $slots = @($providers | ForEach-Object Value)
+          if ($slots.Count -ne 1 -or $slots[0].options.apiKey -ne $key -or $slots[0].options.baseURL -ne 'https://openrouter.ai/api/v1') { throw 'ZCode restoration failed.' }
+          $originalYaml = "providers:\n  openrouter:\n    key_env: OPENROUTER_API_KEY".Replace('\n',[Environment]::NewLine)
+          if ((Get-Content -LiteralPath $yaml -Raw).TrimEnd() -cne $originalYaml -or
+              (Get-Content -LiteralPath "$homeA\models_dev_cache.json" -Raw | ConvertFrom-Json).openrouter.api -cne 'https://openrouter.ai/api/v1') {
+            throw 'Hermes original endpoint configuration differs.'
+          }
+          foreach ($path in @('C:\ProgramData\CloakRuntime', 'C:\ProgramData\Cloak\node.exe',
+              "$env:USERPROFILE\.cloak-mvp\shield-launch.vbs", "$env:ProgramFiles\Cloak")) {
+            if (Test-Path -LiteralPath $path) { throw "Installed runtime survived: $path" }
+          }
+          if ((Get-FileHash -LiteralPath $vaultOwner).Hash -ne $ownerHash -or
+              (Get-FileHash -LiteralPath $recovery).Hash -ne $recoveryHash) { throw 'Recovery data changed.' }
+          Write-Output 'PASS removal, two restored slots, clean runtime and retained recovery data'
