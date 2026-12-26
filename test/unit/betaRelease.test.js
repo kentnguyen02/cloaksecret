@@ -228,6 +228,17 @@ test('published MCP manifest identifies the npm CLI and starts the stdio subcomm
   assert.deepEqual(entry.packageArguments, [{ type: 'positional', value: 'mcp' }]);
 });
 
+test('MCP release derives both versions from the tagged npm package', () => {
+  const render = require('../../scripts/mcp-release.cjs');
+  const pkg = { ...require('../../package.json'), version: '0.3.1-beta.2' };
+  const template = require('../../src/mcp/server.json');
+  const result = render(pkg, template, 'v' + pkg.version);
+  assert.equal(result.version, pkg.version);
+  assert.deepEqual(result.packages, [{ ...template.packages[0], version: pkg.version }]);
+  assert.throws(() => render(pkg, template, 'v0.1.1'));
+  assert.throws(() => render({ ...pkg, name: 'other' }, template, 'v' + pkg.version));
+});
+
 test('MCP registration follows the published release and uses an isolated GitHub identity', () => {
   const workflow = require('node:fs').readFileSync('.github/workflows/npm-beta.yml', 'utf8');
   const job = workflow.split('\n  register-mcp:')[1];

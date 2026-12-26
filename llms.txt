@@ -1,0 +1,57 @@
+# Cloak
+
+> Secret management for AI agents on Windows. Cloak keeps API keys out of
+> supported AI app configuration files by storing them in a local encrypted vault and routing requests
+> through a local policy proxy.
+
+Cloak is an open-source Windows application (GPL-3.0-only) built by Nguyen Phuc Nguyen.
+Source: https://github.com/kentnguyen02/cloaksecret
+Website: https://cloakkey.pages.dev/
+Package: https://www.npmjs.com/package/cloaksecret
+
+## Install
+
+```powershell
+npm install -g cloaksecret@latest
+cloak setup
+cloak
+```
+
+Requires Windows 11 x64 with Node.js 22 or 24. A Windows installer (`Cloak-Setup-x64.exe`) and its
+SHA-256 file are published under Releases.
+
+## What it does
+
+- Stores provider API keys in a local vault encrypted with AES-256-GCM; the master key is protected
+  by Windows DPAPI.
+- Replaces a key in a supported app's configuration with a `CLOAK_REF_*` reference and points that
+  app at the local proxy on `127.0.0.1`.
+- The proxy attaches the real credential only for the configured provider destination.
+- Includes an MCP server, a Clipboard Shield that replaces recognized keys on copy, and a policy
+  proxy with per-provider routes.
+
+The Windows beta installer is unsigned. Review recovery steps before changing app settings.
+A working reference may still authorize requests. Do not share it.
+
+## Documentation
+
+- [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.kentnguyen02%2Fcloaksecret/versions/latest): stdio server metadata.
+
+- [README](https://github.com/kentnguyen02/cloaksecret/blob/main/README.md): install, first app, update and removal.
+- [REFERENCE](https://github.com/kentnguyen02/cloaksecret/blob/main/REFERENCE.md): developer reference and known limitations.
+- [SECURITY](https://github.com/kentnguyen02/cloaksecret/blob/main/SECURITY.md): threat model and private vulnerability reporting.
+- [PRIVACY](https://github.com/kentnguyen02/cloaksecret/blob/main/PRIVACY.md): what the app and website handle.
+- [SUPPORT](https://github.com/kentnguyen02/cloaksecret/blob/main/SUPPORT.md): troubleshooting and recovery.
+- [ROADMAP](https://github.com/kentnguyen02/cloaksecret/blob/main/ROADMAP.md): development plans.
+- [CHANGELOG](https://github.com/kentnguyen02/cloaksecret/blob/main/CHANGELOG.md): release history.
+- [Guides](https://cloakkey.pages.dev/guides/): protecting API keys from AI agents, storing keys on Windows.
+
+## Limitations
+
+Cloak cannot protect a compromised PC, cannot revoke a provider key, and cannot stop a local process
+from using a working reference through the proxy. Third-party browser chats are not intercepted.
+See REFERENCE.md for the full list.
+
+## License
+
+GPL-3.0-only.

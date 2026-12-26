@@ -6,11 +6,15 @@
 [![M8ven Score](https://m8ven.ai/badge/mcp/kentnguyen02-cloaksecret-9ng2ma?v=377e1293dd42e7db5156c693a578b0cb)](https://m8ven.ai/mcp/kentnguyen02-cloaksecret-9ng2ma?s=readme)
 [![Usage survey](https://img.shields.io/badge/Usage-Survey-0f766e)](https://github.com/kentnguyen02/cloaksecret/discussions/6)
 
-**Keep API keys out of AI app configuration files on Windows.**
+## Secret management for AI agents on Windows
 
-An agent that can read your app's configuration can also read any API key stored there.
-Cloak replaces that key with a reference and points the app at a local proxy.
-The proxy gets the key from an encrypted Vault on your PC and adds it to requests for the configured provider.
+Cloak replaces API keys in supported app configurations with references. A local proxy
+retrieves each key from an encrypted Vault on your PC and adds it to requests for the
+configured provider. Your agent can still use the reference without reading the key from that file.
+
+Clipboard Shield helps catch recognized keys when you copy them. The optional
+[MCP server](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.kentnguyen02%2Fcloaksecret/versions/latest)
+lets agents check references and install connections you approve in the dashboard.
 
 **Found a bug in the beta?** [Open an issue](https://github.com/kentnguyen02/cloaksecret/issues) or [email the maintainer](mailto:santhraki0902+cloaksecret@gmail.com). Report vulnerabilities through [private security reporting][security].
 

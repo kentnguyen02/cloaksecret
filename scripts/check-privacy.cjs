@@ -8,7 +8,7 @@ const { tracked, regular, readBlobs } = require('./architecture/git-view');
 const cwd = process.cwd();
 const git = (...args) => execFileSync('git', args, { cwd, windowsHide: true, encoding: 'utf8',
   maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-const files = new Set(('.cloak-public-snapshot .gitignore LICENSE package.json package-lock.json src/mcp/server.json ' +
+const files = new Set(('.cloak-public-snapshot .gitignore LICENSE llms.txt package.json package-lock.json src/mcp/server.json ' +
   'README.md REFERENCE.md CHANGELOG.md CODE_OF_CONDUCT.md CONTRIBUTING.md PRIVACY.md ROADMAP.md ' +
   'SECURITY.md SUPPORT.md THIRD_PARTY_NOTICES.md .githooks/pre-commit .githooks/pre-push .github/CODEOWNERS').split(' '));
 const paths = [

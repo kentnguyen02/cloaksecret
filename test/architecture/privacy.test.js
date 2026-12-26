@@ -34,6 +34,10 @@ function fixture(t) {
 
 test('public docs and product skills pass, private and unexpected paths fail', t => {
   const f = fixture(t);
+  f.add('llms.txt', 'Public install instructions');
+  f.add('nested/llms.txt', 'private');
+  assert.notEqual(f.check().status, 0);
+  f.git('rm', '-f', 'nested/llms.txt');
   assert.equal(f.check().status, 0);
   for (const file of ['DoCs/private.md', '.agents/skills/local/SKILL.md', 'AGENTS.md',
     'src/service/.env', 'src/service/backup.key', 'other.js', 'assets/src/design.png', 'scripts/benchmark.cjs', 'scripts/benchmark-quick-scan.cjs', 'test/unit/benchmark.test.js', 'test/performance/scan.cjs']) {

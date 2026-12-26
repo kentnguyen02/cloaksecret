@@ -115,8 +115,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(jq -er '.version' src/mcp/server.json)
-          if [[ "v$version" != "$GITHUB_REF_NAME" ]]; then exit 0; fi
+          node scripts/mcp-release.cjs > "$RUNNER_TEMP/server.json"
+          mv "$RUNNER_TEMP/server.json" src/mcp/server.json
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" |
             jq -e --arg sha "$GITHUB_SHA" '.draft == false and .target_commitish == $sha'
           echo "ready=true" >> "$GITHUB_OUTPUT"
