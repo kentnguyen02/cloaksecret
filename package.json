@@ -1,6 +1,7 @@
 {
   "name": "cloaksecret",
-  "version": "0.2.23-beta.1",
+  "mcpName": "io.github.kentnguyen02/cloaksecret",
+  "version": "0.2.25-beta.1",
   "private": false,
   "description": "Cloak - inline secret-protection layer for AI agents. Clipboard Shield, isolated vault, policy proxy, MCP server. Paste-time key protection on Windows.",
   "keywords": [

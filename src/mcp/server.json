@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.kentnguyen02/cloaksecret",
+  "title": "Cloak",
+  "description": "Check local Vault references and install approved AI app connections on Windows with Cloak.",
+  "websiteUrl": "https://cloakkey.pages.dev/",
+  "repository": {
+    "url": "https://github.com/kentnguyen02/cloaksecret",
+    "source": "github"
+  },
+  "version": "0.2.25-beta.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "cloaksecret",
+      "version": "0.2.25-beta.1",
+      "transport": { "type": "stdio" },
+      "packageArguments": [{ "type": "positional", "value": "mcp" }]
+    }
+  ]
+}

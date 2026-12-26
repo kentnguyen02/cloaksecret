@@ -211,3 +211,32 @@ test('watch only wakes for the staged beta, tolerates outages and stops on timeo
   }), sleep, clock), false);
   await assert.rejects(waitForBeta('invalid', read, sleep, clock));
 });
+
+test('published MCP manifest identifies the npm CLI and starts the stdio subcommand', () => {
+  const pkg = require('../../package.json');
+  const manifest = require('../../src/mcp/server.json');
+  assert.equal(pkg.mcpName, 'io.github.kentnguyen02/cloaksecret');
+  assert.equal(manifest.name, pkg.mcpName);
+  assert.equal(manifest.repository.url + '.git', pkg.repository.url.slice(4));
+  assert.equal(manifest.websiteUrl, pkg.homepage);
+  assert.equal(manifest.packages.length, 1);
+  const [entry] = manifest.packages;
+  assert.equal(entry.version, manifest.version);
+  assert.equal(entry.registryType, 'npm');
+  assert.equal(entry.identifier, pkg.name);
+  assert.equal(entry.transport.type, 'stdio');
+  assert.deepEqual(entry.packageArguments, [{ type: 'positional', value: 'mcp' }]);
+});
+
+test('MCP registration follows the published release and uses an isolated GitHub identity', () => {
+  const workflow = require('node:fs').readFileSync('.github/workflows/npm-beta.yml', 'utf8');
+  const job = workflow.split('\n  register-mcp:')[1];
+  assert.ok(job);
+  assert.match(job, /needs: publish/);
+  assert.match(job, /contents: read/);
+  assert.match(job, /id-token: write/);
+  assert.doesNotMatch(job, /environment: npm-beta|contents: write/);
+  assert.match(job, /sha256sum -c/);
+  assert.match(job, /login github-oidc/);
+  assert.match(job, /publish --skip-existing/);
+});

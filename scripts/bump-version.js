@@ -55,6 +55,7 @@ function gitShow(spec, root) {
 }
 
 const production = [
+  'src/mcp/server.json',
   ':(glob)src/**/*.js', ':(glob)src/**/*.ps1', ':(glob)src/**/*.css', ':(glob)src/**/*.html',
   ':(exclude)src/composer/docs/*.html', ':(glob)bin/*.js',
   'scripts/cloak-paths.ps1', 'scripts/install-app-code.ps1', 'scripts/register-service-task.ps1',

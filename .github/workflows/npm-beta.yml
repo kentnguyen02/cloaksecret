@@ -98,3 +98,34 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.target || github.ref_name }}
+  register-mcp:
+    needs: publish
+    if: github.repository == 'kentnguyen02/cloaksecret' && github.ref_type == 'tag' && inputs.target == github.ref_name
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: manifest
+        name: Require a published tag matching the registry manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -er '.version' src/mcp/server.json)
+          if [[ "v$version" != "$GITHUB_REF_NAME" ]]; then exit 0; fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" |
+            jq -e --arg sha "$GITHUB_SHA" '.draft == false and .target_commitish == $sha'
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - if: steps.manifest.outputs.ready == 'true'
+        name: Register the approved Cloak stdio server
+        run: |
+          curl -fsSL --retry 3 https://github.com/modelcontextprotocol/registry/releases/download/v1.8.42/mcp-publisher_linux_amd64.tar.gz -o publisher.tar.gz
+          echo 'f4d61a0bff64fb829bb9be5baaa09e9d1fa3f63ada3f25d2017ce3a4109ba694  publisher.tar.gz' | sha256sum -c -
+          tar xzf publisher.tar.gz mcp-publisher
+          ./mcp-publisher validate src/mcp/server.json
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish --skip-existing src/mcp/server.json
