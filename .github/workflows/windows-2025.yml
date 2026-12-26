@@ -8,12 +8,17 @@ jobs:
   trace:
     runs-on: windows-2025
     timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        launch: [pwsh, powershell]
+        source: [published, traced]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - name: Trace first install
-        shell: powershell
+        shell: pwsh
         run: |
           if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Requires hosted runner' }
           $file = 'installer/windows/lifecycle.ps1'
@@ -28,7 +33,16 @@ jobs:
           $script = $script.Replace('Write-Host $_.Exception.Message',$trace)
           Set-Content $file -Value $script -Encoding UTF8
           ./installer/windows/verify-build.ps1 | Out-Null
+          if ('${{ matrix.source }}' -eq 'published') {
+            $exe = "$PWD\dist\windows-preview\Cloak-Setup-x64.exe"
+            Invoke-WebRequest "https://github.com/kentnguyen02/cloaksecret/releases/download/v0.2.26-beta.1/Cloak-Setup-x64.exe" -OutFile $exe
+            if ((Get-FileHash $exe).Hash -ne 'b8367a4c9e95c8473860f843b82c75748d4201f8a15ddf556b1a5402b6075550') { throw 'Unexpected digest' }
+          }
+      - name: Launch
+        shell: ${{ matrix.launch }}
+        run: |
           $p = Start-Process "$PWD\dist\windows-preview\Cloak-Setup-x64.exe" -ArgumentList '/VERYSILENT','/NORESTART','/SUPPRESSMSGBOXES',"/LOG=$env:RUNNER_TEMP\install.log" -Wait -PassThru
           "Setup exit: $($p.ExitCode)"
           if (Test-Path "$env:ProgramData\setup-error.txt") { Get-Content "$env:ProgramData\setup-error.txt" }
+          foreach ($item in 'C:\ProgramData\CloakRuntime\app2','C:\ProgramData\Cloak\node.exe','C:\ProgramData\Cloak\vault\ownerProfile.json',"$env:USERPROFILE\.cloak-mvp\shield-launch.vbs") { "$item present: $(Test-Path $item)" }
           if ($p.ExitCode -ne 0 -or !(Test-Path 'HKLM:\Software\Cloak\Installer')) { throw 'Initial install failed' }
