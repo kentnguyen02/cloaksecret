@@ -39,10 +39,16 @@ jobs:
             if ((Get-FileHash $exe).Hash -ne 'b8367a4c9e95c8473860f843b82c75748d4201f8a15ddf556b1a5402b6075550') { throw 'Unexpected digest' }
           }
       - name: Launch
-        shell: ${{ matrix.launch }} -command ". '{0}'"
+        shell: pwsh
         run: |
+          @'
+          $ErrorActionPreference = 'Stop'
           $p = Start-Process "$PWD\dist\windows-preview\Cloak-Setup-x64.exe" -ArgumentList '/VERYSILENT','/NORESTART','/SUPPRESSMSGBOXES',"/LOG=$env:RUNNER_TEMP\install.log" -Wait -PassThru
           "Setup exit: $($p.ExitCode)"
           if (Test-Path "$env:ProgramData\setup-error.txt") { Get-Content "$env:ProgramData\setup-error.txt" }
           foreach ($item in 'C:\ProgramData\CloakRuntime\app2','C:\ProgramData\Cloak\node.exe','C:\ProgramData\Cloak\vault\ownerProfile.json',"$env:USERPROFILE\.cloak-mvp\shield-launch.vbs") { "$item present: $(Test-Path $item)" }
           if ($p.ExitCode -ne 0 -or !(Test-Path 'HKLM:\Software\Cloak\Installer')) { throw 'Initial install failed' }
+
+          '@ | Set-Content launch.ps1
+          & '${{ matrix.launch }}' -NoProfile -File .\launch.ps1
+          exit $LASTEXITCODE
