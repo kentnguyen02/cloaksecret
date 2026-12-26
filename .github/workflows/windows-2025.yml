@@ -39,7 +39,7 @@ jobs:
             if ((Get-FileHash $exe).Hash -ne 'b8367a4c9e95c8473860f843b82c75748d4201f8a15ddf556b1a5402b6075550') { throw 'Unexpected digest' }
           }
       - name: Launch
-        shell: ${{ matrix.launch }}
+        shell: ${{ matrix.launch }} -command ". '{0}'"
         run: |
           $p = Start-Process "$PWD\dist\windows-preview\Cloak-Setup-x64.exe" -ArgumentList '/VERYSILENT','/NORESTART','/SUPPRESSMSGBOXES',"/LOG=$env:RUNNER_TEMP\install.log" -Wait -PassThru
           "Setup exit: $($p.ExitCode)"
