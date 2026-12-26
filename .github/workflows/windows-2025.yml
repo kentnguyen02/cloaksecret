@@ -1,0 +1,98 @@
+name: Windows 2025 lifecycle
+on:
+  push:
+    branches: [test/windows-2025-dfd6ed7]
+permissions:
+  contents: read
+jobs:
+  packages:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+      - name: Simulated Windows lifecycle and fault injection
+        shell: powershell
+        run: ./installer/windows/test-update.ps1
+      - name: Install, upgrade, revert, upgrade, restart and uninstall npm
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $dir = New-Item -ItemType Directory "$env:RUNNER_TEMP\fixture"
+          Copy-Item test/upgrade-probe.cjs $dir
+          $env:FAKE_VENDOR = (Resolve-Path test/fixtures/fakeVendor.js).Path
+          $hash = $null
+          foreach ($n in 25,26,25,26) {
+            $v = "0.2.$n-beta.1"
+            npm.cmd install --prefix $dir --no-audit --no-fund --ignore-scripts "cloaksecret@$v"
+            & "$dir\node_modules\.bin\cloak.cmd" --help | Out-Null
+            if (!$hash) {
+              node "$dir/upgrade-probe.cjs" $v seed
+              $hash = (Get-FileHash "$dir/consumers.json").Hash
+            } else {
+              node "$dir/upgrade-probe.cjs" $v
+              if ((Get-FileHash "$dir/consumers.json").Hash -ne $hash) { throw 'Config changed' }
+            }
+          }
+          node "$dir/upgrade-probe.cjs" $v
+          npm.cmd uninstall --prefix $dir --ignore-scripts --no-audit --no-fund cloaksecret
+          if ((Test-Path "$dir/node_modules/cloaksecret") -or (Test-Path "$dir/node_modules/.bin/cloak.cmd") -or (Get-FileHash "$dir/consumers.json").Hash -ne $hash) { throw 'Removal check failed' }
+          'PASS npm removal and fixture retention'
+  installer:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        first: [25, 26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify the runner and official installers
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Disposable runner required' }
+          $session = (Get-Process -Id $PID).SessionId
+          $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          $shells = @(Get-CimInstance Win32_Process -Filter "Name='explorer.exe' AND SessionId=$session")
+          $owners = @($shells | ForEach-Object { (Invoke-CimMethod -InputObject $_ -MethodName GetOwnerSid).Sid })
+          "Windows: $((Get-CimInstance Win32_OperatingSystem).Caption), session $session, matching desktop: $($owners -contains $sid)"
+          $node = "$env:ProgramFiles\nodejs\node.exe"
+          if (!(Test-Path $node) -or [int](& $node -p "process.versions.node.split('.')[0]") -lt 22) {
+            winget install --id OpenJS.NodeJS.LTS --exact --silent --disable-interactivity
+          }
+          & ./installer/windows/check-node.ps1 | Out-Null
+          & $node --version
+          $digests = @{25='1f1dc09d9421f1ea7fdbb9967bc6169e9346ce6298ac27a1b6ea79af999a6d72';26='b8367a4c9e95c8473860f843b82c75748d4201f8a15ddf556b1a5402b6075550'}
+          foreach ($n in 25,26) {
+            $v = "0.2.$n-beta.1"
+            $file = "$env:RUNNER_TEMP\$n.exe"
+            Invoke-WebRequest "https://github.com/kentnguyen02/cloaksecret/releases/download/v$v/Cloak-Setup-x64.exe" -OutFile $file
+            if ((Get-FileHash $file).Hash -ne $digests[$n] -or (Get-Item $file).VersionInfo.ProductVersion.Trim() -ne $v) { throw 'Invalid installer' }
+            "PASS checksum $v"
+          }
+      - name: Install on clean runner
+        run: |
+          if (Test-Path 'HKLM:\Software\Cloak\Installer') { throw 'Not clean' }
+          $n = ${{ matrix.first }}
+          $p = Start-Process "$env:RUNNER_TEMP\$n.exe" -ArgumentList '/VERYSILENT','/NORESTART','/SUPPRESSMSGBOXES',"/LOG=$env:RUNNER_TEMP\install.log" -Wait -PassThru
+          "Setup exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) {
+            Get-Content "$env:RUNNER_TEMP\install.log" | Select-String 'exit code|exception|failed|did not complete' | Select-Object -Last 5
+            throw 'Clean install refused'
+          }
+          $active = (Get-ItemProperty 'HKLM:\Software\Cloak\Installer').Active
+          if ((Get-Content "$active\package.json" -Raw | ConvertFrom-Json).version -ne "0.2.$n-beta.1") { throw 'Unexpected version' }
+          'PASS clean EXE install'
+      - name: Upgrade from 25 to 26
+        if: matrix.first == 25
+        run: |
+          $p = Start-Process "$env:RUNNER_TEMP\26.exe" -ArgumentList '/VERYSILENT','/NORESTART','/SUPPRESSMSGBOXES' -Wait -PassThru
+          $active = (Get-ItemProperty 'HKLM:\Software\Cloak\Installer').Active
+          if ($p.ExitCode -ne 0 -or (Get-Content "$active\package.json" -Raw | ConvertFrom-Json).version -ne '0.2.26-beta.1') { throw 'Upgrade failed' }
+          'PASS EXE upgrade'
