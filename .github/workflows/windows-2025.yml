@@ -82,6 +82,19 @@ jobs:
           $n = ${{ matrix.first }}
           $p = Start-Process "$env:RUNNER_TEMP\$n.exe" -ArgumentList '/VERYSILENT','/NORESTART','/SUPPRESSMSGBOXES',"/LOG=$env:RUNNER_TEMP\install.log" -Wait -PassThru
           "Setup exit code: $($p.ExitCode)"
+          if (!(Test-Path 'HKLM:\Software\Cloak\Installer')) {
+            Get-Content "$env:RUNNER_TEMP\install.log" | Select-Object -Last 13
+            $life = @(Get-ChildItem "$env:ProgramFiles\Cloak\*\installer\lifecycle.ps1")
+            "Installed lifecycle scripts: $($life.Count)"
+            if ($life.Count -eq 1) {
+              $script = $life[0].FullName
+              $PSNativeCommandUseErrorActionPreference = $false
+              $lines = & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $script -Action Install 2>&1
+              "Lifecycle diagnostic exit: $LASTEXITCODE"
+              $lines | Select-Object -Last 4 | ForEach-Object { if ("$_" -notmatch 'token|key|password|secret|credential|https?://') { "Diagnostic: $_" } }
+            }
+            throw 'Missing installation marker after setup'
+          }
           if ($p.ExitCode -ne 0) {
             Get-Content "$env:RUNNER_TEMP\install.log" | Select-String 'exit code|exception|failed|did not complete' | Select-Object -Last 5
             throw 'Clean install refused'
