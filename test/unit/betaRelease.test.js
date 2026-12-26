@@ -52,6 +52,12 @@ test('release workflows can read drafts and only dispatch on verified commits', 
   const fs = require('node:fs');
   const release = fs.readFileSync('.github/workflows/release.yml', 'utf8');
   const npm = fs.readFileSync('.github/workflows/npm-beta.yml', 'utf8');
+  const watch = release.split('  watch:')[1].split('  finalize:')[0];
+  assert.match(watch, /needs\.prepare\.outputs\.created == 'true'/);
+  assert.match(watch, /node scripts\/beta-release\.js watch/);
+  assert.doesNotMatch(watch, /: write|GH_TOKEN|npm stage publish/);
+  assert.match(release, /needs\.watch\.outputs\.ready == 'true'/);
+  assert.match(release, /schedule:/);
   assert.match(release.split('  finalize:')[1].split('    steps:')[0], /contents: write/);
   for (const job of ['promote', 'publish']) {
     assert.match(npm.split('\n  ' + job + ':')[1].split('    steps:')[0], /contents: write/);
@@ -183,4 +189,25 @@ test('release baseline is the most recently published version, ignoring drafts',
   const current = { tag_name: 'v0.2.12-beta.1', published_at: '2026-02-01T00:00:00Z', prerelease: true };
   assert.equal(lastPublished([older, { ...current, draft: true, published_at: null }, current]), current);
   assert.throws(() => lastPublished([]));
+});
+
+test('watch only wakes for the staged beta, tolerates outages and stops on timeout', async () => {
+  const { waitForBeta } = require('../../scripts/beta-release');
+  const live = { 'dist-tags': { beta: version }, versions: { [version]: { dist: { integrity: 'fixture' } } } };
+  const sequence = [null, registry, { ...live, versions: {} }, live];
+  let now = 0;
+  const clock = () => now;
+  const sleep = async ms => { now += ms; };
+  const read = async () => {
+    const result = sequence.shift();
+    if (!result) throw Error('offline');
+    return result;
+  };
+  assert.equal(await waitForBeta(version, read, sleep, clock), true);
+  assert.equal(now, 90000);
+  assert.equal(await waitForBeta(version, async () => registry, sleep, clock), false);
+  assert.equal(await waitForBeta(version, async () => ({
+    ...live, 'dist-tags': { beta: version, latest: version },
+  }), sleep, clock), false);
+  await assert.rejects(waitForBeta('invalid', read, sleep, clock));
 });

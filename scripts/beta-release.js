@@ -69,6 +69,21 @@ async function syncLatest(version, integrity, read, add, parent, wait) {
   assert.equal(updated['dist-tags'].latest, version, 'Tag change not visible yet. Retry finalization.');
 }
 
+async function waitForBeta(version, read = () => registry(AbortSignal.timeout(15000)), sleep = require('node:timers/promises').setTimeout, clock = Date.now) {
+  assert.match(version, beta);
+  const deadline = clock() + 5 * 60 * 60 * 1000;
+  while (clock() < deadline) {
+    const live = await read().catch(() => null);
+    const tags = live?.['dist-tags'];
+    if (tags?.beta === version && live.versions?.[version]?.dist?.integrity) {
+      return tags.latest !== version;
+    }
+    await sleep(30000);
+  }
+  console.log('Approval window ended. Scheduled finalization remains enabled.');
+  return false;
+}
+
 function gh(...args) {
   return execFileSync('gh', args, { encoding: 'utf8' }).trim();
 }
@@ -77,8 +92,8 @@ function api(path, ...args) {
   return JSON.parse(gh('api', 'repos/{owner}/{repo}/' + path, ...args));
 }
 
-async function registry() {
-  const response = await fetch('https://registry.npmjs.org/cloaksecret');
+async function registry(signal) {
+  const response = await fetch('https://registry.npmjs.org/cloaksecret', { signal });
   assert.ok(response.ok, 'Cannot read npm registry');
   return response.json();
 }
@@ -122,6 +137,7 @@ function releaseCheckout(tag, head) {
 
 async function main(mode) {
   const { version } = require('../package.json');
+  if (mode === 'watch') return output('ready', String(await waitForBeta(version)));
   const tag = 'v' + version;
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   const releases = JSON.parse(gh('api', '--paginate', '--slurp',
@@ -225,7 +241,7 @@ async function main(mode) {
   }
 }
 
-module.exports = { lastPublished, candidate, approved, syncLatest, verifiedCommit, archiveIntegrity, checkStaging };
+module.exports = { waitForBeta, lastPublished, candidate, approved, syncLatest, verifiedCommit, archiveIntegrity, checkStaging };
 if (require.main === module) main(process.argv[2]).catch(error => {
   console.error(error);
   process.exitCode = 1;

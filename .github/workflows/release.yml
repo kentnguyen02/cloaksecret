@@ -18,6 +18,8 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.conclusion == 'success'
+    outputs:
+      created: ${{ steps.draft.outputs.created }}
     runs-on: windows-latest
     timeout-minutes: 20
     permissions:
@@ -54,8 +56,33 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.check.outputs.tag }}
 
+  watch:
+    needs: prepare
+    if: needs.prepare.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 310
+    permissions:
+      contents: read
+    outputs:
+      ready: ${{ steps.poll.outputs.ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - id: poll
+        name: Wait for npm approval (read-only)
+        run: node scripts/beta-release.js watch
+
   finalize:
-    if: github.event_name != 'workflow_run' && github.ref == 'refs/heads/main'
+    needs: [prepare, watch]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (needs.watch.result == 'success' && needs.watch.outputs.ready == 'true'))
     runs-on: ubuntu-latest
     concurrency: finalize-beta
     timeout-minutes: 10
