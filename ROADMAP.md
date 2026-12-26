@@ -1,24 +1,27 @@
-# Roadmap
+# The Cloak roadmap
 
-Cloak is in beta. The npm package is published, the Windows test suite runs on Node.js 22 and 24, and the dashboard is documented with a walkthrough.
+Cloak is in public beta for Windows. It lets you see where compatible AI tools store API keys and move supported connections to an encrypted local vault and proxy.
 
-## Done
+## Available today
 
-- Installer, service lifecycle, upgrade and removal scripts.
-- Windows test suite split into balanced groups, with separate quick and standard lanes for local work.
-- Published beta on npm with reproducible package checks.
-- README rewritten for first-time users, with a dashboard capture and a Playground simulation.
+- Install the beta with npm and use **Discover Apps** to see which configurations Cloak recognizes on your PC.
+- Try the dashboard walkthrough and sample Playground before connecting a real app.
+- The Windows test suite runs on Node.js 22 and 24, and published npm packages go through reproducible package checks.
 
-## Next
+## What we’re working toward
 
-1. Run the installer acceptance script on a clean Windows machine, covering fresh install, restart, upgrade, uninstall and credential restoration.
-2. Publish a tested Windows installer as a GitHub prerelease with checksums and a note that the build is unsigned.
-3. Publish a compatibility table for the apps Discover Apps currently recognizes.
+### A Windows installer you can try with confidence
+
+The installer already has paths for installation, upgrades, and removal. We’re working toward validating the full experience on a clean Windows machine, including restarting Cloak and restoring app connections on uninstall. The plan is to publish a tested preview with a SHA-256 checksum and a clear note about its unsigned status.
+
+### Clearer app compatibility
+
+We plan to publish a compatibility table for the tools Discover Apps recognizes and the actions each setup supports. For now, Discover Apps is the best way to see what Cloak can do with the apps on your PC.
 
 ## Later
 
-- Code signing, if a free option for open-source projects becomes available.
-- WinGet packaging.
+- Windows code signing, if a free option becomes available for the project.
+- WinGet packaging for easier installation and updates.
 - A stable 1.0 release.
 
-Dates are undecided. Nothing here is a commitment to a schedule.
+There are no announced dates for these plans.
