@@ -1,5 +1,7 @@
 param([Parameter(Mandatory = $true)][ValidateSet('Install', 'Remove')][string]$Action)
 $ErrorActionPreference = 'Stop'
+# Inno can inherit PowerShell 7 modules incompatible with Windows PowerShell.
+$env:PSModulePath = "$PSHOME\Modules"
 $payload = Split-Path -Parent $PSScriptRoot
 $runtime = 'C:\ProgramData\CloakRuntime'
 $vault = 'C:\ProgramData\Cloak\vault'

@@ -30,6 +30,9 @@ Source: "{#Payload}\*"; DestDir: "{app}\{#BuildId}"; Flags: ignoreversion recurs
 Name: "{commonprograms}\Cloak"; Filename: "http://127.0.0.1:8787/"
 
 [Code]
+var
+  SetupFailed: Boolean;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Code: Integer;
@@ -68,8 +71,27 @@ end;
 
 procedure CurStepChanged(Step: TSetupStep);
 begin
-  if (Step = ssPostInstall) and not RunLifecycle('Install') then
-    RaiseException('Cloak setup did not complete. Check the original Windows account, port and existing Cloak installation before retrying.');
+  if Step <> ssPostInstall then exit;
+  SetupFailed := True;
+  if RunLifecycle('Install') then
+    SetupFailed := False
+  else begin
+    Log('Cloak lifecycle failed. Setup exit code 10.');
+    SuppressibleMsgBox('Cloak setup did not complete. Check the original Windows account, port and existing Cloak installation before retrying.', mbError, MB_OK, IDOK);
+  end;
+end;
+
+procedure CurPageChanged(PageID: Integer);
+begin
+  if (PageID = wpFinished) and SetupFailed then begin
+    WizardForm.FinishedHeadingLabel.Caption := 'Cloak setup did not complete';
+    WizardForm.FinishedLabel.Caption := 'Check the original Windows account, port and existing Cloak installation before retrying.';
+  end;
+end;
+
+function GetCustomSetupExitCode: Integer;
+begin
+  if SetupFailed then Result := 10 else Result := 0;
 end;
 
 function InitializeUninstall(): Boolean;
