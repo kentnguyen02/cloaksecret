@@ -18,6 +18,7 @@ const SERVER_INFO = { name: 'cloak', version };
 const TOOLS = [
   {
     name: 'classify_reference',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     description: 'Classify a token: is it a Cloak reference, a public-by-design key, or a secret? Returns { provider, class: ref|pub|svc|llm|unknown, call }. Use before storing or publishing any key-shaped string.',
     inputSchema: {
       type: 'object',
@@ -30,6 +31,7 @@ const TOOLS = [
   },
   {
     name: 'cloak_lookup_reference',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     description: 'Look up a CLOAK_REF_* reference in the local Cloak vault: is it real, what provider it routes to, and exactly how to call through the Cloak proxy (base URL + auth header). Returns metadata only - never the underlying secret.',
     inputSchema: {
       type: 'object',
@@ -41,11 +43,13 @@ const TOOLS = [
   },
   {
     name: 'cloak_vault_status',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     description: 'Read-only status of the local Cloak vault: how many credentials, which providers, service health. Use to check that a reference the user mentions should exist.',
     inputSchema: { type: 'object', properties: {} },
   },
   {
     name: 'cloak_install_consumer',
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     description: 'Install a vaulted Cloak reference into only the apps and per-app references approved by a dashboard handoff. The service reuses the existing multi-app installer, never accepts a key value, and returns metadata-only results.',
     inputSchema: {
       type: 'object',
@@ -60,6 +64,7 @@ const TOOLS = [
   },
   {
     name: 'cloak_verify_consumer',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     description: 'Verify only the approved apps in a Cloak handoff by reading reference/protocol/model/proxy metadata, with an optional safe connection probe. Never returns consumer config content or the underlying credential.',
     inputSchema: {
       type: 'object',

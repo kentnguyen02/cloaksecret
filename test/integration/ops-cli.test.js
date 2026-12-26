@@ -147,6 +147,14 @@ test('tools/list: metadata tools plus scoped install and verify, with no raw-sec
     'classify_reference', 'cloak_lookup_reference', 'cloak_vault_status',
     'cloak_install_consumer', 'cloak_verify_consumer',
   ], 'the tool list includes only the approved metadata and scoped consumer tools');
+  const localRead = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+  assert.deepEqual(Object.fromEntries(tools.map(tool => [tool.name, tool.annotations])), {
+    classify_reference: localRead,
+    cloak_lookup_reference: localRead,
+    cloak_vault_status: localRead,
+    cloak_install_consumer: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+    cloak_verify_consumer: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+  });
   for (const tool of tools) {
     if (['classify_reference', 'cloak_lookup_reference', 'cloak_vault_status'].includes(tool.name)) {
       assert.equal(MUTATION_RE.test(tool.description), false, `${tool.name}: metadata tools remain non-mutating`);
