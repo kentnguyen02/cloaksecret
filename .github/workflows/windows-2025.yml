@@ -161,26 +161,44 @@ jobs:
           if ($uninstall.Count -ne 1) { throw 'Expected one uninstaller.' }
           Add-Type -AssemblyName UIAutomationClient
           Add-Type -AssemblyName UIAutomationTypes
+          Add-Type @"
+          using System;
+          using System.Text;
+          using System.Runtime.InteropServices;
+          public class GuestDialog {
+            [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr h,int id);
+            [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h,int m,IntPtr w,IntPtr l);
+            [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h,int m,IntPtr w,StringBuilder b);
+            public static string Text(IntPtr h) {
+              var b=new StringBuilder(1024);
+              SendMessage(h,13,(IntPtr)1024,b);
+              return b.ToString();
+            }
+          }
+          "@
           $ui = [Windows.Automation.AutomationElement]
           $scope = [Windows.Automation.TreeScope]
           $any = [Windows.Automation.Condition]::TrueCondition
           $p = Start-Process -FilePath $uninstall[0].FullName -PassThru
-          for ($i=0; $i -lt 60 -and !$p.HasExited; $i++) {
+          for ($i=0; $i -lt 70 -and !$p.HasExited; $i++) {
             Start-Sleep -Seconds 1
             foreach ($win in $ui::RootElement.FindAll($scope::Children,$any)) {
+              if ($win.Current.ClassName -ne '#32770') {continue}
               $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$($win.Current.ProcessId)"
               if ($proc.ProcessId -ne $p.Id -and $proc.ParentProcessId -ne $p.Id) {continue}
-              $items = $win.FindAll($scope::Descendants,$any)
-              $body = ($items | ForEach-Object {$_.Current.Name}) -join ' '
-              if ($i -in 1,5,15,30) { "Dialog: $($proc.Name) class $($win.Current.ClassName) $($win.Current.Name) controls: $($items.Count)"; $items | Where-Object {$_.Current.ControlType -eq [Windows.Automation.ControlType]::Button} | ForEach-Object { "Button $($_.Current.Name) id $($_.Current.AutomationId)" } }
-              if ($body -notmatch 'Restore the real keys|completely remove Cloak|remove Cloak and all|successfully removed|successfully uninstalled') {continue}
-              foreach ($item in $items) {
-                if ($item.Current.Name -match '^&?(Yes|OK)\b' -and $item.Current.ControlType -eq [Windows.Automation.ControlType]::Button) {
-                  $item.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-                  'Confirmed test uninstall dialog'
-                  break
-                }
+              $handle = [IntPtr]$win.Current.NativeWindowHandle
+              $body = foreach ($item in $win.FindAll($scope::Descendants,$any)) {
+                $item.Current.Name
+                if ($item.Current.NativeWindowHandle) { [GuestDialog]::Text([IntPtr]$item.Current.NativeWindowHandle) }
               }
+              $body = $body -join ' '
+              if ($i -in 1,5,15,30) { "Uninstaller dialog: $($win.Current.Name) $($body.Substring(0,[Math]::Min(120,$body.Length)))" }
+              if ($body -match 'Restore the real keys|completely remove Cloak|remove Cloak and all') { $choice = 6 }
+              elseif ($body -match 'successfully removed|successfully uninstalled') { $choice = 1 }
+              else { continue }
+              $button = [GuestDialog]::GetDlgItem($handle,$choice)
+              if ($button -eq [IntPtr]::Zero -or [GuestDialog]::Text($button) -notmatch '^&?(Yes|OK)$') {continue}
+              if ([GuestDialog]::PostMessage($button,245,[IntPtr]::Zero,[IntPtr]::Zero)) { "Confirmed test uninstall dialog $choice" }
             }
           }
           if (!$p.HasExited) {throw 'Interactive uninstaller timeout'}
