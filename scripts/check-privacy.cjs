@@ -124,11 +124,18 @@ const sha = /^[0-9a-f]{40}$/;
 function range(base, tip) {
   if (!sha.test(base) || !sha.test(tip)) throw Error('invalid revision');
   git('merge-base', '--is-ancestor', base, tip);
-  const revisions = git('rev-list', base + '..' + tip).split('\n').filter(Boolean);
-  for (const id of revisions) {
-    git('merge-base', '--is-ancestor', base, id);
+  // Validate all parent chains back to published history, including both sides of merges.
+  const verified = new Set([base]);
+  const revisions = git('rev-list', '--parents', '--reverse', '--topo-order', base + '..' + tip);
+  for (const row of revisions.split('\n').filter(Boolean)) {
+    const [id, ...parents] = row.split(' ');
+    if (!parents.length) throw Error('unrelated or incomplete history');
+    for (const parent of parents) {
+      if (!verified.has(parent)) git('merge-base', '--is-ancestor', parent, base);
+    }
     if (contentProblem('', git('show', '-s', '--format=%B', id))) throw Error('commit message');
     inspect(id);
+    verified.add(id);
   }
 }
 function push(remote, url) {

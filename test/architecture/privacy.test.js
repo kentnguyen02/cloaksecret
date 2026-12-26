@@ -127,3 +127,32 @@ test('only exact Composer Home CSS literals pass in the style list and its contr
   f.add('src/service/sample.js', `'${style}'`);
   assert.notEqual(f.check().status, 0);
 });
+
+for (const scenario of ['clean', 'private file', 'private message']) {
+  test('merged side branch forked before main advanced: ' + scenario, t => {
+    const f = fixture(t);
+    const fork = f.git('rev-parse', 'HEAD');
+    f.add('README.md', 'main');
+    f.git('commit', '-qm', 'advance main');
+    const base = f.git('rev-parse', 'HEAD');
+    f.git('checkout', '--detach', fork);
+    f.add('ROADMAP.md', scenario === 'private file' ? 'npm_' + 'a'.repeat(36) : 'public');
+    f.git('commit', '-qm', scenario === 'private message' ? 'npm_' + 'b'.repeat(36) : 'side');
+    f.add('ROADMAP.md', 'final');
+    f.git('commit', '-qm', 'finish');
+    const side = f.git('rev-parse', 'HEAD');
+    assert.notEqual(f.check('--base', base).status, 0);
+    f.git('checkout', '--detach', base);
+    f.git('merge', '--no-edit', side);
+    const tip = f.git('rev-parse', 'HEAD');
+    const line = 'refs/heads/main ' + tip + ' refs/heads/main ' + base + '\n';
+    for (const result of [f.check('--base', base),
+      f.push('https://github.com/kentnguyen02/cloaksecret.git', line)]) {
+      if (scenario === 'clean') assert.equal(result.status, 0, result.stderr);
+      else {
+        assert.notEqual(result.status, 0);
+        assert.match(result.stderr, scenario === 'private file' ? /possible credential/ : /commit message/);
+      }
+    }
+  });
+}
