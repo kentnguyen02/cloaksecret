@@ -1,7 +1,7 @@
 {
   "name": "credloop",
   "mcpName": "io.github.kentnguyen02/credloop",
-  "version": "0.2.33-beta.1",
+  "version": "0.2.34-beta.1",
   "private": false,
   "description": "CredLoop - inline secret-protection layer for AI agents. Clipboard Shield, isolated vault, policy proxy, MCP server. Paste-time key protection on Windows.",
   "keywords": [

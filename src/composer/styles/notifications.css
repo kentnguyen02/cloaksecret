@@ -178,3 +178,24 @@ footer a { color: var(--accent-text); }
 footer p { margin: 0 0 6px; }
 .footer-signature, .footer-links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .footer-brand { color: var(--brand-word-color); }
+
+.footer-signature, .footer-links { align-items: center; }
+footer .repo-star {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--warn) 44%, var(--line));
+  background: color-mix(in srgb, var(--warn) 7%, var(--panel));
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.repo-star svg { color: var(--warn); }
+footer .repo-star:hover, footer .repo-star:focus-visible {
+  text-decoration: none;
+  border-color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 15%, var(--panel));
+}
+footer .repo-star:focus-visible { outline: 2px solid var(--warn); outline-offset: 3px; }

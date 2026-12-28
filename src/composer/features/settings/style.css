@@ -36,22 +36,20 @@
 #restore-choices input, .refresh-box .rotation-scope input { flex: none; width: 18px; height: 18px; }
 #restore-result { white-space: pre-line; overflow-wrap: anywhere; }
 
-.repo-star {
+#restore-warning {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-inline-start: 3px solid var(--danger);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--danger) 9%, var(--panel));
   color: var(--ink);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 0;
-  font-size: 0.9rem;
-  text-underline-offset: 3px;
+  font-size: .9rem;
+  line-height: 1.45;
 }
-.repo-star span { color: var(--accent); font-size: 1.3em; }
-#repo-invite:not([hidden]) {
+#restore-warning strong {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-top: 10px;
-  font-size: 0.9rem;
+  gap: 7px;
+  color: var(--danger);
+  margin-bottom: 5px;
 }
-#dismiss-repo-invite { margin-left: auto; padding: 4px 10px; }

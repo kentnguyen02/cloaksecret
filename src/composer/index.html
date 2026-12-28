@@ -143,14 +143,16 @@
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m9 3-.6 2.4-2 .9-2.2-.9-2 3.5 1.7 1.6v2.9l-1.7 1.7 2 3.5 2.2-.9 2 .9L9 21h4l.6-2.4 2-.9 2.2.9 2-3.5-1.7-1.7v-2.9l1.7-1.6-2-3.5-2.2.9-2-.9L13 3z"/><circle cx="11" cy="12" r="3"/></svg>
         </summary>
         <div class="connection-settings-panel">
+          <div id="restore-warning">
+            <strong><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20Z M12 9v5 M12 17v.2"/></svg> Warning: key exposure</strong>
+            Selected apps may store API keys in plain text. <b>This cannot be undone.</b>
+          </div>
           <button id="restore-connections" class="shield-switch" type="button" role="switch" aria-checked="false" aria-describedby="restore-warning">
             <span class="shield-track" aria-hidden="true"><span class="shield-knob"></span></span>
             Restore your original credentials
           </button>
-          <p id="restore-warning">Choose which apps to restore to their original keys and endpoints. Apps may store keys as plain text. CredLoop stays installed and keeps your Vault. This action cannot be undone.</p>
           <div id="recent-changes"></div>
           <p id="restore-result" role="status"></p>
-          <a class="repo-star" href="https://github.com/kentnguyen02/credloop" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">☆</span> Star on GitHub</a>
         </div>
       </details>
     </div>
@@ -276,11 +278,6 @@
             <button id="btn-ac-write" class="primary" type="button" disabled>Install to your AI agent</button>
           </div>
 
-          <div id="repo-invite" hidden>
-            <span>Found CredLoop useful?</span>
-            <a class="repo-star" href="https://github.com/kentnguyen02/credloop" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">☆</span> Star on GitHub</a>
-            <button type="button" id="dismiss-repo-invite" aria-label="Dismiss GitHub invitation">×</button>
-          </div>
           </div><!-- /pane-composer -->
 
           <div id="pane-apps" class="pane" role="tabpanel" aria-labelledby="tab-apps" hidden>
@@ -533,7 +530,10 @@
     <div class="footer-signature">
       <span><a class="footer-brand" href="https://credloop.pages.dev/" target="_blank" rel="noopener noreferrer" aria-label="Credloop website (opens in a new tab)" title="Visit Credloop">Credl<svg viewBox="0 0 200 100" aria-hidden="true"><use href="#credLoopPair"/></svg>p</a> · Open source · Built by Nguyen Phuc Nguyen</span>
       <span class="footer-links">
-        <a href="https://github.com/kentnguyen02/credloop" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a class="repo-star" href="https://github.com/kentnguyen02/credloop" target="_blank" rel="noopener noreferrer" aria-label="Star CredLoop on GitHub (opens in a new tab)">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="m12 2 3.1 6.4 7.1 1-5.1 5 1.2 7.1L12 18.2l-6.3 3.3 1.2-7.1-5.1-5 7.1-1Z"/></svg>
+          Star on GitHub
+        </a>
         <a href="/docs/" id="foot-docs-link">Docs ↗</a>
       </span>
     </div>

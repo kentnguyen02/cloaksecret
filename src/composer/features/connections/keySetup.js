@@ -286,21 +286,6 @@ const createComposerKeySetup = ({
       replacement.setSelectionRange(...nameSelection);
     }
   }
-  function offerRepoStar(results) {
-    if (!results.some(r => r.status === 'cloaked') ||
-        results.some(r => !['cloaked', 'already-cloaked'].includes(r.status))) return;
-    const banner = $('repo-invite');
-    const dismiss = $('dismiss-repo-invite');
-    if (!banner || !dismiss) return;
-    try {
-      const key = 'credloop.starInvitationShown';
-      if (localStorage.getItem(key)) return;
-      localStorage.setItem(key, '1');
-    } catch { return; }
-    dismiss.onclick = () => { banner.hidden = true; };
-    banner.hidden = false;
-  }
-
   async function acWriteToApps() {
     const key = acKey ? acKey.value.trim() : '';
     const lane = acLaneModel();
@@ -396,7 +381,6 @@ const createComposerKeySetup = ({
       setStatus(hasIssue ? 'warn' : 'cloaked', summary.join('\n'), null);
       toast(summary.join(' · '), hasIssue ? 'warn' : 'ok', receiptId
         ? { actionLabel: 'History → details', actionFn: () => void openHistoryReceipt(receiptId) } : undefined);
-      if (!hasIssue && selectionUnchanged) offerRepoStar(body.results || []);
       void loadMatrix({ scan: latestScan });
     } catch (e) {
       setStatus('error', e && e.message ? 'Service unreachable or credential save failed — ' + e.message : 'Service unreachable — nothing was written.', 'Could not confirm installation. Check Vault before retrying.');

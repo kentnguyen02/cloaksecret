@@ -52,24 +52,18 @@ test('a full app discovery render refreshes the receipt', () => {
   assert.match(switchboard.slice(start, end), /\brenderAcReceipt\(/);
 });
 
-test('star invitation only follows a new protection and stays dismissed', () => {
-  const start = source.indexOf('  function offerRepoStar(');
-  const end = source.indexOf('  async function acWriteToApps', start);
-  assert.ok(start >= 0 && end > start);
-  const banner = { hidden: true };
-  const close = {};
-  const store = new Map();
-  const offer = new Function('$', 'localStorage', source.slice(start, end) + ';return offerRepoStar;')(
-    id => id === 'repo-invite' ? banner : close,
-    { getItem: key => store.get(key), setItem: (key, value) => store.set(key, value) });
-  for (const status of ['inserted', 'already-cloaked', 'failed']) offer([{ status }]);
-  offer([{ status: 'cloaked' }, { status: 'inserted' }]);
-  assert.equal(banner.hidden, true);
-  assert.equal(store.size, 0);
-  offer([{ status: 'cloaked' }]);
-  assert.equal(banner.hidden, false);
-  close.onclick();
-  assert.equal(banner.hidden, true);
-  offer([{ status: 'cloaked' }]);
-  assert.equal(banner.hidden, true);
+test('Star is a single passive footer link outside the emergency controls', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../../src/composer/index.html'), 'utf8');
+  const footer = html.match(/<footer>[\s\S]*?<\/footer>/)[0];
+  assert.match(footer, /class="repo-star" href="https:\/\/github.com\/kentnguyen02\/credloop"/);
+  assert.equal(html.match(/class="repo-star"/g).length, 1);
+  assert.doesNotMatch(html, /repo-invite/);
+  assert.doesNotMatch(source, /offerRepoStar|starInvitationShown/);
+});
+
+test('restore warning precedes the switch and explains the irreversible plaintext risk', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../../src/composer/index.html'), 'utf8');
+  const panel = html.match(/<details class="connection-settings">[\s\S]*?<\/details>/)[0];
+  assert.doesNotMatch(panel, /github/i);
+  assert.match(panel, /id="restore-warning"[\s\S]*?plain text[\s\S]*?cannot be undone[\s\S]*?id="restore-connections"[^>]*aria-describedby="restore-warning"/);
 });
