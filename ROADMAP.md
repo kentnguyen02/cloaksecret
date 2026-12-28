@@ -1,10 +1,10 @@
-# The Cloak roadmap
+# The CredLoop roadmap
 
-Cloak is in public beta for Windows. It lets you see where compatible AI tools store API keys and move supported connections to an encrypted local vault and proxy.
+CredLoop is in public beta for Windows. It lets you see where compatible AI tools store API keys and move supported connections to an encrypted local vault and proxy.
 
 ## Available today
 
-- Install the beta with npm and use **Discover Apps** to see which configurations Cloak recognizes on your PC.
+- Install the beta with npm and use **Discover Apps** to see which configurations CredLoop recognizes on your PC.
 - Try the dashboard walkthrough and sample Playground before connecting a real app.
 - The Windows test suite runs on Node.js 22 and 24, and published npm packages go through reproducible package checks.
 
@@ -12,11 +12,11 @@ Cloak is in public beta for Windows. It lets you see where compatible AI tools s
 
 ### A Windows installer you can try with confidence
 
-The installer already has paths for installation, upgrades, and removal. We’re working toward validating the full experience on a clean Windows machine, including restarting Cloak and restoring app connections on uninstall. The plan is to publish a tested preview with a SHA-256 checksum and a clear note about its unsigned status.
+The [Windows beta releases](https://github.com/kentnguyen02/credloop/releases) include an unsigned installer and its SHA-256 checksum. We’re working toward validating the full experience on a clean Windows machine, including restarting CredLoop and restoring app connections on uninstall.
 
 ### Clearer app compatibility
 
-We plan to publish a compatibility table for the tools Discover Apps recognizes and the actions each setup supports. For now, Discover Apps is the best way to see what Cloak can do with the apps on your PC.
+We plan to publish a compatibility table for the tools Discover Apps recognizes and the actions each setup supports. For now, Discover Apps is the best way to see what CredLoop can do with the apps on your PC.
 
 ## Later
 
