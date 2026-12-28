@@ -11,7 +11,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const {
-  SURFACE_FILENAME, MAX_SEGMENTS, PROBE_DEPTH,
+  SURFACE_FILENAME, MAX_SEGMENTS,
   validateEntry, sealEntries, readSurfaceManifest, enrollSurface, revokeSurface, parseVendorDeclaration,
 } = require('../../src/cloak-core/surfaceManifest');
 const { createHistoryStore } = require('../../src/cloak-core/history');

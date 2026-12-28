@@ -293,7 +293,7 @@ test('drift: the stamped repository is probed, so a deployed copy sees repo upda
   const repoDir = makeTempDir('cloak-drift-repo-');
   writeJson(path.join(appRoot, '.deploy-repo'), { repo: repoDir });
   // The repository the stamp names: its own package version + a readable HEAD commit.
-  writeJson(path.join(repoDir, 'package.json'), { name: 'cloaksecret', version: '9.9.9' });
+  writeJson(path.join(repoDir, 'package.json'), { name: 'credloop', version: '9.9.9' });
   fs.mkdirSync(path.join(repoDir, '.git', 'refs', 'heads'), { recursive: true });
   fs.writeFileSync(path.join(repoDir, '.git', 'HEAD'), 'ref: refs/heads/main\r\n');
   fs.writeFileSync(path.join(repoDir, '.git', 'refs', 'heads', 'main'), `${'a'.repeat(40)}\n`);
@@ -722,32 +722,6 @@ setTimeout(() => { process.stdout.write(${JSON.stringify(output)}); process.exit
   return p;
 }
 
-function pipeCall(full, token, msg, { timeoutMs = 5000 } = {}) {
-  return new Promise((resolve, reject) => {
-    const sock = net.connect(full);
-    const lines = [];
-    let buf = '';
-    const timer = setTimeout(() => { sock.destroy(); reject(new Error('pipe-call-timeout')); }, timeoutMs);
-    const send = (o) => sock.write(JSON.stringify(o) + '\n');
-    sock.on('connect', () => send({ hello: { token } }));
-    sock.on('data', (d) => {
-      buf += String(d);
-      let idx;
-      while ((idx = buf.indexOf('\n')) >= 0) {
-        const parsed = JSON.parse(buf.slice(0, idx));
-        buf = buf.slice(idx + 1);
-        if (parsed.ready !== undefined) { send(msg); continue; }
-        lines.push(parsed);
-        clearTimeout(timer);
-        sock.end();
-        resolve(lines);
-        return;
-      }
-    });
-    sock.on('error', (e) => { clearTimeout(timer); reject(e); });
-  });
-}
-
 async function openVerifiedLane(t, name, onCall) {
   const dir = tmpDir();
   t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch {} });
@@ -892,5 +866,40 @@ test('tightenSddl: anything unparseable fails closed', () => {
   assert.equal(tightenSddl('tighten-timeout'), false);
   assert.equal(tightenSddl('D:P(A;;FA;;;SY)'), false, 'a bare SDDL without the set-rc line is unverified');
   assert.equal(tightenSddl('set-rc:1 sddl:unreadable'), false);
+});
+}
+
+{
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createAppCloak } = require('../../src/service/appCloak');
+
+test('probe distinguishes local discovery and DNS refusal from vendor responses', async t => {
+  const rec = { id: 'test', reference: 'test', provider: 'fixture', upstream: { baseUrl: 'https://vendor.example/api/v1' } };
+  const { probeCredential } = createAppCloak({ ctx: { proxyBaseUrl: 'http://localhost/proxy' }, customProviders: () => new Map() });
+  const local = { 'x-cloak-probe-source': 'cloak' };
+  let modelsHeaders = local;
+  let authHeaders = local;
+  let authStatus = 502;
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (init.method === 'GET') return Response.json({ data: [] }, { headers: modelsHeaders });
+    return Response.json({ error: 'destination_unresolvable' }, { status: authStatus, headers: authHeaders });
+  });
+  const blocked = await probeCredential(rec);
+  assert.equal(blocked.verdict, 'unreachable');
+  assert.equal(blocked.status, 0);
+  assert.equal(blocked.detail, 'destination-unresolved');
+  assert.equal(blocked.authVerdict, 'unknown');
+  assert.ok(!blocked.steps.some(s => s.step === 'vendor' && s.ok));
+  assert.equal((await probeCredential(rec, { protocol: 'openai' })).detail, 'destination-unresolved');
+  authHeaders = {};
+  assert.equal((await probeCredential(rec)).verdict, 'vendor-error');
+  modelsHeaders = {};
+  assert.equal((await probeCredential(rec)).verdict, 'reachable');
+  modelsHeaders = local;
+  authStatus = 401;
+  assert.equal((await probeCredential(rec)).verdict, 'auth-rejected');
+  authStatus = 200;
+  assert.equal((await probeCredential(rec)).verdict, 'working');
 });
 }

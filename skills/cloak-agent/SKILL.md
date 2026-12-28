@@ -1,6 +1,6 @@
 ---
 name: cloak
-description: "How to recognize and correctly use CredLoop references (CLOAK_REF_* or CREDLOOP-*) in this environment, how to classify unknown keys as public vs secret, and how to route authenticated calls through the local CredLoop proxy without ever seeing the underlying secrets. Use whenever the user shares API keys, asks you to set up integrations, or you encounter a CLOAK_REF_* string or a key-shaped token."
+description: "How to recognize and correctly use CredLoop references (CREDLOOP-* or legacy CLOAK_REF_*) in this environment, how to classify unknown keys as public vs secret, and how to route authenticated calls through the local CredLoop proxy without ever seeing the underlying secrets. Use whenever the user shares API keys, asks you to set up integrations, or you encounter a CREDLOOP-* or CLOAK_REF_* reference or a key-shaped token."
 ---
 
 # CredLoop references
@@ -11,15 +11,15 @@ vault you are not meant to read. What you receive instead are **references**.
 ## Reference anatomy
 
 ```
-CLOAK_REF_<PROVIDER>_<32 hex>
 CREDLOOP-<PROVIDER>_<32 hex>
+CLOAK_REF_<PROVIDER>_<32 hex> (legacy)
 example: CREDLOOP-OPENAI_3e5631435bb1c1e6beaa215ba86f56b8
 ```
 
 A reference carries 128 bits of CSPRNG entropy and is non-reversible. Nothing in the string
 is derived from the secret. The `PROVIDER` tag is cosmetic metadata for humans. Routing comes
-from the vault record, not from the tag. The reference is safe to keep in `.env` files,
-configs, prompts, and chat, and it is not a credential for any vendor.
+from the vault record, not from the tag. Treat a working reference as sensitive. Keep it in the approved app configuration.
+Do not paste it into prompts, chat or public logs. It can authorize calls through the local proxy.
 
 ## The six never-rules
 
@@ -35,8 +35,8 @@ configs, prompts, and chat, and it is not a credential for any vendor.
 5. **A raw key found in a config is something to cloak, not to copy.** Recommend the Clipboard
    Shield or the composer's Cloak action, then use the reference in the config's place.
 6. **The Clipboard Shield swaps keys for references at any moment** (it is armed by default).
-   The string you paste may be a `CLOAK_REF_` instead of the key you copied. Use the
-   reference; never try to restore the raw key.
+   Use the exact reference supplied by CredLoop. Keep existing `CLOAK_REF_*` values intact.
+   Never reconstruct the raw key or change a reference prefix.
 
 ## Public vs secret
 
@@ -56,14 +56,15 @@ configs, prompts, and chat, and it is not a credential for any vendor.
 ## Calling through the proxy
 
 1. `POST http://127.0.0.1:<port>/proxy/<vendor path>` with
-   `Authorization: Bearer CLOAK_REF_...` (`<port>` comes from `CLOAK_SERVICE_URL`). Keep the
+   `Authorization: Bearer <reference>` using the stored reference unchanged.
+   Read `<port>` from `CLOAK_SERVICE_URL`. Keep the
    path the bound vendor's own base URL carries: OpenAI-style APIs at `/proxy/v1`, MCP
    servers at `/proxy/mcp`. The built-in providers (`openai`, `anthropic`, `google`) allow
    the `/v1/` prefix, Google also `/v1beta/`; a credential bound at cloak time to the
    owner's own vendor URL allows that bound path and its subpaths.
 2. CredLoop substitutes the real key at the destination in the vendor's own header style
    (`x-api-key`, `x-goog-api-key`, or `Authorization: Bearer`). Never point a client at the
-   vendor's real URL while it holds a `CLOAK_REF_`; the vendor answers 401.
+   vendor's real URL while it holds a reference. Only the local proxy can resolve it.
 
 `credloop run` sets `ANTHROPIC_BASE_URL`, `OPENAI_BASE_URL`, `OPENAI_API_BASE`, and
 `GOOGLE_GEMINI_BASE_URL` to the `/llm/<vendor>` routes. On that lane you keep using your own

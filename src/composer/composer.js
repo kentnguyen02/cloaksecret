@@ -48,7 +48,7 @@
   const navbarCheck = $('navbar-check');
   const navbarCheckText = $('navbar-check-text');
 
-  const { detectSecrets, isReference, evaluateOutgoing } = window.CloakCore || {};
+  const { detectSecrets, isReference } = window.CloakCore || {};
 
   const state = {
     storedSecrets: [],   // { id, value, reference, provider }, page memory only

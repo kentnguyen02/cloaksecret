@@ -221,8 +221,8 @@ const createComposerKeySetup = ({
     const restoreNameFocus = document.activeElement?.id === 'ac-prov-name';
     const nameSelection = restoreNameFocus ? [document.activeElement.selectionStart, document.activeElement.selectionEnd, document.activeElement.selectionDirection] : null;
     const secret = acSecret();
-    const { picked, fixed, builtinOnly, mixedProviders, labels, providerId, providerName,
-      baseUrl, upstreamUrl, protocol, inferred, dual } = acReceiptData();
+    const { fixed, builtinOnly, mixedProviders, labels, providerId, providerName,
+      baseUrl, inferred, dual } = acReceiptData();
     if (acProtocol.options?.[0]) {
       acProtocol.options[0].textContent = dual ? 'OpenAI + Anthropic' : inferred === 'anthropic' ? 'Anthropic Messages'
         : inferred === 'openai' ? 'OpenAI-compatible' : inferred === 'gemini' ? 'Gemini · Unsupported'

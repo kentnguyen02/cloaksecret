@@ -293,7 +293,6 @@ const assert = require('node:assert');
 const crypto = require('node:crypto');
 const { startTestService, adminFetch, adminCreate, scopeFetch } = require('../helpers/servers');
 
-const REVEAL_KDF = { N: 2 ** 17, r: 8, p: 1 };
 
 test('reveal: decoy mode (default) needs no passphrase and no tray', async (t) => {
   const svc = await startTestService();
@@ -1090,6 +1089,28 @@ const enotfound = () => {
   err.code = 'ENOTFOUND';
   return err;
 };
+
+test('Hermes reports DNS failure after a local OpenRouter models response', async t => {
+  const { root, appDir } = makeAppRoot(t);
+  const original = 'OPENROUTER_API_KEY=sk-or-v1-' + '8'.repeat(64) + '\n';
+  fs.writeFileSync(envPath(appDir), original);
+  fs.writeFileSync(path.join(appDir, 'config.yaml'), 'providers:\n  openrouter:\n    key_env: OPENROUTER_API_KEY\n');
+  fs.writeFileSync(path.join(appDir, 'models_dev_cache.json'), JSON.stringify({
+    openrouter: { id: 'openrouter', api: 'https://openrouter.ai/api/v1', models: {} },
+  }));
+  const svc = await startTestService({
+    appScanRoots: [root], autoPlantDecoys: false, dnsLookup: async () => { throw enotfound(); },
+  });
+  t.after(() => svc.close());
+  const key = (await scanKeys(svc)).find(k => k.app === 'hermes' && k.kind === 'raw');
+  assert.ok(key?.targetId);
+  const res = await adminFetch(svc, 'POST', '/admin/apps/cloak-all', { body: JSON.stringify({ targets: [key.targetId] }) });
+  assert.equal(res.status, 200);
+  const [entry] = (await res.json()).results;
+  assert.equal(entry.status, 'skipped');
+  assert.equal(entry.error, 'destination-unresolved');
+  assert.equal(fs.readFileSync(envPath(appDir), 'utf8'), original);
+});
 
 test('WP5: dead-DNS destination stores the binding unverified AND writes the config for the proxy lane', async (t) => {
   const { root, appDir } = makeAppRoot(t);

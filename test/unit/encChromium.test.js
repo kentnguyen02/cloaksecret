@@ -15,7 +15,7 @@ const { makeTempDir } = require('../helpers/servers');
 const {
   scanApps, setBackupKeyProvider, wrapBackup,
   encChromiumDecrypt, encChromiumEncrypt, encExtract, encWriteProviders, encRollbackFile,
-  resolveEncKey, encHomeOf, encCloakWrite, unwrapBackup, encKeyCachePath,
+  resolveEncKey, encCloakWrite, unwrapBackup, encKeyCachePath,
 } = require('../../src/cloak-core/appInventory');
 
 const SYNTH_KEY = crypto.randomBytes(32);

@@ -2,7 +2,6 @@
 
 const crypto = require('node:crypto');
 const net = require('node:net');
-const { maskValue: maskHistoryValue } = require('../../cloak-core/history');
 const { inferAuthStyle, isPrivateAddress, upstreamUrlError } = require('../../cloak-core/policy');
 const { secretVariants } = require('../../cloak-core/variants');
 const { createCallerAttribution } = require('../callerAttribution');

@@ -837,7 +837,6 @@ class Shield {
     let out = l1 ? l1.text : text;
     const swapped = [];
     const boundHosts = new Set(); // destinations bound at cloak time (universal routing)
-    const pairedNow = []; // key-first pairs completed by this URL copy
     // T3 bookkeeping: which credentials this swap created, and whether every finding is
     // the ambiguous class.
     const createdIds = [];

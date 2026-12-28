@@ -292,7 +292,6 @@ const createHistoryRows = ({
       const r = ev.run || {};
       const success = Number(r.success) || 0;
       const failed = Number(r.failed) || 0;
-      const apps = Number(r.apps) || 0;
       const skipped = Number(r.skipped) || 0;
       const { item, bubble } = histItem(histColorClass(success, failed, skipped), ev.ts);
       const line = document.createElement('div');

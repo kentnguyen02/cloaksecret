@@ -145,10 +145,8 @@ const createComposerVaultCredentials = ({
       }
       const result = { verdict: body.verdict, ms: msFromSteps(body.steps), steps: body.steps, hint: body.hint || '' };
       state.conn.set(id, result);
-      // F03-4: the destination answered, so the row's `unverified` chip is spent. Clear it in
-      // place (the server cleared the flag on the same three verdicts) rather than re-rendering
-      // the table mid-test.
-      if (cred.upstreamVerified === false && body.verdict && body.verdict !== 'not-routable' && body.verdict !== 'unreachable') {
+      // F03-4: match markUpstreamVerified in service/credentials/verification.js.
+      if (cred.upstreamVerified === false && ['working', 'reachable', 'auth-rejected'].includes(body.verdict)) {
         cred.upstreamVerified = true;
         const stale = connSlot.parentElement && connSlot.closest('.dash-row');
         const chip = stale && stale.querySelector('.uchip');

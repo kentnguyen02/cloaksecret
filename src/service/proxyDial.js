@@ -5,7 +5,6 @@
 
 const http = require('node:http');
 const https = require('node:https');
-const net = require('node:net');
 const zlib = require('node:zlib');
 
 const { isPrivateAddress } = require('../cloak-core/policy');

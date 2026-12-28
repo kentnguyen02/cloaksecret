@@ -1,4 +1,4 @@
-# Cloak reference
+# CredLoop reference
 
 [Back to installation and first use](README.md)
 
@@ -8,7 +8,7 @@ Depending on the workflow, a real key can appear in the composer page's memory, 
 store (AES-256-GCM, master key wrapped with Windows DPAPI), and the service process's memory at
 injection time. It can also remain in an app configuration before protection or after restoration,
 and recovery files can contain sensitive data; see [data handling](PRIVACY.md). Where an agent can see: the chat message, the model reply, the `.env`
-file, the reference registry: stored secrets appear as their `CLOAK_REF_*` references, because
+file, the reference registry: stored secrets appear as `CREDLOOP-*` references or existing `CLOAK_REF_*` references, because
 the service replaces stored values in a proxied reply before it reaches the caller. The log files
 are masked rather than reference-only: a registered value or a key-shaped string is redacted
 before the line is written, and a stack trace or a path in an internal-error line is not. A
@@ -18,7 +18,7 @@ plaintext-returning endpoint **except the mode-gated
 Reveal** (`POST /admin/credentials/<id>/reveal`, which returns the value; see *Reveal* below
 for the protection modes). The proxy derives the destination in a fixed
 order: the built-in provider table, then the owner-curated vendor table (`providers.json`,
-written via elevated `cloak add-provider`), then the destination bound to the credential itself
+written via elevated `credloop add-provider`), then the destination bound to the credential itself
 at cloak time: strips client credentials, injects the real key into the authorization header
 at forward time, and never follows redirects. Submission is fail-closed: no verified send path,
 no send.
@@ -53,10 +53,10 @@ keep both profiles and verify them before retrying.
 
 | Token | Held by | Powers | Cannot |
 |---|---|---|---|
-| **admin** | memory-only, via `cloak admin-link` | everything, incl. the honeypot map |: |
+| **admin** | memory-only, via `credloop admin-link` | everything, incl. the honeypot map |: |
 | **page** | the dashboard, minted at each boot and handed over loopback to any caller with no Origin or the service's own (no token needed): **no capability file exists**, and the page keeps the token in `sessionStorage` so a reload does not re-handshake | metadata, UI controls, cloak-all/fix, swap, scrub, fake-token reveals, the running version and commit (`/admin/version`), app-config writes | control the Shield, mutate decoys, ack confirms, reveal REAL keys over TCP (the broker is the channel) |
 | **shield** | the Shield process only (DPAPI file) | its poll/alert channel, ack a genuinely pending confirm, swap/scrub on its clipboard path, whole-key reveals over the pipe (the broker, post-dialog) | reveal over plain TCP, the inventory, every control route |
-| **mcp** | `cloak mcp` only (DPAPI file; **never written into harness configs**: they carry the command only) | classify/lookup/status metadata | list/reveal/control anything |
+| **mcp** | `credloop mcp` only (DPAPI file; **never written into harness configs**: they carry the command only) | classify, look up, check status and act on approved handoffs | list/reveal/control anything |
 
 In inline mode the Shield opens the shared vault directly under the same cross-process file lock
 the service uses.
@@ -79,7 +79,7 @@ the service uses.
   a Shield ever starts, so the token file on its own proves nothing. In
   inline development mode the older owner-run tray card is used instead, so the SYSTEM
   boundary applies only to isolation mode.
-- **Admin** (via `cloak admin-link`) keeps the full-authority hand over TCP.
+- **Admin** (via `credloop admin-link`) keeps the full-authority hand over TCP.
 
 A shield-scope reveal over plain TCP is also refused. In isolation mode a stolen
 `shield-token.json` cannot approve a card or mint a grant, even though it can request one.
@@ -102,7 +102,7 @@ event + tray warning balloon + dashboard toast). Each trip appends its own Histo
 happens, with no folding of repeats, so a probing loop fills the default History view (the last
 200 entries, read from a 2 MB file with one rotated generation) and pushes older entries out of
 it. Rotated-out decoy values stay tripwires for the boot. Direct-to-vendor use of a stolen fake
-is invisible to Cloak (zero telemetry), but the fake authenticates nowhere: nothing is stolen.
+is invisible to CredLoop (zero telemetry), but the fake authenticates nowhere: nothing is stolen.
 
 ## Route compatible AI CLIs
 
@@ -110,7 +110,7 @@ is invisible to Cloak (zero telemetry), but the fake authenticates nowhere: noth
 node bin/cloak.js run -- gemini          # or: claude, codex, aider, any command
 ```
 
-`cloak run` starts a Cloak session, sets the standard base-URL env vars
+`credloop run` starts a CredLoop session, sets the standard base-URL env vars
 (`ANTHROPIC_BASE_URL`, `OPENAI_BASE_URL`, `OPENAI_API_BASE`, `GOOGLE_GEMINI_BASE_URL`) to the
 format-level pass-through (`/llm/{anthropic,openai,google}`), and launches the CLI. Every model
 request is scrubbed before the vendor sees it: stored secrets are replaced with their
@@ -119,16 +119,15 @@ references; uncloaked likely secrets are auto-cloaked (default) or blocked
 the service cannot start, the CLI is **not launched** (fail closed). A session summary prints
 request/scrub counts: never content.
 
-`/llm/*` is a **feature**, not a leak: it is how your own setup points AI CLIs at Cloak, so the
+`/llm/*` is a **feature**, not a leak: it is how your own setup points AI CLIs at CredLoop, so the
 model traffic of an agent is scrubbed instead of carrying raw keys. It stays open to local
 callers by design. The narrow hardening items still open on that route are listed under
 *Known limitations / open items*.
 
 ## Provider destinations
 
-Before this, a vendor had to be registered before its reference could route, and pointing an
-app straight at the vendor URL while it used a `CLOAK_REF_*` produced a recurring 401. Cloaking
-a key is now the wiring:
+Send `CREDLOOP-*` and legacy `CLOAK_REF_*` references only through the local proxy.
+Keep the reference and its proxy URL together when configuring an app.
 
 - **Destination binding at cloak time.** The credential's proxy destination is bound to the
   credential itself when it is cloaked, learned from the **owner's clipboard: never from an
@@ -140,8 +139,11 @@ a key is now the wiring:
   userinfo, no private/local hostnames (loopback http only under `CLOAK_ALLOW_LOCAL_UPSTREAMS=1`).
   A bad URL never fails the cloak itself: the credential is stored protect-only with an honest
   note (fail-open on the binding, never on the storage).
+- **Connection checks.** The proxy can answer `/models` locally. A local HTTP 200 does not confirm
+  that the provider is reachable or that it accepts the key. If the check reports `destination-unresolved`,
+  check the provider hostname and DNS before retrying.
 - **Destination changes.** The owner can correct a conflicting binding for a never-used credential
-  during Cloak all. Cloak records that change in History. Built-in routes take priority over bindings.
+  during Cloak all. CredLoop records that change in History. Built-in routes take priority over bindings.
 - **Proxy paths.** Use the local proxy root `http://127.0.0.1:8787/proxy` and preserve the vendor path.
   For example, a vendor whose base URL is `https://api.example.com/v1` is called as
   `http://127.0.0.1:8787/proxy/v1`, MCP servers as `http://127.0.0.1:8787/proxy/mcp`. The
@@ -157,14 +159,14 @@ node bin/cloak.js shield          # starts the tray icon + clipboard listener
 ```
 
 Copy a key anywhere: editor, chat, terminal: and the Shield replaces it on the clipboard
-with `CLOAK_REF_*` within milliseconds, then shows a toast.
+with a `CREDLOOP-*` reference, then shows a toast.
 
 - **Undo** restores the original text for 10 minutes (single use, excluded from history), then clears it.
 - **Reveal protection + Rotate decoys** live in the tray menu: the settings home.
 - **Vendors (paired key → URL)** in the tray shows every key and the host its destination is
   bound to (or not-paired guidance); each swap reports its routing status
   (`proxy` | `protect-only`) honestly.
-- **Cloak my copies** controls clipboard protection. Inline mode remembers the setting in
+- The **Shield** switch controls clipboard protection. Inline mode remembers the setting in
   `shield-arm.json`. Isolated mode starts armed each time. When disarmed, copies pass through unchanged.
 - Only **high-confidence** patterns are swapped. Medium findings (e.g. a JWT) produce a warning
   and no vault write; low-confidence entropy is ignored so normal copying stays quiet.
@@ -183,14 +185,15 @@ that requires a separate Windows session.
 
 - Tabs: **Home | Vault | Unassigned | History** (plus the same-tab **Docs** link).
 - The Home pane is the App Connect flow: one plain-text key well (`#ac-key`, hover reveals),
-  an optional provider endpoint (`#ac-endpoint`), a live receipt of what the agent will see
-  (`#ac-receipt`), the consumer-app conveyor, and two actions: **Cloak only** (vault it, the
-  key waits in Unassigned) and **Install to your AI agent** (write the reference plus the
-  local proxy URL into the apps you pick). Destructive actions confirm through `#ac-dialog`.
+  a provider endpoint (`#ac-endpoint`), a live receipt (`#ac-receipt`) and an app selector.
+  **Cloak only** requires an endpoint and at least one selected app. It saves the key in
+  Vault and copies setup instructions for those apps. Their configurations stay unchanged.
+  **Install to your AI agent** writes the reference and local proxy URL to selected apps.
+  Destructive actions ask for confirmation in `#ac-dialog`.
 - **Vault table:** App | API key | Current provider | Base Url | Usage | Status, in `#dash-table`.
 - **Unassigned table:** vault keys no scanned app claims yet; per-key actions live in the row menu.
 - Scanned apps: the App Connect matrix (states like `raw` / `cloaked` / `stale ref` /
-  `mismatch-ref-url`), **Cloak all** and **Repair N** run with the page token; destructive ops
+  `mismatch-ref-url`), **Cloak all keys** and **Repair N** run with the page token; destructive ops
   stay admin-only: `node bin/cloak.js admin-link` → UAC Yes → copy the printed Admin link.
 - **History** shows one chat bubble per cloak run and records every vault read with its caller
   lane (`proxy` / `llm-pass` / `admin/*` / `boot-sync`).
@@ -198,7 +201,7 @@ that requires a separate Windows session.
 
 ## CLI reference
 
-Bare `cloak` starts the service. To list commands from a checkout, run:
+Run `credloop` to start the service. The `cloak` alias still works. To list commands from a checkout, run:
 
 ```bash
 node bin/cloak.js --help
@@ -240,18 +243,18 @@ checkout carries the doubles.
 
 ```bash
 # Register with an MCP harness (Claude Code example), then restart the harness:
-claude mcp add cloak -- node bin/cloak.js mcp
+claude mcp add credloop -- node bin/cloak.js mcp
 # Or emit the one-line AGENTS.md stub for harnesses without MCP:
 node bin/cloak.js agents-stub
 ```
 
-Tools exposed (read-only, metadata-scoped: **no tool ever returns plaintext**):
+CredLoop exposes five tools. The first three are read-only. The last two require a handoff approved in the dashboard.
 
-- `classify_reference`: classify any key-shaped token: Cloak reference / public-by-design /
-  secret / unknown.
-- `cloak_lookup_reference`: is a reference real, what provider it routes to, and the exact
-  proxy call pattern.
-- `cloak_vault_status`: credential count and providers.
+- `classify_reference` classifies a token as a reference, a public key, a secret or unknown.
+- `cloak_lookup_reference` returns provider and proxy metadata for a reference.
+- `cloak_vault_status` reports credential counts and providers.
+- `cloak_install_consumer` writes approved references to the selected app configurations.
+- `cloak_verify_consumer` checks those connections and can optionally probe the provider. A probe is disabled by default.
 
 An installable agent skill lives at `skills/cloak-agent/SKILL.md`. The three-tier
 public/secret classifier lives at `src/cloak-core/classify.js` with the approved asymmetry rule:
@@ -286,7 +289,7 @@ Each line is an honest gap in the current code, not a plan already implemented.
    create endpoint accepts `maxRequests` / `rateLimit`, but no UI or CLI path sends them, so
    references are effectively unlimited.
 4. **Upstream destinations are checked by name and by the address the resolver returns** —
-   Cloak checks the URL and hostname, then checks the resolved addresses at binding and forwarding.
+   CredLoop checks the URL and hostname, then checks the resolved addresses at binding and forwarding.
    The provider table also rejects `.local` and `.internal` names. An unresolved first lookup differs from a previously public host that stops resolving.
    The resolver itself is trusted: nothing pins a DNS server, so a resolver that lies can
    attach the real key to a name the check accepted.

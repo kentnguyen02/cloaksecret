@@ -89,7 +89,7 @@ test('placeholders and empty strings classify without throwing', () => {
 const test = require('node:test');
 const assert = require('node:assert');
 const { detectSecrets } = require('../../src/cloak-core/detector');
-const { generateReference, isReference } = require('../../src/cloak-core/reference');
+const { generateReference } = require('../../src/cloak-core/reference');
 const S = require('../fixtures/secrets');
 
 const values = (text) => detectSecrets(text).map(f => f.value);

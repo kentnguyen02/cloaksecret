@@ -293,7 +293,7 @@ test('component tokens: a fresh data dir mints quietly (first boot is not an inc
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { makeTempDir, startTestService, adminFetch } = require('../helpers/servers');
+const { makeTempDir, startTestService } = require('../helpers/servers');
 
 function page(svc, method, p, body = null) {
   return fetch(`${svc.baseUrl}${p}`, {

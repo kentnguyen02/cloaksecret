@@ -528,7 +528,7 @@ async function startService(options = {}) {
   const { saveProofs, clipboard, copied, currentCopy, composerValue, repairCapturedEndpoint, savedForSetup } = createCapture({
     registry, secretsById, syncSecrets, customProviders, resolveUpstreamBinding, assertPublicDestination,
   });
-  const { allowedPrefixesOf, probePathsFor, probeCredential, computeRouting, inheritSlotUpstream, referenceForValue, inheritFromBackup, urlConflictSkip, cloakOneKey, repointUrlPairing, uncloakOneKey, deleteAppKey } = createAppCloak({ ctx, historyStore, customProviders, resolveUpstreamBinding, assertPublicDestination, instantForget });
+  const { probeCredential, computeRouting, cloakOneKey, repointUrlPairing, uncloakOneKey, deleteAppKey } = createAppCloak({ ctx, historyStore, customProviders, resolveUpstreamBinding, assertPublicDestination, instantForget });
   attachDesktopChecks({
     ctx, deepScan, identity,
   });
