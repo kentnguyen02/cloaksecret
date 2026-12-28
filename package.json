@@ -71,6 +71,7 @@
   },
   "scripts": {
     "start": "node bin/cloak.js",
+    "mcp": "node bin/cloak.js mcp",
     "demo": "node bin/cloak.js --demo",
     "check": "node scripts/check-syntax.js && node scripts/check-css-usage.js",
     "check:docs": "node scripts/check-agent-text.js",

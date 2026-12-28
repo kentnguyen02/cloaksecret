@@ -124,6 +124,23 @@ To uninstall, keep CredLoop running while you run `credloop uninstall-setup`. Re
 Only after cleanup succeeds, stop the service and run `npm uninstall -g credloop`. The encrypted Vault remains on disk.
 See [npm removal](https://github.com/kentnguyen02/credloop/blob/main/SUPPORT.md#npm-installation).
 
+## Run the MCP server
+
+With Node.js 22 or later and CredLoop on your PATH, configure your MCP client with this stdio entry.
+
+```json
+{
+  "mcpServers": {
+    "credloop": { "command": "credloop", "args": ["mcp"] }
+  }
+}
+```
+
+From a checkout, run `node bin/cloak.js mcp` or `npm run --silent mcp`.
+The server reads newline-delimited JSON-RPC on stdin and writes responses to stdout.
+It implements MCP directly in [JavaScript](https://github.com/kentnguyen02/credloop/blob/main/src/mcp/server.js).
+Clients can initialize and list the five tools without a Vault token.
+
 ## Development setup
 
 From a source checkout, use `npm run demo` for the mock provider and model. The npm package does not include those test doubles.
