@@ -264,12 +264,11 @@ if (-not $healthy) {
     $n = Get-ScheduledTaskInfo -TaskName $taskName
     Write-Host ("    task state: " + $t.State + "   last result: 0x" + ('{0:X}' -f $n.LastTaskResult))
   }
-  $log = Join-Path $vaultDir 'service.log'
-  if (Test-Path $log) {
-    Write-Host '    --- service.log (tail) ---'
-    Get-Content $log -Tail 15 | ForEach-Object { Write-Host "    $_" }
+  $log = Join-Path $vaultDir 'audit\service.log'
+  if (Test-Path -LiteralPath $log -PathType Leaf) {
+    Write-Host '    Service log available in the vault audit directory.'
   } else {
-    Write-Host '    (no service.log - the process never started)'
+    Write-Host '    No service log found. Startup may have failed before logging began.'
   }
   throw 'Service did not become healthy - see diagnostics above'
 }

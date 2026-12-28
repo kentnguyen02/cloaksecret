@@ -46,36 +46,38 @@ const STORE_VERSION = 1;
 // M10 (audit 2026-11-12): covers the 16000-char PEM the detector finds, so anything found can be vaulted.
 const MAX_SECRET_CHARS = 16384;
 
-function dpapiWrap(bytes) {
-  const { exe } = resolvePowerShell(); // pwsh 7+ preferred, 5.1 floor
+// Only Vault startup may retry a cold PowerShell timeout. Never reuse partial output.
+function runDpapi(operation, script, bytes, { retryTimeout = false } = {}) {
+  const { exe } = resolvePowerShell();
+  const args = ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')];
+  const options = { input: bytes.toString('base64'), encoding: 'utf8', timeout: 20000, windowsHide: true };
+  let res = spawnSync(exe, args, options);
+  if (retryTimeout && res.error?.code === 'ETIMEDOUT') res = spawnSync(exe, args, options);
+  if (res.error || res.status !== 0 || !res.stdout || !/^[A-Za-z0-9+/=]+$/.test(res.stdout.trim())) {
+    const reason = res.error ? (res.error.code === 'ETIMEDOUT' ? 'timeout' : 'spawn') : (res.status || 'no-output');
+    throw new Error('dpapi-' + operation + '-failed:' + reason);
+  }
+  return Buffer.from(res.stdout.trim(), 'base64');
+}
+
+function dpapiWrap(bytes, options) {
   const script = `
 $input_b64 = [Console]::In.ReadToEnd().Trim()
 $bytes = [Convert]::FromBase64String($input_b64)
 Add-Type -AssemblyName System.Security | Out-Null
 $p = [System.Security.Cryptography.ProtectedData]::Protect($bytes, $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
 [Console]::Out.Write([Convert]::ToBase64String($p))`;
-  const res = spawnSync(exe, ['-NoProfile', '-NonInteractive', '-EncodedCommand',
-    Buffer.from(script, 'utf16le').toString('base64')], { input: bytes.toString('base64'), encoding: 'utf8', timeout: 20000, windowsHide: true });
-  if (res.status !== 0 || !res.stdout || !/^[A-Za-z0-9+/=]+$/.test(res.stdout.trim())) {
-    throw new Error(`dpapi-wrap-failed:${res.status || 'no-output'}`);
-  }
-  return Buffer.from(res.stdout.trim(), 'base64');
+  return runDpapi('wrap', script, bytes, options);
 }
 
-function dpapiUnwrap(wrapped) {
-  const { exe } = resolvePowerShell();
+function dpapiUnwrap(wrapped, options) {
   const script = `
 $input_b64 = [Console]::In.ReadToEnd().Trim()
 $bytes = [Convert]::FromBase64String($input_b64)
 Add-Type -AssemblyName System.Security | Out-Null
 $u = [System.Security.Cryptography.ProtectedData]::Unprotect($bytes, $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
 [Console]::Out.Write([Convert]::ToBase64String($u))`;
-  const res = spawnSync(exe, ['-NoProfile', '-NonInteractive', '-EncodedCommand',
-    Buffer.from(script, 'utf16le').toString('base64')], { input: wrapped.toString('base64'), encoding: 'utf8', timeout: 20000, windowsHide: true });
-  if (res.status !== 0 || !res.stdout || !/^[A-Za-z0-9+/=]+$/.test(res.stdout.trim())) {
-    throw new Error(`dpapi-unwrap-failed:${res.status || 'no-output'}`);
-  }
-  return Buffer.from(res.stdout.trim(), 'base64');
+  return runDpapi('unwrap', script, wrapped, options);
 }
 
 // F02-5 (audit 2026-11-28): buffers this code owns are wiped. values leaving the module are V8 strings and
@@ -193,7 +195,7 @@ class SecretStore {
         + 'run `credloop doctor` to diagnose, or delete the vault ONLY if you accept losing the stored secrets.');
     }
     if (!this.preferWeak && fs.existsSync(this.dpapiPath)) {
-      this.masterKey = dpapiUnwrap(fs.readFileSync(this.dpapiPath));
+      this.masterKey = dpapiUnwrap(fs.readFileSync(this.dpapiPath), { retryTimeout: true });
       this.storageMode = 'dpapi';
     } else if (fs.existsSync(this.weakKeyPath)) {
       this.masterKey = Buffer.from(fs.readFileSync(this.weakKeyPath, 'utf8').trim(), 'hex');
@@ -201,7 +203,7 @@ class SecretStore {
     } else if (!this.preferWeak) {
       this.masterKey = crypto.randomBytes(32);
       try {
-        fs.writeFileSync(this.dpapiPath, this.dpapiWrapFn(this.masterKey));
+        fs.writeFileSync(this.dpapiPath, this.dpapiWrapFn(this.masterKey, { retryTimeout: true }));
         applyPrivateAcl(this.dpapiPath, false);
         this.storageMode = 'dpapi';
       } catch (e) {
