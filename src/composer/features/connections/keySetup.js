@@ -362,8 +362,7 @@ const createComposerKeySetup = ({
         const group = outcomes.get(id);
         if (!group) return name + ': failed — no result was returned.';
         const parts = [];
-        if (group.successes.includes('inserted')) parts.push('installed · awaiting connection');
-        else if (group.successes.includes('cloaked')) parts.push('installed');
+        if (group.successes.includes('inserted') || group.successes.includes('cloaked')) parts.push('installed');
         if (group.successes.includes('already')) parts.push('already configured');
         for (const issue of group.issues) parts.push((issue.status || 'failed') + ' — ' + issue.detail);
         return name + ': ' + parts.join('; ');

@@ -34,7 +34,7 @@ const createComposerConnections = ({
   async function acDisconnect(app, keys, reconnect = false) {
     const action = reconnect ? 'Reconnect' : 'Disconnect';
     let done = 0, paused = 0;
-    const summary = () => app.name + (reconnect ? ': ' + done + ' awaiting connection.' :
+    const summary = () => app.name + (reconnect ? ': ' + done + ' reconnected.' :
       ': ' + (done - paused) + ' restored to app, ' + paused + ' paused in Vault.');
     for (const k of keys) {
       let res;

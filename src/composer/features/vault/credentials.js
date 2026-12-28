@@ -37,11 +37,12 @@ const createComposerVaultCredentials = ({
     ];
   }
 
-  function showModelCall(label, at) {
+  function showModelCall(label, result) {
     if (!label) return;
-    label.className = at ? 'conn working' : 'conn';
-    label.textContent = at ? 'Connected · ' + new Date(at).toLocaleTimeString() : 'Awaiting connection';
-    label.title = 'Last successful model call through this connection during this service session.';
+    label.hidden = result === 'done';
+    label.className = label.hidden ? '' : result === 'succeeded' ? 'conn working' : result === 'failed' ? 'conn rejected' : 'conn';
+    label.textContent = label.hidden ? '' : result === 'succeeded' ? 'First call succeeded'
+      : result === 'failed' ? 'Call failed' : 'No calls yet';
   }
 
   function renderConn(slot, k) {
@@ -49,9 +50,9 @@ const createComposerVaultCredentials = ({
     const id = slot.dataset?.targetId || String(k.credentialId);
     if (k.bindingId) slot.dataset.bindingId = k.bindingId;
     if (slot.dataset?.bindingId) {
-      const at = state.scan?.connectedBindings?.[slot.dataset.bindingId];
+      const firstCall = state.scan?.firstCalls?.[slot.dataset.bindingId];
       const label = document.createElement('span');
-      showModelCall(label, at);
+      showModelCall(label, firstCall);
       slot.appendChild(label);
       if (!state.conn.has(id) && !state.connTesting.has(id)) return;
       const details = document.createElement('details');

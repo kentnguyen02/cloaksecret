@@ -141,6 +141,10 @@ function createForwarder({
     if (!trace.probe && !res.destroyed) {
       trackPending(pendingByBinding, record.bindingId || record.id, res);
     }
+    let upstreamAbort;
+    function abortInterrupted() {
+      if (!res.writableFinished) upstreamAbort?.abort();
+    }
     if (record.bindingId) {
       trace.bindingId = record.bindingId;
       if (!trace.probe && req.method === 'POST' && /\/(?:chat\/completions|responses|messages)\/?$/.test(url.pathname)) {
@@ -150,11 +154,20 @@ function createForwarder({
         const evidence = previous?.reference === record.reference ? previous : { reference: record.reference };
         modelCalls.set(id, evidence);
         trace.modelResult = 'unconfirmed';
-        res.once('finish', () => {
-          if (trace.modelResult === 'confirmed') {
-            if (modelCalls.get(id) !== evidence) return;
-            evidence.at = Date.now();
-            sendScanEvent('model-call', { id, at: evidence.at });
+        const first = !evidence.started;
+        evidence.started = true;
+        res.once('close', () => {
+          abortInterrupted();
+          if (modelCalls.get(id) !== evidence) return;
+          const confirmed = res.writableFinished && trace.modelResult === 'confirmed';
+          const failed = !res.writableFinished || trace.status >= 400 || trace.modelResult === 'error';
+          // A late first response must not restore the label after a second call.
+          const previousLabel = evidence.firstCall;
+          evidence.firstCall = !first || previousLabel === 'done' ? 'done'
+            : confirmed ? 'succeeded' : failed ? 'failed' : 'done';
+          if (confirmed) evidence.at = Date.now();
+          if (confirmed || previousLabel !== evidence.firstCall) {
+            sendScanEvent('model-call', { id, at: evidence.at, firstCall: evidence.firstCall });
           }
         });
       }
@@ -359,9 +372,9 @@ function createForwarder({
       trace.concurrentAtStart = trackPending(pendingByCredential, record.id, res);
     }
     trace.upstreamStartMs = Date.now() - startedAt;
-    const upstreamAbort = new AbortController();
+    upstreamAbort = new AbortController();
     if (res.destroyed) upstreamAbort.abort();
-    else res.once('close', () => { if (!res.writableFinished) upstreamAbort.abort(); });
+    else if (!trace.modelResult) res.once('close', abortInterrupted);
     let upstream;
     try {
       // S9 TOCTOU (finding 2): dial exactly the validated addresses.
