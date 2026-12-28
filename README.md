@@ -5,11 +5,22 @@
 [![GitHub release](https://badgen.net/github/release/kentnguyen02/credloop/pre?label=GitHub%20release&color=2563eb)](https://github.com/kentnguyen02/credloop/releases)
 [![Usage survey](https://badgen.net/badge/Usage/Survey/0f766e)](https://github.com/kentnguyen02/credloop/discussions/6)
 
-## Secret management for AI agents on Windows
+## Secret management for AI agents
 
 CredLoop replaces API keys in supported app configurations with references. A local proxy
 retrieves each key from an encrypted Vault on your PC and adds it to requests for the
 configured provider. Your agent can still use the reference without reading the key from that file.
+
+**Example with fake values**
+
+| App setting | Before | After |
+| --- | --- | --- |
+| `api_key` | `DEMO_KEY_ONLY` | `CREDLOOP-OPENAI_DEMO_1` |
+| `base_url` | `https://api.example.com/v1` | `http://127.0.0.1:8787/proxy/v1` |
+
+Use the pair generated for your app. Reload it, check that the original key is gone from its config, then send a test request. A working reference can still authorize requests through the local proxy.
+
+[Install on Windows](#install-the-beta-with-npm) · [How to protect API keys from AI agents](https://credloop.pages.dev/guides/protect-api-keys-from-ai-agents/)
 
 Clipboard Shield helps catch recognized keys when you copy them. The optional
 [MCP server](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.kentnguyen02%2Fcredloop/versions/latest)
