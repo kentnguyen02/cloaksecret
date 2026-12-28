@@ -2997,6 +2997,15 @@ require('node:test')('Vault error keeps service details out of toast and skips d
   assert.deepEqual(notices, [['Could not pair.', 'err']]);
 });
 
+require('node:test')('published npm artwork retains the bytes referenced by 0.2.30-beta.1', () => {
+  const fs = require('node:fs');
+  const assert = require('node:assert/strict');
+  for (const [name, preview] of [['dashboard.png', 'c80423aa0c86'], ['playground.gif', '7a5bb2e48cf0']]) {
+    const bytes = fs.readFileSync(require('node:path').join(__dirname, '../../assets', name));
+    assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex').slice(0, 12), preview, name);
+  }
+});
+
 require('node:test')('CredLoop user guidance uses the current shortcut, commands and release artwork', () => {
   const fs = require('node:fs');
   const assert = require('node:assert/strict');

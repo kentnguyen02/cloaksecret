@@ -116,6 +116,9 @@ function inspect(revision) {
     if (checked.has(key)) continue;
     checked.add(key);
     if (images.has(name) && images.get(name) === entry.oid) continue;
+    // npm 0.2.30 reads these two paths from main.
+    if ((name === 'assets/dashboard.png' || name === 'assets/playground.gif') &&
+        images.get(name.replace('assets/', 'assets/credloop/')) === entry.oid) continue;
     const localBenchmark = /^(?:scripts\/benchmark(?:-quick-scan)?\.cjs$|test\/performance\/|test\/unit\/benchmark\.test\.js$)/i;
     if (localBenchmark.test(name) || privateName.test(name) || /[\\:\x00-\x1f]/.test(name) ||
         (!files.has(name) && !paths.some(re => re.test(name)))) throw Error('path requires review: ' + JSON.stringify(name));
