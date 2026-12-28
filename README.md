@@ -161,6 +161,12 @@ Separate jobs check privacy, architecture, syntax, CSS, documentation, dependenc
 
 [Developer reference][reference] · [Contributing][contributing] · [Changelog][changelog] · [Roadmap][roadmap]
 
+## AI assistance
+
+- **ZCode** helped me build the earliest version of CredLoop, a headless tool for Clipboard Shield and key swapping.
+- **OpenAI Codex** helped me expand that early tool to automatically discover app configurations, replace API keys with references, and verify connections.
+- **Hermes Agent by Nous Research** challenged my assumptions and pushed me to be upfront about what CredLoop can and cannot do.
+
 Built by [Nguyen Phuc Nguyen](https://github.com/kentnguyen02). Licensed under [GPL-3.0-only](https://github.com/kentnguyen02/credloop/blob/main/LICENSE). See [third-party notices][third_party_notices].
 
 [support]: https://github.com/kentnguyen02/credloop/blob/main/SUPPORT.md

@@ -24,4 +24,11 @@ We plan to publish a compatibility table for the tools Discover Apps recognizes 
 - WinGet packaging for easier installation and updates.
 - A stable 1.0 release.
 
+### Agent integrations to explore
+
+- Write a guide for each supported app showing how to protect API keys and verify the connection.
+- Share practical examples with the Hermes Agent, Claude Code, and Codex communities.
+- Check which workflows CredLoop’s existing MCP tools already support before building a plugin.
+- Consider a marketplace listing only when the integration helps users complete a specific task inside their agent, such as checking a credential reference without leaving the conversation.
+
 There are no announced dates for these plans.
