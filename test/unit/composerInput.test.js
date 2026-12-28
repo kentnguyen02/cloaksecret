@@ -51,3 +51,25 @@ test('a full app discovery render refreshes the receipt', () => {
   assert.ok(end > start, 'renderer body has a closing boundary');
   assert.match(switchboard.slice(start, end), /\brenderAcReceipt\(/);
 });
+
+test('star invitation only follows a new protection and stays dismissed', () => {
+  const start = source.indexOf('  function offerRepoStar(');
+  const end = source.indexOf('  async function acWriteToApps', start);
+  assert.ok(start >= 0 && end > start);
+  const banner = { hidden: true };
+  const close = {};
+  const store = new Map();
+  const offer = new Function('$', 'localStorage', source.slice(start, end) + ';return offerRepoStar;')(
+    id => id === 'repo-invite' ? banner : close,
+    { getItem: key => store.get(key), setItem: (key, value) => store.set(key, value) });
+  for (const status of ['inserted', 'already-cloaked', 'failed']) offer([{ status }]);
+  offer([{ status: 'cloaked' }, { status: 'inserted' }]);
+  assert.equal(banner.hidden, true);
+  assert.equal(store.size, 0);
+  offer([{ status: 'cloaked' }]);
+  assert.equal(banner.hidden, false);
+  close.onclick();
+  assert.equal(banner.hidden, true);
+  offer([{ status: 'cloaked' }]);
+  assert.equal(banner.hidden, true);
+});
