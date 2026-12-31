@@ -83,12 +83,27 @@ function createDiscoveryInspect({
     function resolveLnkTarget(lnkPath) {
       const { spawnSync } = require('node:child_process');
       const { resolvePowerShell } = require('../../cloak-core/psRuntime');
-      const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
-      const script = "$s = New-Object -ComObject WScript.Shell; $t = $s.CreateShortcut(" + q(lnkPath) + ").TargetPath; if ($t) { Write-Output $t }";
+      // Shell.Application preserves Unicode. WScript is the fallback on minimal Windows hosts.
+      const script = `
+        $ErrorActionPreference = 'Stop'
+        [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+        $file = $env:CREDLOOP_SHORTCUT_FILE
+        try {
+          $folder = (New-Object -ComObject Shell.Application).Namespace([IO.Path]::GetDirectoryName($file))
+          $link = $folder.ParseName([IO.Path]::GetFileName($file)).GetLink
+          if ($null -eq $link) { throw 'No shell link' }
+          $t = $link.Path
+        } catch {
+          $t = (New-Object -ComObject WScript.Shell).CreateShortcut($file).TargetPath
+          if ($t -match '\\?') { exit 1 }
+        }
+        if ($t) { [Console]::Write($t) }
+      `;
       let res = null;
       try {
         res = spawnSync(resolvePowerShell().exe, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
-          { timeout: 20000, windowsHide: true, encoding: 'utf8', maxBuffer: 1024 * 1024 });
+          { timeout: 20000, windowsHide: true, encoding: 'utf8', maxBuffer: 1024 * 1024,
+            env: { ...process.env, CREDLOOP_SHORTCUT_FILE: lnkPath } });
       } catch { return null; }
       if (!res || res.error || res.status !== 0) return null;
       return String(res.stdout || '').split(/\r?\n/).map(s => s.trim()).find(Boolean) || '';
