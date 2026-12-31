@@ -3,6 +3,7 @@
 [![Windows tests](https://github.com/kentnguyen02/credloop/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/kentnguyen02/credloop/actions/workflows/test.yml)
 [![npm latest](https://badgen.net/npm/v/credloop/latest?label=npm%20latest&color=cb3837)](https://www.npmjs.com/package/credloop?activeTab=versions)
 [![GitHub release](https://badgen.net/github/release/kentnguyen02/credloop/pre?label=GitHub%20release&color=2563eb)](https://github.com/kentnguyen02/credloop/releases)
+[![M8ven Score](https://m8ven.ai/badge/mcp/kentnguyen02/cloaksecret)](https://m8ven.ai/mcp/kentnguyen02/cloaksecret?s=readme)
 [![Usage survey](https://badgen.net/badge/Usage/Survey/0f766e)](https://github.com/kentnguyen02/credloop/discussions/6)
 
 ## Secret management for AI agents on Windows
@@ -114,6 +115,8 @@ Only after cleanup succeeds, stop the service and run `npm uninstall -g credloop
 See [npm removal](https://github.com/kentnguyen02/credloop/blob/main/SUPPORT.md#npm-installation).
 
 ## Run the MCP server
+
+[![CredLoop MCP server](https://mcprush.com/badge/credloop-mcp/card.svg)](https://mcprush.com/to/credloop-mcp?ref=badge)
 
 With Node.js 22 or later and CredLoop on your PATH, configure your MCP client with this stdio entry.
 
