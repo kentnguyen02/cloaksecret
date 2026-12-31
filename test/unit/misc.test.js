@@ -531,7 +531,8 @@ function makeLnk(file, target) {
 }
 
 test('resolver: Vietnamese shortcut targets preserve the original directory and app name', { skip: !WIN }, async (t) => {
-  const work = tmp(t, 'shortcut-utf8-');
+  // Windows runners can expose TEMP via an 8.3 alias that Shell expands.
+  const work = fs.realpathSync.native(tmp(t, 'shortcut-utf8-'));
   const dir = path.join(work, "O'Brien - Biên Hòa");
   fs.mkdirSync(dir);
   const target = path.join(dir, 'Ứng dụng.exe');
@@ -545,13 +546,16 @@ test('resolver: Vietnamese shortcut targets preserve the original directory and 
     $link = $folder.ParseName('Demo.lnk').GetLink
     $link.Path = $env:TEST_LINK_TARGET
     $link.Save($env:TEST_LINK_FILE)
-    if ($folder.ParseName('Demo.lnk').GetLink.Path -ne $env:TEST_LINK_TARGET) { exit 1 }
+    [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+    [Console]::Write($folder.ParseName('Demo.lnk').GetLink.Path)
   `;
   const fixture = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
     env: { ...process.env, TEST_LINK_DIR: work, TEST_LINK_FILE: file, TEST_LINK_TARGET: target },
     timeout: 30000, windowsHide: true, encoding: 'utf8',
   });
   assert.equal(fixture.status, 0, fixture.stderr);
+  assert.equal(path.basename(fixture.stdout), 'Ứng dụng.exe');
+  assert.equal(fs.realpathSync.native(fixture.stdout), fs.realpathSync.native(target));
   const bytes = fs.readFileSync(file);
   isolatedEnv(t);
   const svc = await startTestService({ appScanRoots: [work] });
