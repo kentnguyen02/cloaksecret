@@ -13,7 +13,7 @@ const integration = discover('integration');
 const groups = {
   core: [],
   binding: ['bindingPilot', 'bindingRotate', 'vault', 'proxy-core', 'ops-cli', 'consumerOverride', 'serviceResume', 'proxy-query-scrub'],
-  transport: ['proxy-llm', 'auth-scope', 'shield', 'alarm', 'auth-core', 'dns', 'vaultDamaged'],
+  transport: ['proxy-llm', 'provider-probes', 'auth-scope', 'shield', 'alarm', 'auth-core', 'dns', 'vaultDamaged'],
   install: ['protocolInstall', 'distributionPilot', 'security-red', 'scan', 'update-pipeline', 'surface'],
 };
 const remaining = new Set(integration);

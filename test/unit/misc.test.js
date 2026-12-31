@@ -530,6 +530,40 @@ function makeLnk(file, target) {
   return fs.readFileSync(file);
 }
 
+test('resolver: Vietnamese shortcut targets preserve the original directory and app name', { skip: !WIN }, async (t) => {
+  const work = tmp(t, 'shortcut-utf8-');
+  const dir = path.join(work, "O'Brien - Biên Hòa");
+  fs.mkdirSync(dir);
+  const target = path.join(dir, 'Ứng dụng.exe');
+  fs.writeFileSync(target, 'MZ');
+  const file = path.join(work, 'Demo.lnk');
+  // WScript.Shell cannot set a target outside the current ANSI code page.
+  const script = `
+    $ErrorActionPreference = 'Stop'
+    (New-Object -ComObject WScript.Shell).CreateShortcut($env:TEST_LINK_FILE).Save()
+    $folder = (New-Object -ComObject Shell.Application).Namespace($env:TEST_LINK_DIR)
+    $link = $folder.ParseName('Demo.lnk').GetLink
+    $link.Path = $env:TEST_LINK_TARGET
+    $link.Save($env:TEST_LINK_FILE)
+    if ($folder.ParseName('Demo.lnk').GetLink.Path -ne $env:TEST_LINK_TARGET) { exit 1 }
+  `;
+  const fixture = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+    env: { ...process.env, TEST_LINK_DIR: work, TEST_LINK_FILE: file, TEST_LINK_TARGET: target },
+    timeout: 30000, windowsHide: true, encoding: 'utf8',
+  });
+  assert.equal(fixture.status, 0, fixture.stderr);
+  const bytes = fs.readFileSync(file);
+  isolatedEnv(t);
+  const svc = await startTestService({ appScanRoots: [work] });
+  t.after(() => svc.close());
+  const res = await resolve(svc, 'Demo.lnk', bytes);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.exeName, 'Ứng dụng');
+  assert.equal(fs.realpathSync.native(body.targetPath), fs.realpathSync.native(target));
+  assert.equal(fs.realpathSync.native(body.installDir), fs.realpathSync.native(dir));
+});
+
 test('resolver: a real .lnk round-trips through the PowerShell seam (win32)', { skip: !WIN }, async (t) => {
   const work = tmp(t, 'shortcut-lnk-');
   const exeDir = path.join(work, 'bin');

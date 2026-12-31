@@ -1,7 +1,7 @@
 {
   "name": "credloop",
   "mcpName": "io.github.kentnguyen02/credloop",
-  "version": "0.2.37-beta.1",
+  "version": "0.2.38-beta.1",
   "private": false,
   "description": "CredLoop - inline secret-protection layer for AI agents. Clipboard Shield, isolated vault, policy proxy, MCP server. Paste-time key protection on Windows.",
   "keywords": [
@@ -81,7 +81,7 @@
     "benchmark": "node scripts/benchmark.cjs",
     "test:quick": "node scripts/test-lanes.js quick",
     "test:standard": "node scripts/test-lanes.js standard",
-    "test": "node --test --test-concurrency=1 --test-timeout=90000 \"test/unit/*.test.js\" \"test/integration/*.test.js\"",
+    "test": "node --test --test-concurrency=2 --test-timeout=90000 \"test/unit/*.test.js\" \"test/integration/*.test.js\"",
     "check:architecture": "node scripts/check-architecture.js",
     "test:architecture": "node --test --test-concurrency=1 \"test/architecture/*.test.js\"",
     "verify": "npm run check:privacy && npm run check:architecture && npm run test:architecture && npm run check && npm run check:docs && npm test && npm run verify:pack",
