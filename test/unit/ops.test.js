@@ -32,6 +32,30 @@ test('bump: rebuild changes only the expected count', () => {
   assert.throws(() => rebuild(pkg, '0.1.1', '0.1.2', 2), /expected 2/);
 });
 
+test('bump: keep both README badge URLs in sync without rewriting examples', () => {
+  const { syncReadmeBadges } = require('../../scripts/bump-version');
+  const original = fs.readFileSync(path.resolve(__dirname, '../../README.md'), 'utf8');
+  const version = require('../../package.json').version;
+  const next = nextPatch(version);
+  const updated = syncReadmeBadges(original, next);
+  assert.equal(updated, original.replaceAll('&v=' + version + ')', '&v=' + next + ')'));
+  assert.equal(syncReadmeBadges(updated, next), updated);
+  assert.throws(() => syncReadmeBadges(original.replace('badgen.net/npm', 'invalid/npm'), next), /badge/);
+});
+
+test('release badges check the displayed image and reject stale URLs', () => {
+  const { badgeUrls, renderedUrl } = require('../../scripts/check-badges');
+  const text = fs.readFileSync(path.resolve(__dirname, '../../README.md'), 'utf8');
+  const version = require('../../package.json').version;
+  const [npm, release] = badgeUrls(text, version);
+  assert.throws(() => badgeUrls(text, nextPatch(version)), /stale/);
+  assert.equal(renderedUrl('<img src="' + npm + '">', npm), npm);
+  const proxy = 'https://camo.githubusercontent.com/example';
+  const html = '<img src="' + proxy + '" data-canonical-src="' + release.replaceAll('&', '&amp;') + '">';
+  assert.equal(renderedUrl(html, release), proxy);
+  assert.throws(() => renderedUrl(html, npm), /missing/);
+});
+
 test('bump: CLI updates both files and nothing else', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cloak-bump-'));
   const root = path.resolve(__dirname, '..', '..');
