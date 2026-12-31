@@ -197,6 +197,7 @@ function tmp(t) {
 function fakeSpawn(script) {
   const state = { calls: 0, args: null };
   const spawnImpl = (cmd, args) => {
+    state.exe = cmd;
     state.calls += 1;
     state.args = args;
     const out = args.indexOf('-Out') >= 0 ? args[args.indexOf('-Out') + 1] : null;
@@ -356,11 +357,12 @@ test('path A: defaultRunPs verdict mapping, without PowerShell', async (t) => {
   const dir = tmp(t);
   // 'ok': the extractor writes the PNG and reports ok.
   {
-    const { spawnImpl } = fakeSpawn({ text: 'ok' });
+    const { spawnImpl, state } = fakeSpawn({ text: 'ok' });
     const mod = require('../../src/service/appIcons');
     const app = { id: 'v-ok', name: 'V Ok', icon: null, configs: [] };
     mod.resolveAppIcons(dir, [app], { spawn: spawnImpl });
     await mod.iconQueueIdle();
+    assert.ok(path.win32.isAbsolute(state.exe));
     assert.ok(fs.existsSync(iconFile(dir, 'v-ok')), 'ok lands the PNG');
     assert.ok(!fs.existsSync(missFile(dir, 'v-ok')));
   }

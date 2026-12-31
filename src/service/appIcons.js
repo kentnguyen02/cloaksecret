@@ -6,6 +6,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { windowsPowerShell } = require('../cloak-core/psRuntime');
 const { spawn } = require('node:child_process');
 
 // the extractor travels inside the service bundle (owner order 2026-11-27), never read from the app copy
@@ -60,7 +61,7 @@ function defaultRunPs(scriptDir, name, out, spawnImpl, bins) {
     if (!ensureScript(scriptDir)) return resolve('error');
     let child;
     try {
-      child = spawnFn('powershell.exe', [
+      child = spawnFn(windowsPowerShell, [
         '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
         '-File', path.join(scriptDir, '_extract-app-icon.ps1'), '-Name', name, '-Out', out,
         '-Bins', Array.isArray(bins) ? bins.join(',') : '',

@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { spawn, execFileSync } = require('node:child_process');
+const { windowsPowerShell, psLiteral } = require('../src/cloak-core/psRuntime');
 const { startService } = require('../src/service/server');
 const { resolveDataDir } = require('../src/service/datadir');
 const {
@@ -48,21 +49,18 @@ function selfInstallSystemCode() {
     if (!fs.existsSync(target)) {
       // One shared implementation for all three callers (see scripts/install-app-code.ps1).
       const installScript = path.join(path.resolve(__dirname, '..'), 'scripts', 'install-app-code.ps1');
-      execFileSync('powershell.exe', [
+      execFileSync(windowsPowerShell, [
         '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', installScript,
         '-Repo', path.resolve(__dirname, '..'), '-AppDir', appDir, '-Force',
       ], { stdio: 'ignore' });
       if (!fs.existsSync(target)) throw new Error('copy missing cloak.js');
     }
     const tr = '"' + target + '" --port 8787 --data-dir "' + vaultDir + '" --vault-mode isolated';
-    const psPath = path.join(os.tmpdir(), 'cloak-repoint-' + process.pid + '.ps1');
-    const ps = '$a = New-ScheduledTaskAction -Execute \'' + process.execPath + '\' -Argument \'' + tr + '\' -WorkingDirectory \'' + appDir + '\'; Set-ScheduledTask -TaskName \'CloakService\' -Action $a | Out-Null';
-    fs.writeFileSync(psPath, ps);
-    try {
-      execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', psPath], { stdio: 'ignore' });
-    } finally {
-      try { fs.rmSync(psPath, { force: true }); } catch {}
-    }
+    const ps = 'New-ScheduledTaskAction -Execute ' + psLiteral(process.execPath) +
+      ' -Argument ' + psLiteral(tr) + ' -WorkingDirectory ' + psLiteral(appDir);
+    const command = "$a = " + ps + "; Set-ScheduledTask -TaskName 'CloakService' -Action $a | Out-Null";
+    execFileSync(windowsPowerShell, ['-NoProfile', '-NonInteractive', '-EncodedCommand',
+      Buffer.from(command, 'utf16le').toString('base64')], { stdio: 'ignore' });
     console.log('[+] SYSTEM-only service code installed at ' + appDir + ' (task re-pointed)');
   } catch (e) {
     console.error('SYSTEM-only install skipped (service continues with current code): ' + String(e && e.message || e));
@@ -330,14 +328,15 @@ async function main() {
       scriptPath = path.resolve(__dirname, 'cloak.js');
     }
     const pa = ['"' + scriptPath + '"', '--port', String(port), '--data-dir', '"' + vaultDir + '"', '--vault-mode', 'isolated']
-      .map((a) => "'" + a.replace(/'/g, "''") + "'").join(', ');
-    const ps = 'Start-Process -Verb RunAs -Wait -FilePath "' + process.execPath + '" -ArgumentList @(' + pa + ')';
+      .map(psLiteral).join(', ');
+    const ps = 'Start-Process -Verb RunAs -Wait -FilePath ' + psLiteral(process.execPath) + ' -ArgumentList @(' + pa + ')';
     // Never let caller-controlled upstream overrides or mode flips ride into the elevated service.
     const cleanEnv = Object.fromEntries(Object.entries(process.env)
       .filter(([k]) => !/^CLOAK_(UPSTREAM_|MIGRATE_KEY|DATA_DIR|ALLOW_LOCAL_UPSTREAMS|MODEL_BACKEND_URL|AUTOCLOAK)/i.test(k)));
     console.log('Launching the elevated CredLoop admin console on http://127.0.0.1:' + port + '/ ...');
     console.log('A UAC prompt will appear — click Yes. In the new window, copy the "Admin link:" URL.');
-    const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps],
+    const child = spawn(windowsPowerShell, ['-NoProfile', '-NonInteractive', '-EncodedCommand',
+      Buffer.from(ps, 'utf16le').toString('base64')],
       { stdio: 'inherit', windowsHide: false, env: cleanEnv });
     child.on('exit', (code) => { process.exit(code ?? 1); });
     return;

@@ -18,6 +18,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
+const { windowsPowerShell } = require('../src/cloak-core/psRuntime');
 const { spawnSync } = require('node:child_process');
 const { atomicWriteFileSync, withFileLock } = require('../src/cloak-core/filelock');
 const { parsePort, cmdShimBody } = require('./cloak-args');
@@ -77,7 +78,7 @@ function undoShims(mark) {
 const PATH_SEP = ';';
 
 function userPath() {
-  const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', '[Environment]::GetEnvironmentVariable("Path", "User")'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const r = spawnSync(windowsPowerShell, ['-NoProfile', '-Command', '[Environment]::GetEnvironmentVariable("Path", "User")'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   // a failed read is not an empty PATH: writing back would blank the user's PATH.
   if (r.error || r.status !== 0) return null;
   return (r.stdout || '').trim();
@@ -85,7 +86,7 @@ function userPath() {
 
 function setUserPath(newPath) {
   const esc = newPath.replace(/'/g, "''");
-  const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', `[Environment]::SetEnvironmentVariable("Path", '${esc}', 'User')`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const r = spawnSync(windowsPowerShell, ['-NoProfile', '-Command', `[Environment]::SetEnvironmentVariable("Path", '${esc}', 'User')`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   return r.status === 0;
 }
 
@@ -184,7 +185,7 @@ function installShieldShortcut({ run = null } = {}) {
   const args = shieldShortcutArgs('-InstallShortcut');
   if (typeof run === 'function') return run(args);
   if (process.platform !== 'win32') return 'skipped';
-  const r = spawnSync('powershell.exe', args, { encoding: 'utf8', windowsHide: true, timeout: 30000 });
+  const r = spawnSync(windowsPowerShell, args, { encoding: 'utf8', windowsHide: true, timeout: 30000 });
   return r.status === 0 ? 'created' : `failed: ${String(r.stderr || r.stdout || '').trim().slice(0, 200)}`;
 }
 
@@ -192,7 +193,7 @@ function removeShieldShortcut({ run = null } = {}) {
   const args = shieldShortcutArgs('-RemoveShortcut');
   if (typeof run === 'function') return run(args);
   if (process.platform !== 'win32') return 'skipped';
-  const r = spawnSync('powershell.exe', args, { encoding: 'utf8', windowsHide: true, timeout: 30000 });
+  const r = spawnSync(windowsPowerShell, args, { encoding: 'utf8', windowsHide: true, timeout: 30000 });
   return r.status === 0 ? 'removed' : 'absent';
 }
 

@@ -31,4 +31,33 @@ We plan to publish a compatibility table for the tools Discover Apps recognizes 
 - Check which workflows CredLoop’s existing MCP tools already support before building a plugin.
 - Consider a marketplace listing only when the integration helps users complete a specific task inside their agent, such as checking a credential reference without leaving the conversation.
 
+## Optional Exa Search integration
+
+Search would be off by default and run only on request. Queries would exclude API keys, clipboard contents, private endpoints, configuration files, and raw logs. Core features would work without Exa.
+
+### Phase 1 · Planned
+
+- **Smart Endpoint Discovery**. When you add a provider, look up its API endpoint and authentication requirements in official documentation. Review the source and confirm the destination before CredLoop applies any change.
+- **Credential Troubleshooting**. If the first model call fails, find relevant provider guidance using a public provider name and a standard error code. For example, a 401 response could prompt a check of the authentication format before you replace a key.
+
+### Phase 2 · Under consideration
+
+- **Provider Discovery**. Find providers that support a particular API protocol and open their official setup guides.
+- **Model Discovery**. Compare available models, context limits, and pricing using each provider’s published documentation.
+- **Provider Intelligence**. Check release notes for API changes, model retirements, and migration deadlines that could affect a connection.
+- **Agent Compatibility**. Find an agent’s official configuration guide and check whether it supports a custom endpoint and the authentication method a provider requires.
+
+## Where help is needed
+
+| Area | A useful contribution |
+| --- | --- |
+| Agent compatibility | Document one app version and OS. Separate detection, configuration reading, protection, verified requests and recovery. Mark untested steps explicitly. |
+| Provider setup | Link an official guide that explains a provider’s base URL, authentication format and protocol. Distinguish a base URL from a full request URL. |
+| Testing and recovery | Build a temporary example with two apps sharing one test credential. Check that restoring one leaves the other untouched. |
+| Accessibility | Check whether keyboard users can reach a discovery result, inspect it and return to the same control. |
+| Documentation | Turn a confusing setup step into a short example with an expected result. |
+| Cross-platform research | Document differences in public configuration paths and formats. Include the OS and version so we can distinguish research from tested support. |
+
+See [open tasks](https://github.com/kentnguyen02/credloop/issues) or [start a discussion](https://github.com/kentnguyen02/credloop/discussions) before taking on a larger change.
+
 There are no announced dates for these plans.
