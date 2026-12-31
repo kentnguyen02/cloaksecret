@@ -1067,7 +1067,7 @@ test('action editors keep usage-only refreshes but reject changed, hidden, or re
   assert.equal(owner(row, 'discovery'), null, 'credential removal invalidates the editor');
 });
 
-test('connection testing ignores duplicate clicks and replaces old success after a refusal', async () => {
+function connectionFixture() {
   const fn = name => {
     const start = vaultCredentials.search(new RegExp('  (?:async )?function ' + name + '\\('));
     assert.ok(start !== -1, name);
@@ -1089,9 +1089,33 @@ test('connection testing ignores duplicate clicks and replaces old success after
   const code = ['msFromSteps', 'renderConn', 'refreshConnectionSlots', 'runConnectionTest'].map(fn).join('\n');
   const run = new Function('state', 'document', 'api', 'authHeaders', 'toast', 'showNeedsAdminHint', 'VERDICT_LABEL', 'escSelector', 'connectionTestsInFlight',
     `${code}\nreturn runConnectionTest;`)(state, document, api, () => ({}), () => {}, () => 'Permission required.', {}, x => x, connectionTestsInFlight);
+  return { run, slot, state, finish: response => finish(response), calls: () => calls };
+}
+
+test('Vault clears unverified only when the service verifies the destination', async () => {
+  for (const verdict of ['vendor-error', 'unreachable', 'not-routable', 'unknown', 'working', 'reachable', 'auth-rejected']) {
+    const { run, slot, state, finish } = connectionFixture();
+    const cred = { id: 'qa-a', upstreamVerified: false };
+    let removed = false;
+    slot.parentElement = {};
+    slot.closest = selector => selector === '.dash-row' && {
+      querySelector: name => name === '.uchip' && { remove() { removed = true; } },
+    };
+    const pending = run(cred, slot);
+    finish({ status: 200, body: { verdict, steps: [] } });
+    await pending;
+    const verified = ['working', 'reachable', 'auth-rejected'].includes(verdict);
+    assert.equal(state.conn.get(cred.id).verdict, verdict);
+    assert.equal(cred.upstreamVerified, verified, verdict);
+    assert.equal(removed, verified, verdict);
+  }
+});
+
+test('connection testing ignores duplicate clicks and replaces old success after a refusal', async () => {
+  const { run, slot, state, finish, calls } = connectionFixture();
   const first = run({ id: 'qa-a' }, slot);
   const second = run({ id: 'qa-a' }, slot);
-  assert.equal(calls, 1, 'one active test per credential');
+  assert.equal(calls(), 1, 'one active test per credential');
   finish({ status: 403, body: { error: 'needs_admin' } });
   await Promise.all([first, second]);
   assert.doesNotMatch(slot.textContent, /^tested/, 'the old success is no longer the current result');
@@ -1116,7 +1140,7 @@ test('action menus open to keyboard navigation, cycle focus, and return focus on
     };
   };
   const document = { activeElement: null };
-  const kebab = make(), menu = make(), wrap = make();
+  const kebab = make(), menu = make();
   const first = make(), second = make(), disabled = make();
   disabled.disabled = true;
   menu.querySelectorAll = () => [first, second, disabled];

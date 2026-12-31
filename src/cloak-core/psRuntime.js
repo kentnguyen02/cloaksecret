@@ -10,28 +10,25 @@ const { spawnSync } = require('node:child_process');
 let cached = null;
 let trayProbeCache = undefined;
 
+function systemPath(root, fallback, ...parts) {
+  const base = /^[a-z]:[\\/]/i.test(root || '') ? root : fallback;
+  return path.win32.join(base, ...parts);
+}
+
+const windowsPowerShell = systemPath(process.env.SystemRoot, 'C:\\Windows',
+  'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+
+function psLiteral(value) {
+  return "'" + String(value).replace(/'/g, "''") + "'";
+}
+
 function resolvePowerShell() {
   if (cached) return cached;
+  const exe = systemPath(process.env.ProgramFiles, 'C:\\Program Files', 'PowerShell', '7', 'pwsh.exe');
   try {
-    const override = process.env.CLOAK_PWSH;
-    if (override && fs.existsSync(override)) {
-      cached = { exe: override, version: 'pwsh' };
-      return cached;
-    }
-    const probe = spawnSync('where.exe', ['pwsh'], { timeout: 5000, windowsHide: true });
-    const hit = (probe.stdout || '').toString().split(/\r?\n/).map(s => s.trim()).find(Boolean);
-    if (hit && fs.existsSync(hit)) {
-      cached = { exe: hit, version: 'pwsh' };
-      return cached;
-    }
-    const programFiles = process.env.ProgramFiles || 'C:\\Program Files';
-    if (fs.existsSync(path.join(programFiles, 'PowerShell', '7', 'pwsh.exe'))) {
-      cached = { exe: path.join(programFiles, 'PowerShell', '7', 'pwsh.exe'), version: 'pwsh' };
-      return cached;
-    }
-  } catch { /* fall through to the floor */ }
-  cached = { exe: 'powershell.exe', version: 'winps' };
-  return cached;
+    if (fs.statSync(exe).isFile()) cached = { exe, version: 'pwsh' };
+  } catch { /* use inbox Windows PowerShell */ }
+  return cached ||= { exe: windowsPowerShell, version: 'winps' };
 }
 
 function canCompileWinForms(exe) {
@@ -48,8 +45,8 @@ function resolveTrayRuntime() {
   const ps = resolvePowerShell();
   if (ps.version !== 'pwsh') { trayProbeCache = { ...ps }; return trayProbeCache; }
   const canCompile = canCompileWinForms(ps.exe);
-  trayProbeCache = canCompile ? { exe: ps.exe, version: 'pwsh', probed: true } : { exe: 'powershell.exe', version: 'winps', probed: true };
+  trayProbeCache = canCompile ? { exe: ps.exe, version: 'pwsh', probed: true } : { exe: windowsPowerShell, version: 'winps', probed: true };
   return trayProbeCache;
 }
 
-module.exports = { resolvePowerShell, resolveTrayRuntime };
+module.exports = { windowsPowerShell, psLiteral, resolvePowerShell, resolveTrayRuntime };

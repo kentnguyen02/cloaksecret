@@ -30,15 +30,15 @@ function createSystemVersion({
       if (commit || pkgVersion) available = { version: pkgVersion, commit };
       else if (stampedRepo) drift = 'unknown';
     } catch { available = null; if (stampedRepo) drift = 'unknown'; }
-    // the dashboard shows a fourth version part and it is a REAL build
-    // number, not a decoration. One build = one commit, so the commit count of the running
-    // commit is the build. Unreadable git -> null, and the page falls back to vX.Y.Z.
-    if (available) available = { ...available, build: readRepoBuild(probeRepo, available.commit) };
-    let running = selfStamp || (available && !stampedRepo ? { ...available } : null);
-    if (running) {
-      const build = (typeof running.build === 'number') ? running.build
-        : readRepoBuild(probeRepo, running.commit || available?.commit);
-      running = { ...running, build };
+    // Reuse this refresh's Git result, including a failed lookup.
+    if (available) available.build = readRepoBuild(probeRepo, available.commit);
+    let running = null;
+    if (selfStamp) {
+      const commit = selfStamp.commit || available?.commit;
+      const build = available && commit === available.commit ? available.build : readRepoBuild(probeRepo, commit);
+      running = { ...selfStamp, build };
+    } else if (available && !stampedRepo) {
+      running = { ...available };
     }
     const deploy = readDeployInfo(options.deployStampPath || path.join(process.env.ProgramData || 'C:\\ProgramData', 'CloakRuntime', 'deploy-stamp.json'));
     const stagedFromDeploy = !!(deploy && deploy.commit && available && available.commit && deploy.commit !== available.commit);

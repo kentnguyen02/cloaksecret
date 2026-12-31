@@ -1,9 +1,9 @@
 ---
 name: verify-cloak
-description: "Drive the real Cloak app to prove user-facing behavior. Use when a change to the Cloak dashboard, vault, Shield tray, reference classification, or update control needs proof beyond unit tests, before claiming it works. Cloak is a Windows secret-protection tool with a local HTTP dashboard, an interactive Shield tray, and a SYSTEM service; this skill launches an isolated instance and captures evidence without touching the owner's live session."
+description: "Drive the real CredLoop app to prove user-facing behavior. Use when a change to the CredLoop dashboard, vault, Shield tray, reference classification, or update control needs proof beyond unit tests, before claiming it works. Cloak is a Windows secret-protection tool with a local HTTP dashboard, an interactive Shield tray, and a SYSTEM service; this skill launches an isolated instance and captures evidence without touching the owner's live session."
 ---
 
-# Verify Cloak
+# Verify CredLoop
 
 Prove a change works by driving the real app the way a user does. Unit tests cover logic in temp directories. This skill covers the surfaces a user actually touches.
 
@@ -11,7 +11,7 @@ Read `features/README.md` before any run. Use the matching feature file as the r
 
 ## Safety first
 
-Cloak has shared global state. A verification run must not disturb the owner's live app.
+CredLoop has shared global state. A verification run must not disturb the owner's live app.
 
 - Never run `restart-shield.ps1` with **no flags** or `-OpenDashboard`. It force-kills every `helper.ps1` process and restarts the live Shield and service.
 - Never run `-UpdateService`. It elevates, rewrites `C:\ProgramData\CloakRuntime\app2`, and restarts the live `CloakService`.
@@ -25,7 +25,7 @@ Cloak has shared global state. A verification run must not disturb the owner's l
 Use the shipped helper. It launches through `startTestService` so BOTH the data dir and the deploy stamp are temporary.
 
 ```powershell
-# Run from the Cloak repository root.
+# Run from the CredLoop repository root.
 node skills/verify-cloak/launch.js 0
 # prints READY <baseUrl> DATA_DIR=<dir> STAMP=<dir>/deploy-stamp.json
 ```
@@ -38,7 +38,7 @@ Ready means usable. Confirm all three. The `DATA_DIR` and `STAMP` paths come fro
 
 ```powershell
 Invoke-RestMethod "<baseUrl>/healthz"                        # { ok: true }
-Get-Content (Join-Path $DATA_DIR 'service.log') | Select-String 'service-started'
+Get-Content (Join-Path $DATA_DIR 'audit/service.log') | Select-String 'service-started'
 Get-ChildItem (Join-Path $DATA_DIR 'model-spool')             # created on boot
 Test-Path $STAMP                                             # temp stamp exists
 ```
@@ -102,8 +102,8 @@ For API-level proof use the repo helpers. `startTestService()` exposes `adminTok
 Capture the user action and the resulting state, not only the final screen.
 
 - UI proof. An ARIA snapshot plus a screenshot with the app identity visible. Use `tools.browser.snapshot` and `tools.browser.screenshot`. Focus the tab first.
-- Mutation proof. A second read-only view of the stored value. For a cloaked secret, read the vault row through `#tab-vault` and the spool file under the temp data dir.
-- Side effects. `service.log`, `history.jsonl`, `provider-spool/provider-requests.jsonl`, and `model-spool/model-requests.jsonl` under the temp dir. These prove what the app did, not just what it displayed.
+- Mutation proof. A second read-only view of the stored value. For a cloaked secret, check the Vault row through `#tab-vault`. Verify consumer file hashes separately.
+- Side effects. Use `audit/service.log` and `audit/history.jsonl` under the temporary data directory. Only inspect provider or model spools for a separate request through the corresponding mock route.
 - Route proof. The response status and body from `scopeFetch`, with the scope named.
 - Update control proof. Capture `#version-pill-text` before and after, the button's `hidden` state, the `.is-leaving` class during animation, and the queued command in `<dataDir>/shield-cmd.json`. A real install is a separate, privileged path. Without a real UAC, report the install step as UNVERIFIED.
 - Record the feature ID and entry point with every artifact. Put artifacts under a run directory such as `artifacts/<feature>/`.

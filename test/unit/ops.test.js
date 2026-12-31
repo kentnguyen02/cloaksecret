@@ -631,6 +631,46 @@ const path = require('node:path');
 const { makeTempDir } = require('../helpers/servers');
 const { probeUpdate, readRepoCommit, readStamp, readDeployInfo } = require('../../src/cloak-core/updateStatus');
 
+test('version probe counts each commit once per refresh and retries missing Git on the next refresh', async t => {
+  const { createSystemVersion } = require('../../src/service/system/version');
+  const root = makeTempDir('credloop-version-');
+  const stamp = path.join(root, 'stamp.json');
+  const commit = 'a'.repeat(40);
+  fs.writeFileSync(stamp, JSON.stringify({ version: '1.0.0', commit }));
+  const calls = [];
+  let offline = false;
+  t.mock.method(require('node:child_process'), 'execFileSync', (cmd, args) => {
+    calls.push([cmd, ...args]);
+    if (offline) throw Error('Git unavailable');
+    return args.at(-1) === commit ? '12' : '13';
+  });
+  let head = commit;
+  const { versionDriftCache } = createSystemVersion({
+    selfStampCandidates: () => [stamp], repoRoot: root, deployedRepoPath: () => root,
+    options: { deployStampPath: stamp, repoCommitProbe: () => head },
+    readJsonNoBom: () => ({ version: '1.0.0' }),
+  });
+  const same = await versionDriftCache();
+  assert.equal(same.running.build, 12);
+  assert.equal(same.available.build, 12);
+  assert.equal(same.buildVerified, true);
+  await versionDriftCache();
+  assert.deepEqual(calls, [['git', '-C', root, 'rev-list', '--count', commit]]);
+  offline = true;
+  const unavailable = await versionDriftCache(true);
+  assert.equal(unavailable.running.build, null);
+  assert.equal(unavailable.available.build, null);
+  assert.equal(calls.length, 2);
+  offline = false;
+  head = 'b'.repeat(40);
+  const changed = await versionDriftCache(true);
+  assert.equal(changed.running.build, 12);
+  assert.equal(changed.available.build, 13);
+  assert.equal(changed.updateAvailable, true);
+  assert.equal(changed.buildVerified, false);
+  assert.equal(calls.length, 4);
+});
+
 function fakeRepo(commit) {
   const root = makeTempDir('cloak-update-repo-');
   fs.mkdirSync(path.join(root, '.git', 'refs', 'heads'), { recursive: true });

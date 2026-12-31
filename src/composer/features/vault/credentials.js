@@ -37,11 +37,12 @@ const createComposerVaultCredentials = ({
     ];
   }
 
-  function showModelCall(label, at) {
+  function showModelCall(label, result) {
     if (!label) return;
-    label.className = at ? 'conn working' : 'conn';
-    label.textContent = at ? 'Connected · ' + new Date(at).toLocaleTimeString() : 'Awaiting connection';
-    label.title = 'Last successful model call through this connection during this service session.';
+    label.hidden = result === 'done';
+    label.className = label.hidden ? '' : result === 'succeeded' ? 'conn working' : result === 'failed' ? 'conn rejected' : 'conn';
+    label.textContent = label.hidden ? '' : result === 'succeeded' ? 'First call succeeded'
+      : result === 'failed' ? 'Call failed' : 'No calls yet';
   }
 
   function renderConn(slot, k) {
@@ -49,9 +50,9 @@ const createComposerVaultCredentials = ({
     const id = slot.dataset?.targetId || String(k.credentialId);
     if (k.bindingId) slot.dataset.bindingId = k.bindingId;
     if (slot.dataset?.bindingId) {
-      const at = state.scan?.connectedBindings?.[slot.dataset.bindingId];
+      const firstCall = state.scan?.firstCalls?.[slot.dataset.bindingId];
       const label = document.createElement('span');
-      showModelCall(label, at);
+      showModelCall(label, firstCall);
       slot.appendChild(label);
       if (!state.conn.has(id) && !state.connTesting.has(id)) return;
       const details = document.createElement('details');
@@ -145,10 +146,8 @@ const createComposerVaultCredentials = ({
       }
       const result = { verdict: body.verdict, ms: msFromSteps(body.steps), steps: body.steps, hint: body.hint || '' };
       state.conn.set(id, result);
-      // F03-4: the destination answered, so the row's `unverified` chip is spent. Clear it in
-      // place (the server cleared the flag on the same three verdicts) rather than re-rendering
-      // the table mid-test.
-      if (cred.upstreamVerified === false && body.verdict && body.verdict !== 'not-routable' && body.verdict !== 'unreachable') {
+      // F03-4: match markUpstreamVerified in service/credentials/verification.js.
+      if (cred.upstreamVerified === false && ['working', 'reachable', 'auth-rejected'].includes(body.verdict)) {
         cred.upstreamVerified = true;
         const stale = connSlot.parentElement && connSlot.closest('.dash-row');
         const chip = stale && stale.querySelector('.uchip');

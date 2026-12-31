@@ -1,12 +1,12 @@
-# Cloak verification map
+# CredLoop verification map
 
-This directory is the maintained source for verifying the user-facing behavior of Cloak. Read the index before driving the app, then use the matching feature file as the recipe.
+This directory is the maintained source for verifying the user-facing behavior of CredLoop. Read the index before driving the app, then use the matching feature file as the recipe.
 
 ## Baseline preconditions
 
-- Launch Cloak with `node bin/cloak.js --demo --data-dir <temp dir> --port <free port>` from the repo root.
+- Start the isolated test helper in [the verification guide](../SKILL.md). Wait for `READY` and use its assigned port and temporary deploy stamp.
 - Use a fresh temp data dir per run. Never drive the live `~\.cloak-mvp`, port 8787, port 8788, or the `CloakShield` and `CloakService` tasks.
-- Confirm `GET /healthz` returns `{ ok: true }`, `service.log` contains `service-started`, and the spool directories exist.
+- Confirm `GET /healthz` returns `{ ok: true }`, `audit/service.log` contains `service-started`, and the spool directories exist.
 - Run the doctor checks in `../SKILL.md` before any recipe.
 - Never trigger `-UpdateService` from a verification run. It elevates and rewrites the live SYSTEM copy.
 
@@ -31,6 +31,6 @@ This directory is the maintained source for verifying the user-facing behavior o
 
 ## Features
 
-- [Cloak a secret](./cloak-a-secret.md) covers the composer entry, the cloaked state, the vault row, and the spool side effect.
+- [Cloak a secret](./cloak-a-secret.md) checks the Vault entry, scoped setup instructions and unchanged consumer files.
 - [Update control](./update-control.md) covers the version pill, the staged button, the queued request, and the animate-out. The real install is flagged as privileged.
 - [Docs site](./docs-site.md) covers the dashboard link, the docs pages, and the return path.

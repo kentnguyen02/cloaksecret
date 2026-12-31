@@ -869,9 +869,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { scanApps, profileRoots } = require('../../src/cloak-core/appInventory');
-const { discoverApps } = require('../../src/cloak-core/agentDiscovery');
 const { createScanWatcher } = require('../../src/service/scanWatch');
-const { keyIdOf } = require('../../src/cloak-core/appInventory');
 
 const VAULT = { referenceToRecord: new Map(), valuesToReference: new Map(), upstreamByReference: new Map() };
 const SECRET = Buffer.alloc(32, 7);

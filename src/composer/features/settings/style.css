@@ -35,3 +35,21 @@
 #restore-choices:not(:empty) { margin-bottom: 18px; }
 #restore-choices input, .refresh-box .rotation-scope input { flex: none; width: 18px; height: 18px; }
 #restore-result { white-space: pre-line; overflow-wrap: anywhere; }
+
+#restore-warning {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-inline-start: 3px solid var(--danger);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--danger) 9%, var(--panel));
+  color: var(--ink);
+  font-size: .9rem;
+  line-height: 1.45;
+}
+#restore-warning strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--danger);
+  margin-bottom: 5px;
+}

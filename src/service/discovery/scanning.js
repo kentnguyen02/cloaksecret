@@ -142,12 +142,14 @@ function createDiscoveryScanning({
   ctx.requestActive = (bindingId, credentialId) =>
     (bindingId && pendingByBinding.has(bindingId)) || (credentialId && pendingByBinding.has(credentialId));
   function scanWithConnections(scan) {
-    const connectedBindings = {};
+    const connectedBindings = {}, firstCalls = {};
     for (const app of scan.apps) for (const key of [...app.configs.flatMap(c => c.keys), ...(app.serviceKeys || [])]) {
       const call = modelCalls.get(key.bindingId);
-      if (key.status === 'cloaked' && call?.at && call.reference === key.reference && !key.disconnected) connectedBindings[key.bindingId] = call.at;
+      if (!call || key.status !== 'cloaked' || call.reference !== key.reference || key.disconnected) continue;
+      if (call.at) connectedBindings[key.bindingId] = call.at;
+      if (call.firstCall) firstCalls[key.bindingId] = call.firstCall;
     }
-    return { ...scan, connectedBindings };
+    return { ...scan, connectedBindings, firstCalls };
   }
 
   function keyRows(scan) {

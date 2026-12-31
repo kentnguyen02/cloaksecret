@@ -41,13 +41,34 @@ const createComposerConveyor = ({ $, state, cvDragReduce, renderAppConnect }) =>
     };
   }
 
+  function slideIntoMagnet(origins) {
+    const pill = $('ac-magnet')?.querySelector('.magnet-pill');
+    if (!pill || !pill.animate) return;
+    for (const icon of pill.querySelectorAll('.mp-ico')) {
+      const from = origins.get(icon.dataset.origin);
+      if (!from) continue;
+      const to = icon.getBoundingClientRect();
+      const x = from.left + from.width / 2 - to.left - to.width / 2;
+      const y = from.top + from.height / 2 - to.top - to.height / 2;
+      icon.animate([
+        { transform: 'translate(' + x + 'px,' + y + 'px) scale(1.25)', borderRadius: '36%' },
+        { offset: .42, transform: 'translateX(' + x * .48 + 'px) scale(1.65,.8)', borderRadius: '55% 42% 42% 55%' },
+        { offset: .77, transform: 'translateX(-3px) scale(.84,1.16)', borderRadius: '48%' },
+        { transform: 'none', borderRadius: '9px' },
+      ], { duration: 510, easing: 'cubic-bezier(.3,0,.2,1)' });
+    }
+    pill.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.05,.94)' },
+      { transform: 'scale(.98,1.03)' }, { transform: 'scale(1)' }],
+    { delay: 245, duration: 290, easing: 'ease-out' });
+  }
+
   function renderAcMagnet() {
     const wrap = $('ac-magnet');
     if (!wrap) return;
     const apps = (state.scan && state.scan.apps) || [];
     const picked = [...state.acSelected].map(id => apps.find(a => a.id === id)).filter(Boolean);
     wrap.textContent = '';
-    if (picked.length <= 2) {
+    if (picked.length < 2) {
       wrap.classList.add('hidden');
       state.magnetOpen = false;
       return;
@@ -59,8 +80,9 @@ const createComposerConveyor = ({ $, state, cvDragReduce, renderAppConnect }) =>
     pill.className = 'magnet-pill';
     pill.setAttribute('aria-expanded', String(state.magnetOpen));
     pill.setAttribute('aria-label', picked.length + ' selected apps. Review selection');
-    picked.slice(0, 3).forEach((app, i) => {
+    picked.slice(-3).forEach((app, i) => {
       const g = acGlyphEl(app, 'mp-ico');
+      g.dataset.origin = app.id;
       g.style.setProperty('--i', String(i));
       pill.appendChild(g);
     });
@@ -162,9 +184,22 @@ const createComposerConveyor = ({ $, state, cvDragReduce, renderAppConnect }) =>
       b.addEventListener('blur', resetNote);
       b.addEventListener('click', () => {
         if (!can) return explainUnavailable();
+        const origins = new Map();
+        if (state.acSelected.size && !state.acSelected.has(app.id) &&
+            !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          const lane = acStrip.getBoundingClientRect();
+          for (const tile of acStrip.children) {
+            if (tile === b || (state.acSelected.size === 1 && state.acSelected.has(tile.dataset.app))) {
+              const rect = tile.getBoundingClientRect();
+              const center = rect.left + rect.width / 2;
+              if (center >= lane.left && center <= lane.right) origins.set(tile.dataset.app, rect);
+            }
+          }
+        }
         if (state.acSelected.has(app.id)) state.acSelected.delete(app.id);
         else state.acSelected.add(app.id);
         renderAppConnect();
+        if (origins.size) slideIntoMagnet(origins);
         const active = [...acStrip.children].find(tile => tile.dataset.app === app.id);
         active?.focus({ preventScroll: true });
         active?.scrollIntoView({ block: 'nearest', inline: 'nearest' });

@@ -221,8 +221,8 @@ const createComposerKeySetup = ({
     const restoreNameFocus = document.activeElement?.id === 'ac-prov-name';
     const nameSelection = restoreNameFocus ? [document.activeElement.selectionStart, document.activeElement.selectionEnd, document.activeElement.selectionDirection] : null;
     const secret = acSecret();
-    const { picked, fixed, builtinOnly, mixedProviders, labels, providerId, providerName,
-      baseUrl, upstreamUrl, protocol, inferred, dual } = acReceiptData();
+    const { fixed, builtinOnly, mixedProviders, labels, providerId, providerName,
+      baseUrl, inferred, dual } = acReceiptData();
     if (acProtocol.options?.[0]) {
       acProtocol.options[0].textContent = dual ? 'OpenAI + Anthropic' : inferred === 'anthropic' ? 'Anthropic Messages'
         : inferred === 'openai' ? 'OpenAI-compatible' : inferred === 'gemini' ? 'Gemini · Unsupported'
@@ -362,8 +362,7 @@ const createComposerKeySetup = ({
         const group = outcomes.get(id);
         if (!group) return name + ': failed — no result was returned.';
         const parts = [];
-        if (group.successes.includes('inserted')) parts.push('installed · awaiting connection');
-        else if (group.successes.includes('cloaked')) parts.push('installed');
+        if (group.successes.includes('inserted') || group.successes.includes('cloaked')) parts.push('installed');
         if (group.successes.includes('already')) parts.push('already configured');
         for (const issue of group.issues) parts.push((issue.status || 'failed') + ' — ' + issue.detail);
         return name + ': ' + parts.join('; ');

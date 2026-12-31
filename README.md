@@ -5,11 +5,22 @@
 [![GitHub release](https://badgen.net/github/release/kentnguyen02/credloop/pre?label=GitHub%20release&color=2563eb)](https://github.com/kentnguyen02/credloop/releases)
 [![Usage survey](https://badgen.net/badge/Usage/Survey/0f766e)](https://github.com/kentnguyen02/credloop/discussions/6)
 
-## Secret management for AI agents on Windows
+## Secret management for AI agents
 
 CredLoop replaces API keys in supported app configurations with references. A local proxy
 retrieves each key from an encrypted Vault on your PC and adds it to requests for the
 configured provider. Your agent can still use the reference without reading the key from that file.
+
+**Example with fake values**
+
+| App setting | Before | After |
+| --- | --- | --- |
+| `api_key` | `DEMO_KEY_ONLY` | `CREDLOOP-OPENAI_DEMO_1` |
+| `base_url` | `https://api.example.com/v1` | `http://127.0.0.1:8787/proxy/v1` |
+
+Use the pair generated for your app. Reload it, check that the original key is gone from its config, then send a test request. A working reference can still authorize requests through the local proxy.
+
+[Install on Windows](#install-the-beta-with-npm) · [How to protect API keys from AI agents](https://credloop.pages.dev/guides/protect-api-keys-from-ai-agents/)
 
 Clipboard Shield helps catch recognized keys when you copy them. The optional
 [MCP server](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.kentnguyen02%2Fcredloop/versions/latest)
@@ -162,6 +173,12 @@ Development branch pushes run the standard checks. Pull requests, pushes to `mai
 Separate jobs check privacy, architecture, syntax, CSS, documentation, dependencies, and package contents.
 
 [Developer reference][reference] · [Contributing][contributing] · [Changelog][changelog] · [Roadmap][roadmap]
+
+## AI assistance
+
+- **ZCode** helped me build the earliest version of CredLoop, a headless tool for Clipboard Shield and key swapping.
+- **OpenAI Codex** helped me expand that early tool to automatically discover app configurations, replace API keys with references, and verify connections.
+- **Hermes Agent by Nous Research** challenged my assumptions and pushed me to be upfront about what CredLoop can and cannot do.
 
 Built by [Nguyen Phuc Nguyen](https://github.com/kentnguyen02). Licensed under [GPL-3.0-only](https://github.com/kentnguyen02/credloop/blob/main/LICENSE). See [third-party notices][third_party_notices].
 

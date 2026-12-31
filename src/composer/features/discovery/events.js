@@ -7,7 +7,7 @@ const createComposerScanEvents = ({
   // §9: one SSE stream, one re-render per change, the scan
   // sleeps and pings here when something changed on disk. The token rides the query
   // string (EventSource cannot send headers).
-  let scanEvents = null;
+  let scanEvents = null, opened = false;
   function connectScanEvents() {
     if (scanEvents || !state.apiToken || typeof EventSource === 'undefined') return;
     try {
@@ -20,13 +20,21 @@ const createComposerScanEvents = ({
         else scanReload.request();
       });
       scanEvents.addEventListener('open', () => {
+        if (opened) void scanReload.requestFreshView();
+        opened = true;
         state.acDeepJobs = new Map();
         void acLoadDeepJobs();
       });
       scanEvents.addEventListener('model-call', event => {
         if (!state.scan) return;
-        const { id, at } = JSON.parse(event.data);
-        if (id && !state.scan.connectedBindings?.[id]) {
+        const { id, at, firstCall } = JSON.parse(event.data);
+        if (!id) return;
+        (state.scan.firstCalls ||= {})[id] = firstCall;
+        for (const slot of document.querySelectorAll('.conn-slot[data-binding-id]')) {
+          if (slot.dataset.bindingId === id) showModelCall(slot.firstElementChild, firstCall);
+        }
+        if (!at) return;
+        if (!state.scan.connectedBindings?.[id]) {
           const app = state.scan.apps?.find(a => acFacts(a).keys.some(k => k.bindingId === id && !k.disconnected));
           if (app) toast(app.name + ' connected. A model response came through CredLoop.', 'ok');
         }
@@ -38,9 +46,6 @@ const createComposerScanEvents = ({
         for (const row of document.querySelectorAll('#dash-body .dash-detail')) {
           if (row.providerSlot?.bindingId !== id) continue;
           for (const button of row.querySelectorAll('.k-menu button')) if (button.textContent === 'Ignore this key') button.remove();
-        }
-        for (const slot of document.querySelectorAll('.conn-slot[data-binding-id]')) {
-          if (slot.dataset.bindingId === id) showModelCall(slot.firstElementChild, at);
         }
       });
       scanEvents.addEventListener('deep-scan', (event) => {

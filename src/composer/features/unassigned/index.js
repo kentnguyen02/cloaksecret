@@ -43,7 +43,6 @@ const createComposerUnassigned = ({
     const thead = $('unassigned-thead');
     const empty = $('unassigned-empty');
     const rows = Array.from(tbody.querySelectorAll('tr.unassigned[data-cred]'));
-    const credentials = new Map(state.unassigned.map(item => [String(item.id), item]));
     if (state.focusCredential) {
       $('key-category').value = 'all';
       $('unassigned-search').value = '';

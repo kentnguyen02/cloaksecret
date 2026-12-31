@@ -6,7 +6,6 @@
 // survive restarts. raw values are never written here.
 
 const fs = require('fs');
-const path = require('path');
 const crypto = require('crypto');
 
 const FILE_VERSION = 1;

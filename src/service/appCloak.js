@@ -88,6 +88,11 @@ async function readCappedBodyText(res, cap) {
   return Buffer.concat(chunks).subarray(0, cap).toString('utf8');
 }
 
+function probeFailure(probe) {
+  if (probe.detail === 'destination-unresolved') return probe.detail;
+  return probe.status ? `${probe.verdict} (${probe.status})` : probe.verdict;
+}
+
 function createAppCloak({ ctx, historyStore, customProviders, resolveUpstreamBinding, assertPublicDestination, instantForget }) {
   const { registry, store, redactor, logger, secretsById, probeToken, providerPort } = ctx;
   const testRate = new Map(); // credential id -> last connection-test ms (2 s cooldown)
@@ -188,7 +193,17 @@ function createAppCloak({ ctx, historyStore, customProviders, resolveUpstreamBin
         const ms = Date.now() - startedAt;
         const entry = { method, path: pathSuffix, status: probe.status, ms };
         attempts.push(entry);
-        if ([401, 403].includes(probe.status) && probe.headers.get('x-cloak-probe-source') === 'cloak') {
+        const local = probe.headers.get('x-cloak-probe-source') === 'cloak';
+        if (local && probe.status === 502) {
+          const text = await readCappedBodyText(probe, 2048);
+          let reason;
+          try { reason = JSON.parse(text).error; } catch { /* unknown proxy error */ }
+          if (reason === 'destination_unresolvable') {
+            entry.error = 'destination-unresolved';
+            return { error: entry.error, status: 0, ms };
+          }
+        }
+        if (local && [401, 403].includes(probe.status)) {
           entry.error = 'cloak-probe-refused';
           return { error: entry.error, status: probe.status, ms };
         }
@@ -196,6 +211,10 @@ function createAppCloak({ ctx, historyStore, customProviders, resolveUpstreamBin
           const bodyText = await readCappedBodyText(probe, 2048);
           entry.modelShaped400 = probe.status === 400 ? isModelShaped400(bodyText) : isModelShaped404(bodyText);
           return { status: probe.status, ms, modelShaped400: entry.modelShaped400 };
+        }
+        if (local && probe.ok) {
+          entry.local = true;
+          return { local: true, status: probe.status, ms };
         }
         return { status: probe.status, ms };
       } catch (e) {
@@ -230,6 +249,7 @@ function createAppCloak({ ctx, historyStore, customProviders, resolveUpstreamBin
         const decision = probeDecision('POST', leg.path);
         if (!decision.ok) continue;
         const r = await attempt('POST', leg.path, leg.body, leg.headers, true);
+        if (r.local) return { refused: true };
         if (r.error) {
           steps.push({ step: 'vendor', ok: false, detail: `unreachable on ${leg.label} (${r.error})` });
           return { error: r.error, status: r.status, label: leg.label, short: leg.short };
@@ -247,6 +267,9 @@ function createAppCloak({ ctx, historyStore, customProviders, resolveUpstreamBin
     };
 
     const legConclusion = (leg, modelsNote) => {
+      if (leg.error === 'destination-unresolved') {
+        return { verdict: 'unreachable', status: 0, detail: leg.error, steps, attempts };
+      }
       if (leg.error === 'cloak-probe-refused') {
         return { verdict: 'not-routable', status: leg.status, detail: CLOAK_REFUSED_PROBE, steps, attempts };
       }
@@ -281,6 +304,14 @@ function createAppCloak({ ctx, historyStore, customProviders, resolveUpstreamBin
         steps.push({ step: 'vendor', ok: false, detail: `unreachable (${first.error})` });
         return { verdict: 'unreachable', status: 0, detail: first.error, steps, attempts };
       }
+      // The proxy can answer discovery locally even when DNS is down.
+      if (first.local) {
+        const leg = await authLeg();
+        return legConclusion(leg, 'local discovery') || {
+          verdict: leg.error ? 'unreachable' : leg.status ? 'vendor-error' : 'not-routable',
+          status: leg.status || 0, detail: leg.error || 'auth not verified after local discovery', steps, attempts,
+        };
+      }
       if (first.status >= 200 && first.status < 300) {
         // audit fix 2026-11-20 (finding 12): a 2xx says reachable, not auth accepted.
         // WP4: a public /models proves nothing, one auth leg must pass.
@@ -310,6 +341,7 @@ function createAppCloak({ ctx, historyStore, customProviders, resolveUpstreamBin
         // mcp fallback (audit 2026-11-08): one initialize via the proxy when /mcp is admitted.
         if (paths.mcp && [404, 405].includes(first.status) && (leg.routeMissing || leg.noLegs)) {
           const third = await attempt('POST', '/mcp', MCP_INIT_BODY);
+          if (third.error === 'destination-unresolved') return legConclusion(third);
           if (third.error) {
             steps.push({ step: 'vendor', ok: false, detail: `unreachable on MCP initialize (${third.error})` });
           } else {
@@ -352,6 +384,7 @@ function createAppCloak({ ctx, historyStore, customProviders, resolveUpstreamBin
     // models-less credential: the mcp fallback still applies on a 404/405 chat answer.
     if (paths.chat && paths.mcp && [404, 405].includes(first.status)) {
       const second = await attempt('POST', '/mcp', MCP_INIT_BODY);
+      if (second.error === 'destination-unresolved') return legConclusion(second);
       if (!second.error && second.status >= 200 && second.status < 300) {
         steps.push({ step: 'vendor', ok: true, detail: `HTTP ${second.status} (${second.ms}ms) via MCP initialize` });
         steps.push({ step: 'auth', ok: true, detail: 'accepted via MCP initialize' });
@@ -703,7 +736,7 @@ function createAppCloak({ ctx, historyStore, customProviders, resolveUpstreamBin
         writeUnverified = !k.overrideFile && k.format !== 'enc-chromium' && !accepted && destUnresolved && authEvaluated;
         if (!accepted && !writeUnverified) {
           entry.status = 'skipped';
-          entry.error = probe.status ? `${probe.verdict} (${probe.status})` : probe.verdict;
+          entry.error = probeFailure(probe);
           // owner ask 2026-12-09: a vendor refusal must be attributed to the vendor (see
           // VENDOR_REJECTED_HINT); every other skip reason stays as-is.
           if (probe.verdict === 'auth-rejected') entry.fixHint = VENDOR_REJECTED_HINT;
@@ -890,7 +923,7 @@ function createAppCloak({ ctx, historyStore, customProviders, resolveUpstreamBin
       const probe = await probeCredential(rec, { rateLimited: false });
       if (probe.verdict !== 'working' || probe.authVerdict !== 'accepted') {
         entry.status = 'skipped';
-        entry.error = probe.status ? `${probe.verdict} (${probe.status})` : probe.verdict;
+        entry.error = probeFailure(probe);
         entry.steps.push({ step: 'probe', ok: false, detail: entry.error });
         logger.event('apps-cloak-skipped', { app: app.id, reason: entry.error });
         return entry;

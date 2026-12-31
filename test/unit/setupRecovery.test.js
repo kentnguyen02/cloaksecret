@@ -237,3 +237,51 @@ test('isolation setup rotates both component tokens in the service gates directo
   assert.match(script, /Set-Content -LiteralPath \(Join-Path \$gatesDir 'shield\.token'\) -Value \$shieldToken/);
   assert.match(script, /Set-Content -LiteralPath \(Join-Path \$gatesDir 'mcp\.token'\) -Value \$mcpToken/);
 });
+
+test('P0 startup retries only a timed out DPAPI process, once, with identical input', () => {
+  execFileSync(process.execPath, ['-e', `
+    const assert = require('node:assert/strict');
+    const child = require('node:child_process');
+    require('./src/cloak-core/psRuntime').resolvePowerShell = () => ({ exe: 'fixture' });
+    const timeout = { error: { code: 'ETIMEDOUT' }, status: null, stdout: 'partial' };
+    let results, calls;
+    child.spawnSync = (exe, args, options) => {
+      assert.equal(exe, 'fixture');
+      assert.equal(options.timeout, 20000);
+      calls.push({ exe, args, input: options.input });
+      return results.shift();
+    };
+    const { dpapiWrap, dpapiUnwrap } = require('./src/cloak-core/store');
+    for (const run of [dpapiWrap, dpapiUnwrap]) {
+      const input = Buffer.alloc(32, 5);
+      calls = [];
+      results = [timeout];
+      assert.throws(() => run(input), /failed:timeout$/);
+      assert.equal(calls.length, 1);
+      const output = Buffer.alloc(32, 6);
+      calls = [];
+      results = [timeout, { status: 0, stdout: output.toString('base64') }];
+      assert.deepEqual(run(input, { retryTimeout: true }), output);
+      assert.equal(calls.length, 2);
+      assert.equal(calls[0].input, input.toString('base64'));
+      assert.deepEqual(calls[0], calls[1]);
+      calls = [];
+      results = [timeout, timeout];
+      assert.throws(() => run(input, { retryTimeout: true }), /failed:timeout$/);
+      assert.equal(calls.length, 2);
+      for (const failure of [{ status: 1 }, { status: 0, stdout: '' }, { status: null, error: { code: 'EACCES' } }]) {
+        calls = [];
+        results = [failure];
+        assert.throws(() => run(input, { retryTimeout: true }), /failed:(1|no-output|spawn)$/);
+        assert.equal(calls.length, 1);
+      }
+    }
+  `], { cwd: path.join(__dirname, '../..') });
+});
+
+test('P0 startup diagnostics use the audit log without exposing its contents', () => {
+  const script = fs.readFileSync(path.join(__dirname, '../../scripts/setup-isolation.ps1'), 'utf8');
+  const diagnostics = script.slice(script.indexOf('if (-not $healthy) {'), script.indexOf('# 6. Migrate'));
+  assert.ok(diagnostics.includes("Join-Path $vaultDir 'audit\\service.log'"));
+  assert.doesNotMatch(diagnostics, /process never started|Get-Content\s+\$log/i);
+});
