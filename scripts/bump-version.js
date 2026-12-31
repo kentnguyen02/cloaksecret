@@ -58,6 +58,34 @@ function syncMcpVersion(text, to) {
   return rebuild(text, manifest.version, to, 2);
 }
 
+function syncReadmeBadges(text, to) {
+  const seen = new Set();
+  const next = text.replace(/(https:\/\/badgen\.net\/(npm\/v\/credloop\/latest|github\/release\/kentnguyen02\/credloop\/pre)\?[^)\s]*?&v=)[^&)]+(?=\))/g,
+    (_, prefix, route) => {
+      if (seen.has(route)) throw new Error('Duplicate version badge');
+      seen.add(route);
+      return prefix + to;
+    });
+  if (seen.size !== 2) throw new Error('Expected both version badges in README.md');
+  return next;
+}
+
+function prepareReleaseFiles(root, to, stage) {
+  const readme = path.join(root, 'README.md');
+  if (!fs.existsSync(readme)) return prepareMcp(root, to, stage);
+  const text = fs.readFileSync(readme, 'utf8');
+  if (!text.includes('badgen.net/') && parseRoot(path.join(root, 'package.json')).json.name !== 'credloop') {
+    return prepareMcp(root, to, stage);
+  }
+  const next = syncReadmeBadges(text, to);
+  if (stage) execFileSync('git', ['diff', '--quiet', '--', 'README.md'], { cwd: root });
+  prepareMcp(root, to, stage);
+  if (text !== next) {
+    fs.writeFileSync(readme, next);
+    if (stage) execFileSync('git', ['add', '--', 'README.md'], { cwd: root });
+  }
+}
+
 function prepareMcp(root, to, stage) {
   const file = 'src/mcp/server.json';
   const target = path.join(root, file);
@@ -165,7 +193,8 @@ function hookMain(root) {
     throw new Error('Stage both package manifests with the same version.');
   }
   if (!productionEdit(root)) {
-    if (indexVersion !== headVersion && !correctUnreleasedBeta(root, headVersion, indexVersion, 'HEAD')) {
+    const correction = indexVersion !== headVersion && correctUnreleasedBeta(root, headVersion, indexVersion, 'HEAD');
+    if (indexVersion !== headVersion && !correction) {
       const clean = spawnSync('git', ['diff', '--quiet', '--', 'package.json', 'package-lock.json'], { cwd: root });
       if (clean.status !== 0) throw new Error('Resolve unstaged manifest edits first.');
       for (const [file, count] of [[pkgFile, 1], [lockFile, 2]]) {
@@ -173,11 +202,12 @@ function hookMain(root) {
       }
       execFileSync('git', ['add', '--', 'package.json', 'package-lock.json'], { cwd: root });
     }
+    if (indexVersion !== headVersion) prepareReleaseFiles(root, correction ? indexVersion : headVersion, true);
     return 0;
   }
   if (indexVersion !== headVersion) {
     releaseVersion(headVersion, indexVersion);
-    prepareMcp(root, indexVersion, true);
+    prepareReleaseFiles(root, indexVersion, true);
     console.log('bump: explicit version staged (' + headVersion + ' -> ' + indexVersion + ')');
     return 0;
   }
@@ -196,7 +226,7 @@ function hookMain(root) {
   }
   const pkgNext = rebuild(pkg.text, from, to, 1);
   const lockNext = rebuild(lock.text, from, to, 2);
-  prepareMcp(root, to, true);
+  prepareReleaseFiles(root, to, true);
   fs.writeFileSync(pkgFile, pkgNext, 'utf8');
   fs.writeFileSync(lockFile, lockNext, 'utf8');
   execFileSync('git', ['add', '--', 'package.json', 'package-lock.json'], { cwd: root });
@@ -232,7 +262,7 @@ function main() {
   const lockNext = rebuild(lock.text, from, to, 2);
   JSON.parse(pkgNext);
   JSON.parse(lockNext);
-  prepareMcp(root, to, false);
+  prepareReleaseFiles(root, to, false);
   fs.writeFileSync(pkgFile, pkgNext, 'utf8');
   fs.writeFileSync(lockFile, lockNext, 'utf8');
   console.log(`${from} -> ${to}`);
@@ -242,4 +272,4 @@ if (require.main === module) {
   try { main(); } catch (e) { console.error(String(e && e.message || e)); process.exit(1); }
 }
 
-module.exports = { syncMcpVersion, nextPatch, rebuild, releaseVersion, productionEdit, productionSince, checkVersionChange };
+module.exports = { syncReadmeBadges, syncMcpVersion, nextPatch, rebuild, releaseVersion, productionEdit, productionSince, checkVersionChange };

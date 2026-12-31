@@ -101,6 +101,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.target || github.ref_name }}
+  readme-badges:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.target || github.ref_name }}
+          persist-credentials: false
+      - name: Check version badges after publication
+        run: |
+          for pause in 0 30 90; do
+            sleep "$pause"
+            if node scripts/check-badges.js; then exit 0; fi
+          done
+          echo "::warning::Check npm and GitHub README badge images manually. Do not republish."
   windows-lifecycle:
     needs: publish
     uses: ./.github/workflows/windows-lifecycle.yml
