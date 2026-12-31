@@ -136,6 +136,7 @@ Read the [limitations](https://github.com/kentnguyen02/credloop/blob/main/REFERE
 [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.kentnguyen02%2Fcredloop/versions/latest)
 
 [![M8ven Score](https://m8ven.ai/badge/mcp/kentnguyen02/credloop)](https://m8ven.ai/mcp/kentnguyen02/credloop?s=readme)
+[![CredLoop MCP quality and maintenance on Glama](https://glama.ai/mcp/servers/kentnguyen02/credloop/badges/score.svg)](https://glama.ai/mcp/servers/kentnguyen02/credloop)
 [![CredLoop MCP server](https://mcprush.com/badge/credloop-mcp/card.svg)](https://mcprush.com/to/credloop-mcp?ref=badge)
 
 <details>
