@@ -598,6 +598,21 @@ test('isolated: a shield-token card requester cannot approve without the SYSTEM 
   assert.equal(answer.result.body.approved, false, 'the requester learns only that the card was denied');
 });
 
+test('isolated: expired card reports timeout and cannot be replayed', async t => {
+  const { svc, launched } = await isolatedSvc(t);
+  const started = pipeIso(svc, {
+    id: 1, method: 'POST', url: '/admin/reveal/confirm/start',
+    body: JSON.stringify({ credId: CRED, grant: GRANT_ISO }),
+  });
+  assert.ok(await waitFor(() => launched.length === 1));
+  const secret = launched[0].secret;
+  await svc.ctx.attestOnCall({ secret, credId: CRED, granted: false, expired: true });
+  const answer = (await started).result.body;
+  assert.equal(answer.approved, false);
+  assert.equal(answer.outcome, 'expired');
+  assert.equal((await svc.ctx.attestOnCall({ secret, credId: CRED, granted: true })).ok, false);
+});
+
 test('isolated: the three HTTP dialog/mint routes are unreachable', async (t) => {
   const { svc } = await isolatedSvc(t);
   for (const route of ['/admin/reveal/dialog/challenge', '/admin/reveal/dialog/ack', '/admin/reveal/grant']) {

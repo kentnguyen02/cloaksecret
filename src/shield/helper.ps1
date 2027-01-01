@@ -718,7 +718,7 @@ public class CloakShieldHost : Form
         // its boundary (see the constructor) - so a hook that cannot install in the
         // cross-session host can never starve a real answer.
         if (!systemCardMode) { InstallPasteHook(); InstallMouseHook(); }
-        bool allowed = false;
+        bool allowed = false, expired = false;
         try
         {
             var w = (Wpf.Window)WpfMarkup.XamlReader.Parse(BuildConfirmXaml(dark));
@@ -822,7 +822,7 @@ public class CloakShieldHost : Form
             segConfirm.MouseLeftButtonDown += (sender, e) => { if (DialogPhysClick()) w.DialogResult = true; };
             segNext.MouseLeftButtonDown += (sender, e) => { if (DialogPhysClick()) w.DialogResult = false; };
             var timeout = new WpfThread.DispatcherTimer { Interval = TimeSpan.FromSeconds(90) }; // silent; matches the controller's waiter
-            timeout.Tick += (sender, e) => { timeout.Stop(); w.Close(); };
+            timeout.Tick += (sender, e) => { expired = true; timeout.Stop(); w.Close(); };
             timeout.Start();
             allowed = w.ShowDialog() == true;
             timeout.Stop();
@@ -847,7 +847,7 @@ public class CloakShieldHost : Form
             : (dialogSawCleanKey || dialogSawCleanMouse) && !dialogSawInjectedKey && !dialogSawInjectedMouse;
         bool approved = allowed && verified;
         if (systemCardMode) CardDiag("verdict allowed=" + allowed + " verified=" + verified + " approved=" + approved);
-        var reply = new Dictionary<string, object> { { "t", "confirm" }, { "reqId", reqId }, { "allowed", approved } };
+        var reply = new Dictionary<string, object> { { "t", "confirm" }, { "reqId", reqId }, { "allowed", approved }, { "expired", expired } };
         // The nonce exists only on a physically verified approval, and only for this card.
         // A service challenge is echoed when supplied; the self-generated nonce is the
         // fallback for cards the controller did not pre-bind.
@@ -1016,7 +1016,7 @@ public class CloakShieldHost : Form
     // The only egress of the SYSTEM card. It sends the one-time secret and the verdict,
     // never a key. The pipe DACL (SYSTEM only) is what makes this a human gate: a
     // same-user process holding the readable Shield token cannot open the pipe.
-    static void SystemAttest(bool approved, string proof)
+    static void SystemAttest(bool approved, string proof, bool expired)
     {
         // Audit 2026-11-23: a DENY used to return here, so nothing ever reached the attest
         // pipe. The service then waited out the whole card TTL and the broker answered
@@ -1030,7 +1030,8 @@ public class CloakShieldHost : Form
             if (h == new IntPtr(-1) || h == IntPtr.Zero) return;
             var hello = "{\"hello\":{\"token\":\"" + systemSecret + "\"}}\n";
             var verdict = "{\"credId\":\"" + systemCredId + "\",\"secret\":\"" + systemSecret +
-                          "\",\"granted\":" + (approved ? "true" : "false") + "}\n";
+                          "\",\"granted\":" + (approved ? "true" : "false") +
+                          ",\"expired\":" + (expired ? "true" : "false") + "}\n";
             var bytes = Encoding.UTF8.GetBytes(hello + verdict);
             uint written;
             WriteFile(h, bytes, (uint)bytes.Length, out written, IntPtr.Zero);
@@ -1046,7 +1047,7 @@ public class CloakShieldHost : Form
             // A DENY carries no proof by design (proof exists only for an approval), so the
         // one-time secret stands in for it: the deny is attributable and REPORTED (audit
         // 2026-11-23). A silent deny left the service waiting its full card TTL.
-        if (Str(m, "t") == "confirm") SystemAttest(Bool(m, "allowed"), Str(m, "proof") ?? systemSecret);
+        if (Str(m, "t") == "confirm") SystemAttest(Bool(m, "allowed"), Str(m, "proof") ?? systemSecret, Bool(m, "expired"));
             return;
         }
         // Explicit Monitor calls, NOT the `lock` keyword: pwsh on .NET 10 cannot compile
@@ -1373,7 +1374,7 @@ public class CloakShieldHost : Form
         var cmd = new Dictionary<string, object> {
             { "reqId", "system" },
             { "title", "Confirm key reveal" },
-            { "body", "Click Confirm to see your real key on screen for 15 seconds. It is never copied." },
+            { "body", "SYSTEM card | App unverified | ID " + credId.Substring(credId.Length - 6) + "\nShow for 15 seconds. Never copied." },
             { "challenge", secret },
             { "theme", theme }
         };

@@ -1384,3 +1384,40 @@ test('filelock: the holder start time is resolved once per wait, not per 15 ms r
   assert.ok(calls <= 2, `the OS query runs once per wait (got ${calls})`);
 });
 }
+
+{
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { createApprovals } = require('../../src/service/shield/approvals');
+
+test('approval: cancellation is scoped, drops unused grants and ignores delayed acknowledgements', () => {
+  const queue = new Set();
+  const approvals = createApprovals((_, cmd) => queue.add(cmd.reqId), id => queue.delete(id));
+  const ask = scope => approvals.issue('operation', { key: 'shared' }, 'Test', 'page', scope);
+  const use = scope => approvals.consume('operation', { key: 'shared' }, scope);
+  const first = ask('one');
+  const sibling = ask('two');
+  approvals.answer(first, true);
+  const second = ask('one');
+  approvals.cancel('one');
+  assert.deepEqual([...queue], [sibling]);
+  assert.equal(approvals.answer(second, true), null);
+  assert.equal(use('one'), false);
+  approvals.answer(sibling, true);
+  assert.equal(use('one'), false);
+  assert.equal(use('two'), true);
+  assert.equal(use('two'), false);
+});
+
+test('approval: unused permission expires, even when no poll happened', () => {
+  const approvals = createApprovals(() => {}, () => {});
+  const req = approvals.issue('operation', {}, 'Test');
+  approvals.answer(req, true);
+  const now = Date.now;
+  try {
+    Date.now = () => now() + 61000;
+    assert.equal(approvals.consume('operation', {}), false);
+    assert.equal(approvals.state().last.status, 'expired');
+  } finally { Date.now = now; }
+});
+}
