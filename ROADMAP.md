@@ -18,6 +18,8 @@ The [Windows beta releases](https://github.com/kentnguyen02/credloop/releases) i
 
 We plan to publish a compatibility table for the tools Discover Apps recognizes and the actions each setup supports. For now, Discover Apps is the best way to see what CredLoop can do with the apps on your PC.
 
+The catalog lists `.qwen/settings.json` as writable for Qwen Code. Live model compatibility still needs verification. CredLoop also distinguishes Supabase secret keys from publishable keys locally, without connecting to a database.
+
 ## Later
 
 - Windows code signing, if a free option becomes available for the project.
@@ -35,7 +37,9 @@ We plan to publish a compatibility table for the tools Discover Apps recognizes 
 
 We plan to help users check endpoints and troubleshoot credential errors against official documentation. Users would review the source and confirm any destination change. Search would be opt-in, and core features would work without a search service.
 
-See the [ecosystem guide](ECOSYSTEM.md#optional-search-and-provider-intelligence) for both phases, the proposed search provider and privacy safeguards.
+See the [Exa Search proposal](ecosystem/exa.md) for both phases and privacy safeguards.
+
+Supabase remains an option for a separate pilot using public provider documentation and compatibility metadata. Credentials, clipboard contents, private configuration and raw logs would stay out of that dataset.
 
 ## Where help is needed
 
