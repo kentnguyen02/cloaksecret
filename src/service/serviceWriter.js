@@ -112,6 +112,7 @@ function createServiceWriter({ ctx, identity, keyIdSecret, deepScan }) {
       if (!recovering) requireState(!ctx.requestActive(plan.bindingId, credentialId), 'request-active');
       if ((recovering || from === to) && current?.value.key === to) return;
       requireState((recovering && !current) || current?.value.key === from);
+      if (!recovering) requireState(!ctx.consumerLocks?.has(app.id), 'consumer_locked');
       if (current) await op({ method: 'DELETE', value: from, label: original.label });
       if (to === null) {
         requireState((await op()) === null);

@@ -639,6 +639,7 @@ function createAppCloak({ ctx, historyStore, customProviders, resolveUpstreamBin
     let destUnresolved = false;
     if (routing.upstream) {
       const dest = await assertPublicDestination(routing.upstream.baseUrl);
+      if (ctx.consumerLocks?.has(app.id)) return { ...entry, status: 'skipped', error: 'consumer_locked' };
       if (!dest.ok) {
         // WP5 (finding 7, owner 3A 2026-12-07): unresolved is missing, private stays a refusal (F03-5).
         const unresolvedOnly = dest.ok === false && dest.error === 'destination-unresolved';
@@ -755,6 +756,7 @@ function createAppCloak({ ctx, historyStore, customProviders, resolveUpstreamBin
       const urlTarget = routing.urlTarget || null;
       const boundFile = k.overrideFile || k.boundFile || null;
       if (k.source === 'service') {
+        if (ctx.consumerLocks?.has(app.id)) return { ...entry, status: 'skipped', error: 'consumer_locked' };
         const result = await ctx.serviceWriter.apply(app, k, entry.credentialId, routing.refUrl,
           routing.origin || k.origin || 'consumer', preferredReference);
         entry.steps.push({ step: 'verify', ok: result.ok, detail: result.error || 'Active key and endpoint verified' });
@@ -773,6 +775,7 @@ function createAppCloak({ ctx, historyStore, customProviders, resolveUpstreamBin
       plan.action = 'install';
       plan.origin = routing.origin || k.origin || 'consumer';
       plan.reference = preferredReference;
+      if (ctx.consumerLocks?.has(app.id)) return { ...entry, status: 'skipped', error: 'consumer_locked' };
       const outcome = runGroup(ctx, plan, ref => {
         if (!confirmConfigVersions(k, entry)) return { ok: false, error: entry.error };
         reference = ref;

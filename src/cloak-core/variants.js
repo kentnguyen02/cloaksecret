@@ -86,10 +86,11 @@ function secretVariants(value) {
 
 // Two layers only. Keep the additional work bounded even for PEMs and large tokens.
 function egressForms(value) {
-  if (typeof value !== 'string' || value.length < 12 || value.length > 512) return [];
+  if (typeof value !== 'string' || value.length < 12 || value.length > 4096 || (value.length > 512 && new Set(value.slice(0, 64)).size < 8)) return [];
   const b64 = base64(utf8(value));
   const pct = encodeURIComponent(value);
-  const forms = new Set([base64(utf8(b64))]);
+  const outer = utf8(b64);
+  const forms = new Set([base64(outer), ...base64Alignments(outer)]);
   if (pct !== value) {
     forms.add(base64(utf8(pct)));
     forms.add(encodeURIComponent(pct));
@@ -101,7 +102,7 @@ function egressForms(value) {
 
 // Require a distinctive payload beyond common vendor tags. Ignore short display hints.
 function storedPrefix(value) {
-  if (typeof value !== 'string' || value.length < 24 || value.length > 512) return '';
+  if (typeof value !== 'string' || value.length < 24) return '';
   const prefix = value.slice(0, 20);
   const payload = prefix.slice(8);
   return /^[A-Za-z0-9_+./=-]+$/.test(prefix) && new Set(payload).size >= 8 ? prefix : '';

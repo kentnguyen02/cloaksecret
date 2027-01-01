@@ -614,4 +614,27 @@ test('egress bounds and shared prefixes across chunks, with a partial match at E
   stored.clear();
   assert.equal(scrubText(input, { stored, autocloak: 'off', egress: true }).text, input);
 });
+
+test('egress catches wrapped nested Base64 and long distinct tokens', () => {
+  const b64 = text => Buffer.from(text).toString('base64');
+  for (const n of [1, 20]) {
+    const key = 'sk-proj-' + 'A9s4Bd2Lp7Xt3Nz5G1vCu6qR0f'.repeat(n);
+    assert.equal(storedPrefix(key), key.slice(0, 20));
+    for (const prefix of ['abc', 'a', 'ab']) {
+      const input = b64(prefix + b64(key) + ':end');
+      const result = scrubText(input, { stored: new Map([[key, 'ref']]), autocloak: 'off', egress: true });
+      assert.ok(result.text.includes('[REDACTED]'));
+    }
+  }
+});
+
+test('response chunks never split a UTF-8 codepoint', async () => {
+  const stream = createProxyResponseScrubber(new Map([['distinctive-key-fixture', 'ref']]));
+  const parts = [];
+  stream.on('data', bytes => parts.push(bytes.toString()));
+  for (const byte of Buffer.from('aé中😀b')) stream.write(Buffer.from([byte]));
+  stream.end();
+  await require('node:events').once(stream, 'end');
+  assert.equal(parts.join(''), 'aé中😀b');
+});
 }

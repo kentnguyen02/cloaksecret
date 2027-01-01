@@ -4,24 +4,14 @@ const NEXT = require('../http/next');
 
 function createConsumerLocks({ ctx, confirmation, shieldConnectedNow, sendJson, broadcastScanChanged, cancelReveal }) {
   const locks = ctx.consumerLocks;
-  const requestIds = new Map();
 
   function snapshot() {
     const locked = locks.list();
     return { locked, pending: locked.filter(id => confirmation.isPending(id, 'consumer-unlock')) };
   }
 
-  function complete(reqId, granted) {
-    for (const [appId, id] of requestIds) {
-      if (id !== reqId) continue;
-      requestIds.delete(appId);
-      if (granted && confirmation.consume('consumer-unlock', { appId }, appId)) {
-        try { locks.set(appId, false); }
-        catch { return false; }
-        broadcastScanChanged();
-      }
-      return true;
-    }
+  function unlock(appId) {
+    locks.set(appId, false);
   }
 
   function route(req, res, url, scope) {
@@ -39,18 +29,16 @@ function createConsumerLocks({ ctx, confirmation, shieldConnectedNow, sendJson, 
       try { locks.set(appId, true); }
       catch { return sendJson(res, 503, { error: 'lock_save_failed' }); }
       confirmation.cancel(appId);
-      requestIds.delete(appId);
       for (const record of records) cancelReveal(record.id);
       broadcastScanChanged();
       return sendJson(res, 200, snapshot());
     }
     if (!locks.has(appId)) return sendJson(res, 200, snapshot());
     if (!shieldConnectedNow()) return sendJson(res, 409, { error: 'shield_not_connected' });
-    const reqId = confirmation.issue('consumer-unlock', { appId }, 'Unlock API access for ' + appId + '?', scope, appId);
-    requestIds.set(appId, reqId);
+    confirmation.issue('consumer-unlock', { appId }, 'Unlock API access for ' + appId + '?', scope, appId);
     return sendJson(res, 202, snapshot());
   }
-  return { route, complete };
+  return { route, unlock, broadcastScanChanged };
 }
 
 module.exports = { createConsumerLocks };

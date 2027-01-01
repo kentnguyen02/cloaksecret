@@ -49,12 +49,15 @@ function createApprovals(enqueue, remove) {
     return reqId;
   }
 
-  function answer(reqId, granted, outcome) {
+  function answer(reqId, granted, outcome, persistUnlock) {
     expire();
     for (const [scope, item] of pending) {
       if (item.reqId !== reqId) continue;
       const status = granted ? 'approved' : ['cancelled', 'expired'].includes(outcome) ? outcome : 'denied';
-      if (granted && item.kind !== 'reveal-session') {
+      if (granted && item.kind === 'consumer-unlock') {
+        if (!persistUnlock) throw new Error('unlock persistence required');
+        persistUnlock(scope);
+      } else if (granted && item.kind !== 'reveal-session') {
         grants.set(scope, { kind: item.kind, signature: item.signature, expiresAt: Date.now() + GRANT_MS });
       }
       finish(scope, status);

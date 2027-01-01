@@ -94,8 +94,8 @@ function createForwarder({
     }
     // winner selection (owner B1 2026-12-07): 401 only when no carrier is valid.
     const carriers = [];
-    const blocked = () => carriers.some(hit => ctx.consumerLocks.blocks(hit)) ||
-      (trace.caller.state === 'verified' && ctx.consumerLocks.has(trace.caller.appId));
+    const blocked = (locked = ctx.consumerLocks.read()) => carriers.some(hit => ctx.consumerLocks.blocks(hit, locked)) ||
+      (trace.caller.state === 'verified' && locked.has(trace.caller.appId));
     let record = null;
     let winner = null;
     let winnerIsRef = false;
@@ -371,10 +371,12 @@ function createForwarder({
     // spend cap + rate limit: per-reference policy (owner gap G3).
     const isProbe = timingSafeEqualStr(String(req.headers['x-cloak-probe'] || ''), probeToken);
     // Last gate before spending quota and starting the dial. Existing streams finish.
-    if (ctx.consumerLocks.active()) {
+    let locked = ctx.consumerLocks.read();
+    if (locked.size && attribution && trace.caller.reason === 'identity-pending') {
       await attribution;
-      if (blocked()) return respond(423, { error: 'consumer_locked' });
+      locked = ctx.consumerLocks.read();
     }
+    if (blocked(locked)) return respond(423, { error: 'consumer_locked' });
     const use = registry.checkAndRecordUse(record.id);
     if (!use.allowed) {
       logger.security('proxy-use-denied', { id: record.id.slice(0, 12), reason: use.reason, count: use.count });

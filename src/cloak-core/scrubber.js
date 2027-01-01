@@ -142,7 +142,13 @@ function filterBytes(buf, buckets, final) {
     i += longest;
     start = i;
   }
-  if (!final) while (i > start && (buf[i] & 0xc0) === 0x80) i--;
+  if (!final && i > start) {
+    let lead = i - 1;
+    while (lead > start && i - lead < 4 && (buf[lead] & 0xc0) === 0x80) lead--;
+    const byte = buf[lead];
+    const width = byte >= 0xf0 ? 4 : byte >= 0xe0 ? 3 : byte >= 0xc2 ? 2 : 1;
+    if (i - lead < width) i = lead;
+  }
   const tail = buf.subarray(start, i);
   const output = replacements ? Buffer.concat([...pieces, tail]) : buf.subarray(0, i);
   return { output, held: buf.subarray(i), replacements };

@@ -87,3 +87,27 @@ test('locking leaves an already dispatched call alone', { timeout: 10000 }, asyn
   assert.equal((await running).status, 200);
   assert.equal((await send()).status, 423);
 });
+
+test('two lock stores preserve and observe each other’s writes', () => {
+  const dir = require('../helpers/servers').makeTempDir();
+  const { consumerLock } = require('../../src/cloak-core/consumerLock');
+  const a = consumerLock(dir), b = consumerLock(dir);
+  a.set('hermes', true);
+  b.set('opencode', true);
+  assert.deepEqual(consumerLock(dir).list().sort(), ['hermes', 'opencode']);
+  assert.equal(a.has('opencode'), true);
+  a.set('hermes', false);
+  assert.deepEqual(b.list(), ['opencode']);
+});
+
+test('failed unlock persistence keeps the same pending confirmation retryable', () => {
+  const c = require('../../src/service/shield/approvals').createApprovals(() => {}, () => {});
+  const id = c.issue('consumer-unlock', { appId: 'hermes' }, 'test', 'page', 'hermes');
+  assert.throws(() => c.answer(id, true, null, () => { throw Error('disk'); }), /disk/);
+  assert.ok(c.isPending('hermes', 'consumer-unlock'));
+  let saved = 0;
+  const save = () => saved++;
+  assert.equal(c.answer(id, true, null, save), 'consumer-unlock');
+  assert.equal(c.answer(id, true, null, save), null);
+  assert.equal(saved, 1);
+});

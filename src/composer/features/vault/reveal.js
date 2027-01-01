@@ -80,7 +80,7 @@ const createComposerVaultReveal = ({
       return null;
     }
     if (res.status === 423) {
-      toast('Unlock the app using this key before revealing it.', 'warn');
+      toast('In Vault, unlock the associated app beside its name, then try Reveal again.', 'warn');
       return null;
     }
     if (res.status === 403 && res.body?.error === 'reveal_requires_shield') {

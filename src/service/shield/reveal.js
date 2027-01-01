@@ -59,10 +59,10 @@ function createShieldReveal({
       let payload;
       try { payload = JSON.parse(rb.buffer.toString('utf8')); } catch { return sendJson(res, 400, { error: 'invalid_json' }); }
       if (typeof payload?.granted !== 'boolean' || typeof payload?.reqId !== 'string') return sendJson(res, 400, { error: 'invalid_ack' });
-      const kind = confirmation.answer(payload.reqId, payload.granted, payload.outcome);
-      if (kind === 'consumer-unlock' && !consumerAccess.complete(payload.reqId, payload.granted)) {
-        return sendJson(res, 503, { error: 'lock_save_failed' });
-      }
+      let kind;
+      try { kind = confirmation.answer(payload.reqId, payload.granted, payload.outcome, consumerAccess.unlock); }
+      catch { return sendJson(res, 503, { error: 'lock_save_failed' }); }
+      if (kind === 'consumer-unlock' && payload.granted) consumerAccess.broadcastScanChanged();
       if (kind) {
         if (payload.granted) {
           logger.security('confirm-granted', { kind });
