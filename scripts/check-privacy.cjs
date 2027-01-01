@@ -9,7 +9,7 @@ const cwd = process.cwd();
 const git = (...args) => execFileSync('git', args, { cwd, windowsHide: true, encoding: 'utf8',
   maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const files = new Set(('.cloak-public-snapshot .gitignore LICENSE llms.txt package.json package-lock.json src/mcp/server.json ' +
-  'README.md credit.md REFERENCE.md CHANGELOG.md CODE_OF_CONDUCT.md CONTRIBUTING.md PRIVACY.md ROADMAP.md ' +
+  'README.md credit.md REFERENCE.md CHANGELOG.md CODE_OF_CONDUCT.md CONTRIBUTING.md PRIVACY.md ROADMAP.md ECOSYSTEM.md examples/claude/access-request.js examples/codex/connection-review.js examples/grok/connection-preview.js examples/neon/branch-access.js ' +
   'SECURITY.md SUPPORT.md THIRD_PARTY_NOTICES.md .githooks/pre-commit .githooks/pre-push .github/CODEOWNERS').split(' '));
 const paths = [
   /^src\/(?:cloak-core|composer|service|shield|mcp)\/.+\.(?:js|html|css|ps1)$/,
