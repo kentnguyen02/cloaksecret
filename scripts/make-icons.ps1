@@ -1,6 +1,6 @@
-# make-icons.ps1 - cut the brand .ico from the 3D master (zero deps, .NET only).
+# make-icons.ps1 - cut the brand .ico from the dashboard favicon (zero deps, .NET only).
 #
-# Input : assets/src/cloak-key-3d-1024.png  (the owner's approved soft-3D master)
+# Input : src/composer/credloop.png
 # Output: assets/cloak-shield.ico           (16, 24, 32, 48, 64, 128, 256)
 #
 # Small sizes are stored as classic 32bpp DIBs (bottom-up BGRA + AND mask), the
@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
 $root = Split-Path -Parent $PSScriptRoot
-$masterPath = Join-Path $root 'assets\src\cloak-key-3d-1024.png'
+$masterPath = Join-Path $root 'src\composer\credloop.png'
 $outPath = Join-Path $root 'assets\cloak-shield.ico'
 $sizes = @(16, 24, 32, 48, 64, 128, 256)
 
@@ -70,7 +70,8 @@ function New-DibBlob([System.Drawing.Bitmap]$bmp) {
 $entries = @()
 foreach ($s in $sizes) {
   $bmp = New-Resized $master $s
-  if ($s -ge 128) { $blob = New-PngBlob $bmp } else { $blob = New-DibBlob $bmp }
+  if ($s -eq $master.Width -and $s -eq $master.Height) { $blob = [IO.File]::ReadAllBytes($masterPath) }
+  elseif ($s -ge 128) { $blob = New-PngBlob $bmp } else { $blob = New-DibBlob $bmp }
   $bmp.Dispose()
   $entries += ,@($s, $blob)
 }

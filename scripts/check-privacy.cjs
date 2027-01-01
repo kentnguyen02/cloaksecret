@@ -24,7 +24,7 @@ const images = new Map([
   ["src/composer/credloop.png", "aa44fd83245e868303b5436c409f4c90777460da"],
   [
     "assets/cloak-shield.ico",
-    "d6547532d3797b2d5cfc2ed59d3889997fb97832"
+    "eadbd73de5c6f574f5c40ad6073931d48b913722"
   ],
   [
     "assets/dashboard.png", "b533719fdc5836faeb0ff74e0f5d52a6a2359a30"
