@@ -694,6 +694,9 @@ test('broker: after the dialog allows, the service gets a fresh approval before 
   assert.equal(res.status, 200);
   assert.equal((await res.json()).value, 'sk-test-broker-success-value-0123456789');
   assert.equal(seen.length, 1, 'the first reveal ran the card');
+  assert.ok(seen[0].body.includes(CRED.slice(-6)));
+  assert.ok(!seen[0].body.includes(CRED));
+  assert.match(seen[0].body, /unverified/i);
   assert.match(seen[0].title, /Click Confirm to see the key/, 'the owner copy names the Confirm button');
   assert.equal(seen[0].theme, 'dark', 'the page theme rides to the card');
   assert.equal(seen[0].challenge, 'a1'.repeat(16), 'the service challenge reaches the card');

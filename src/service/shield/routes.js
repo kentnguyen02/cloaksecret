@@ -15,7 +15,7 @@ function createShieldRoutes({
   clipboard, copied, sendScanEvent, persistShieldCommand, persistArmState, shieldRunningNow,
   writeShieldLaunchWrapper, shieldRunner, options, ownerContext, shieldStateDir, shieldXmlCommand,
   shieldXmlArguments, shieldTaskXmlPath, shieldWrapperPath, identity, shieldPidPath, armBrokerPinSoon,
-  enqueueShieldCommand,
+  enqueueShieldCommand, confirmation,
 }) {
   return async function route(req, res, url, scope) {
     // ---- Shield arm command channel (build contract §4; page -> service -> Shield) -----------
@@ -30,6 +30,7 @@ function createShieldRoutes({
         logger.security('shield-command-read-denied', { scope });
         return sendJson(res, 403, { error: 'shield_only', hint: 'The command channel is the CredLoop Shield\'s own poll.' });
       }
+      confirmation.expire();
       shieldState.shieldSeenAt = Date.now();
       const alert = shieldAlertQueue.shift() || null;
       return sendJson(res, 200, {
@@ -142,7 +143,7 @@ function createShieldRoutes({
         return sendJson(res, 400, { error: 'invalid_ack' });
       }
       const ackedIdx = shieldState.shieldCommandQueue.findIndex((c) => c.id === payload.id);
-      if (ackedIdx >= 0) {
+      if (ackedIdx >= 0 && shieldState.shieldCommandQueue[ackedIdx].action !== 'action-confirm') {
         if (shieldState.shieldCommandQueue[ackedIdx].action === 'update' && updates.updateRequest?.id === payload.id) {
           updates.updateRequest.state = 'installing';
         }

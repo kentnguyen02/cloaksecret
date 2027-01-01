@@ -395,3 +395,53 @@ test('pendingConfirm: expires after 10 minutes instead of staying answerable for
   assert.equal(grant.grantKind, null, 'no grant was minted from an expired confirm');
 });
 }
+
+{
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { startTestService, scopeFetch } = require('../helpers/servers');
+
+test('approval lifecycle: deduplicate, invalidate stale answers and expire at poll', async t => {
+  const svc = await startTestService();
+  t.after(() => svc.close());
+  const call = async (scope, method, path, data) => (await scopeFetch(svc, scope, method, path,
+    data ? { body: JSON.stringify(data) } : {})).json();
+  const poll = () => call('shield', 'GET', '/admin/shield/command');
+  const state = () => call('page', 'GET', '/admin/confirm/state');
+  const ask = mode => call('page', 'POST', '/admin/reveal/mode', { mode, source: 'spoof', consumer: 'fake' });
+  const ack = (reqId, granted, outcome) => call('shield', 'POST', '/admin/confirm/ack', { reqId, granted, outcome });
+  await ask('tray');
+  const first = (await poll()).command;
+  await ask('tray');
+  assert.equal((await poll()).pendingCommands, 1);
+  assert.equal(first.source, 'page');
+  assert.equal((await state()).pending.label, first.label);
+  assert.ok(!JSON.stringify(await state()).includes(first.reqId));
+  await ask('decoy');
+  const second = (await poll()).command;
+  assert.notEqual(second.reqId, first.reqId);
+  await ack(first.reqId, true);
+  assert.equal((await state()).grantKind, null);
+  assert.equal((await state()).last.status, 'invalidated');
+  await ack(second.reqId, false);
+  assert.equal((await state()).last.status, 'denied');
+  await ask('tray');
+  await ack((await poll()).command.reqId, false, 'cancelled');
+  assert.equal((await state()).last.status, 'cancelled');
+  await ask('tray');
+  const now = Date.now;
+  try {
+    Date.now = () => now() + 660000;
+    assert.equal((await poll()).command, null);
+    assert.equal((await state()).last.status, 'expired');
+  } finally { Date.now = now; }
+  await ask('tray');
+  const cmd = (await poll()).command;
+  await ack(cmd.reqId, true);
+  assert.equal((await state()).last.status, 'approved');
+  await ask('tray');
+  await ack(cmd.reqId, true);
+  assert.equal((await state()).last.status, 'consumed');
+  assert.equal((await state()).grantKind, null);
+});
+}

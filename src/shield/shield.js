@@ -302,20 +302,25 @@ class Shield {
             if (this._brokerConfirmInFlight.has(m[1])) return json(503, { error: 'confirm_busy' });
             this._brokerConfirmInFlight.add(m[1]);
             let allowed = false;
+            const result = {};
             try {
               if (isolated) {
                 if (typeof this.vault.startSystemConfirm !== 'function') return json(503, { error: 'vault_unavailable', hint: 'This install cannot run the confirm card - reinstall CredLoop, then reveal again.' });
                 const r = await this.vault.startSystemConfirm(m[1], grant, theme);
                 allowed = !!(r && r.approved === true);
+                result.outcome = r?.outcome;
               } else {
                 allowed = await this._confirmDialog(
                   'Click Confirm to see the key.',
-                  'Confirm returns the key on screen for 15 s. It is never copied.',
+                  'Shield | App unverified | ID ' + m[1].slice(-6) + '\nShow for 15 seconds. Never copied.',
                   theme,
-                  challenge,
+                  challenge, undefined, result,
                 );
               }
             } finally { this._brokerConfirmInFlight.delete(m[1]); }
+            if (res.destroyed) return;
+            if (!allowed && result.outcome === 'expired') return json(403, { error: 'confirm_expired' });
+            if (!allowed && ['cancelled', 'invalidated'].includes(result.outcome)) return json(403, { error: 'confirm_cancelled' });
             if (!allowed) return json(403, { error: 'denied_at_tray' });
             // only an ALLOWED reveal spends the budget, and the limit is checked before the
             // stamp: a denial can never throttle the next legitimate reveal.
@@ -344,6 +349,8 @@ class Shield {
           } catch (e) {
             try {
               const msg = String(e && e.message || e).slice(0, 160);
+              if (msg === 'confirm-pipe-timeout') return json(403, { error: 'confirm_expired' });
+              if (msg === 'confirm-pipe-confirm_busy') return json(503, { error: 'confirm_busy' });
               if (/pipe-/.test(msg)) return json(503, { error: 'vault_unavailable', hint: 'The Shield lost its service channel - toggle the Shield off and on once.' });
               if (/vault-api-/.test(msg)) return json(503, { error: 'vault_unavailable', hint: 'The CredLoop service refused the broker call - click reveal again in a moment.' });
               return json(502, { error: msg });
@@ -495,11 +502,13 @@ class Shield {
           }
           this._shownConfirmReqId = serviceReqId;
           this._confirmInFlight = true;
-          const allowed = await this._confirmDialog(label, 'CredLoop asks from the dashboard to allow this action — Confirm allows, Next time defers.')
+          const source = cmd.source === 'page' ? 'Page token' : cmd.source === 'admin' ? 'Admin token' : 'Unknown source';
+          const result = {};
+          const allowed = await this._confirmDialog(label, source + ' | App unverified.\nConfirm only if you requested this action.', undefined, undefined, undefined, result)
             .finally(() => { this._confirmInFlight = false; });
           this._shownConfirmReqId = null; // a NEW confirm for the same action must re-ask
           try {
-            if (serviceReqId) await client.request('POST', '/admin/confirm/ack', { granted: allowed, reqId: serviceReqId });
+            if (serviceReqId) await client.request('POST', '/admin/confirm/ack', { granted: allowed, reqId: serviceReqId, outcome: result.outcome });
           } catch { /* honest: the action re-asks */ }
         }
       } catch { /* service briefly down: keep polling quietly */ }
@@ -511,7 +520,7 @@ class Shield {
 
   // keyboard-verified tray confirm (owner design 2026-11-13): physical input only, so a script
   // cannot replay or fake it. 90 s timeout denies. the challenge nonce needs a verified answer.
-  _confirmDialog(title, body, theme, challenge, dismissLabel) {
+  _confirmDialog(title, body, theme, challenge, dismissLabel, result = {}) {
     // isolated mode: a challenge-bearing card grants a key, so the owner helper never shows one.
     if (this.vault && this.vault.mode === 'isolated' && typeof challenge === 'string') {
       this.logger.security('shield-challenge-card-blocked', {});
@@ -523,12 +532,14 @@ class Shield {
       const timeout = setTimeout(() => {
         this.timers.delete(timeout);
         this._confirmWaiters.delete(reqId);
+        result.outcome = 'expired';
         resolve(false);
       }, 90000);
       // unref'd so an unanswered confirm never holds the process; tracked so stop() clears it.
       timeout.unref?.();
       this.timers.add(timeout);
-      this._confirmWaiters.set(reqId, (allowed, proof) => {
+      this._confirmWaiters.set(reqId, (allowed, proof, outcome) => {
+        result.outcome = allowed ? 'approved' : outcome || 'denied';
         clearTimeout(timeout);
         this.timers.delete(timeout);
         this._lastConfirmProof = allowed === true && typeof proof === 'string' ? proof : null;
@@ -616,7 +627,7 @@ class Shield {
     for (const t of this.timers) { clearTimeout(t); clearInterval(t); }
     this.timers.clear();
     // a quitting shield denies pending confirms: the 90 s card timeout must not outlive stop().
-    for (const waiter of this._confirmWaiters.values()) waiter(false);
+    for (const waiter of this._confirmWaiters.values()) waiter(false, null, 'cancelled');
     this._confirmWaiters.clear();
     this._undoTimer = null;
     this._clearTimer = null;
@@ -657,7 +668,7 @@ class Shield {
       case 'menu': this._onMenu(m).catch(e => this.logger.security('shield-menu-error', { item: String(m.item), error: e.message })); break;
       case 'confirm': {
         const waiter = this._confirmWaiters.get(String(m.reqId));
-        if (waiter) { this._confirmWaiters.delete(String(m.reqId)); waiter(m.allowed === true, m.proof); }
+        if (waiter) { this._confirmWaiters.delete(String(m.reqId)); waiter(m.allowed === true, m.proof, m.expired === true ? 'expired' : 'denied'); }
         break;
       }
       case 'physPaste':

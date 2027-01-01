@@ -102,3 +102,30 @@ test('Vault refresh renders the scan even when credentials could not reload', as
   assert.equal(state.creds, existing);
   assert.equal(renders, 1);
 });
+
+{
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const source = require('node:fs').readFileSync(require.resolve('../../src/composer/features/vault/reveal.js'), 'utf8');
+test('Vault reveal shows the broker outcome and clears busy without displaying a key', async () => {
+  for (const [error, expected] of [['confirm_expired', /expired/], ['confirm_cancelled', /cancelled/],
+    ['confirm_busy', /pending/], ['denied_at_tray', /denied/]]) {
+    const messages = [];
+    const create = vm.runInNewContext(source + '\ncreateComposerVaultReveal', {
+      document: { documentElement: { dataset: { theme: 'dark' } } },
+      AbortSignal, fetch: async () => ({ status: error === 'confirm_busy' ? 503 : 403, json: async () => ({ error }) }),
+    });
+    const feature = create({ state: {}, authHeaders: () => ({}), toast: msg => messages.push(msg),
+      api: async () => ({ status: 403, body: { error: 'reveal_needs_broker' } }) });
+    const flags = new Set();
+    const el = { dataset: { revealCred: 'test' }, classList: {
+      contains: name => flags.has(name), add: name => flags.add(name), remove: name => flags.delete(name),
+    } };
+    await feature.revealInline({ id: 'test' }, el);
+    assert.match(messages.at(-1), expected);
+    assert.equal(flags.size, 0);
+    assert.equal(el.textContent, undefined);
+  }
+});
+}
