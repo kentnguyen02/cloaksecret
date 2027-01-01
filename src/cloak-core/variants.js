@@ -3,7 +3,7 @@
 // transformed forms of a stored secret. exact matching misses a key an agent re-encodes before
 // sending (base64 basic auth, percent-encoded urls, hex in a log, escaped json), so each form is
 // derived once and matched wherever the plaintext is. pure: runs in node and the browser bundle.
-// limits: single common encodings only. chained encodings, encryption and split keys are missed.
+// Extra egress checks apply only to stored values. No recursive decoding of input.
 
 const MIN_SECRET_LENGTH = 8;   // shorter values would make variants collide with ordinary text
 const MIN_VARIANT_LENGTH = 12; // a base64 fragment shorter than this is not distinctive
@@ -84,4 +84,34 @@ function secretVariants(value) {
   return [...set].filter(v => v.length >= MIN_VARIANT_LENGTH);
 }
 
-module.exports = { secretVariants };
+// Two layers only. Keep the additional work bounded even for PEMs and large tokens.
+function egressForms(value) {
+  if (typeof value !== 'string' || value.length < 12 || value.length > 512) return [];
+  const b64 = base64(utf8(value));
+  const pct = encodeURIComponent(value);
+  const forms = new Set([base64(utf8(b64))]);
+  if (pct !== value) {
+    forms.add(base64(utf8(pct)));
+    forms.add(encodeURIComponent(pct));
+  }
+  const escaped = encodeURIComponent(b64);
+  if (escaped !== b64) forms.add(escaped);
+  return [...forms];
+}
+
+// Require a distinctive payload beyond common vendor tags. Ignore short display hints.
+function storedPrefix(value) {
+  if (typeof value !== 'string' || value.length < 24 || value.length > 512) return '';
+  const prefix = value.slice(0, 20);
+  const payload = prefix.slice(8);
+  return /^[A-Za-z0-9_+./=-]+$/.test(prefix) && new Set(payload).size >= 8 ? prefix : '';
+}
+
+function matchesStored(text, value) {
+  if (!value || typeof value !== 'string') return false;
+  const prefix = storedPrefix(value);
+  return text.includes(value) || (prefix && text.includes(prefix)) ||
+    secretVariants(value).some(v => text.includes(v)) || egressForms(value).some(v => text.includes(v));
+}
+
+module.exports = { secretVariants, egressForms, storedPrefix, matchesStored };

@@ -147,7 +147,9 @@ function scrubSearchWith(search, stored) {
     const ref = stored.get(v) || plusDecoded.get(v);
     if (ref) { params.set(k, ref); replaced++; }
   }
-  const out = params.toString();
+  const result = scrubText(params.toString(), { stored, autocloak: 'off', egress: true, query: true });
+  replaced += result.replacements;
+  const out = result.text;
   return { search: out ? `?${out}` : '', replaced, dropped };
 }
 
@@ -251,7 +253,7 @@ function createLlmPassHandler(ctx, { responseByteLimit = Infinity } = {}) {
     if (body && body.length > 0) {
       const original = body;
       const result = scrubText(body.toString('utf8'), {
-        stored: storedMapOnce(),
+        stored: storedMapOnce(), egress: true,
         autocloak: ctx.autocloakMode === 'strict' ? 'strict' : (isTextish ? ctx.autocloakMode : 'off'),
         onNewSecret: (value, provider) => storeNewSecret(value, provider),
       });
