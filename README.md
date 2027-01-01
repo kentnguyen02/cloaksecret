@@ -203,7 +203,7 @@ Separate jobs check privacy, architecture, syntax, CSS, documentation, dependenc
 
 </details>
 
-[Developer reference][reference] · [Contributing][contributing] · [Changelog][changelog] · [Roadmap][roadmap] · [Ecosystem][ecosystem]
+[Developer reference][reference] · [Contributing][contributing] · [Changelog][changelog] · [Roadmap][roadmap]
 
 ## Support CredLoop
 
@@ -227,6 +227,5 @@ Licensed under [GPL-3.0-only](https://github.com/kentnguyen02/credloop/blob/main
 [reference]: https://github.com/kentnguyen02/credloop/blob/main/REFERENCE.md
 [contributing]: https://github.com/kentnguyen02/credloop/blob/main/CONTRIBUTING.md
 [changelog]: https://github.com/kentnguyen02/credloop/blob/main/CHANGELOG.md
-[ecosystem]: https://github.com/kentnguyen02/credloop/blob/main/ECOSYSTEM.md
 [roadmap]: https://github.com/kentnguyen02/credloop/blob/main/ROADMAP.md
 [third_party_notices]: https://github.com/kentnguyen02/credloop/blob/main/THIRD_PARTY_NOTICES.md
