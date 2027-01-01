@@ -6,16 +6,21 @@
 
 const { detectSecrets } = require('./detector');
 const { isReference } = require('./reference');
-const { secretVariants } = require('./variants');
+const { secretVariants, storedPrefix, egressForms } = require('./variants');
 const { Transform } = require('node:stream');
 
-function scrubText(text, { stored, autocloak = 'on', onNewSecret }) {
+function scrubText(text, { stored, autocloak = 'on', onNewSecret, egress = false, query = false }) {
   let out = String(text);
   let replacements = 0;
 
   // layer 1: exact replacement of stored secrets, longest value first so a short secret cannot corrupt a
   // longer one. reference values can never match a stored secret, so this is idempotent.
-  const orderedStored = [...stored].sort((a, b) => ((b[0] || '').length) - ((a[0] || '').length));
+  if (egress && stored.size) {
+    const result = filterBytes(Buffer.from(out), compileStored(stored, query), true);
+    replacements = result.replacements;
+    if (replacements) out = result.output.toString('utf8');
+  }
+  const orderedStored = egress ? [] : [...stored].sort((a, b) => ((b[0] || '').length) - ((a[0] || '').length));
   for (const [value, reference] of orderedStored) {
     if (value && out.includes(value)) {
       out = out.split(value).join(reference);
@@ -67,72 +72,106 @@ function scrubText(text, { stored, autocloak = 'on', onNewSecret }) {
 // stored secrets (and encoded variants) with references, and holds back only what a split match or a
 // split UTF-8 sequence needs, so SSE and MCP streams stay live. over byteLimit the stream errors
 // ('proxy_response_too_large') instead of buffering a hostile response.
-function createProxyResponseScrubber(stored, byteLimit = Infinity) {
-  const entries = [...stored]
-    .flatMap(([v, r]) => {
-      const value = String(v);
-      const refBuf = Buffer.from(String(r), 'utf8');
-      return [value, ...secretVariants(value)].map((s) => [Buffer.from(s, 'utf8'), refBuf]);
-    })
-    .filter(([b]) => b.length > 0)
-    .sort((a, b) => b[0].length - a[0].length);
-  const maxLen = entries.length ? entries[0][0].length : 0;
-  const EMPTY = Buffer.alloc(0);
-  let buf = EMPTY;
-  let received = 0;
+const MASK = Buffer.from('[REDACTED]');
 
-  const scrubSlice = (b) => {
-    let out = b;
-    for (const [value, reference] of entries) {
-      let at = out.indexOf(value);
-      while (at !== -1) {
-        const merged = Buffer.allocUnsafe(out.length - value.length + reference.length);
-        out.copy(merged, 0, 0, at);
-        reference.copy(merged, at);
-        out.copy(merged, at + reference.length, at + value.length);
-        out = merged;
-        at = out.indexOf(value, at + reference.length);
+function compileStored(stored, query = false) {
+  const patterns = [];
+  for (const [value, reference] of stored) {
+    if (!value) continue;
+    const ref = Buffer.from(String(reference));
+    const forms = [value, ...secretVariants(value)].map(v => [Buffer.from(v), ref]);
+    for (const form of egressForms(value)) {
+      forms.push([Buffer.from(form), MASK]);
+      if (query && encodeURIComponent(form) !== form) forms.push([Buffer.from(encodeURIComponent(form)), MASK]);
+    }
+    forms[0][2] = storedPrefix(value).length;
+    patterns.push(...forms);
+  }
+  return indexPatterns(patterns, 0);
+}
+
+// Split crowded buckets only. Cap index depth so long values stay compact.
+function indexPatterns(patterns, depth) {
+  const buckets = new Map();
+  for (const entry of patterns) {
+    const byte = entry[0][depth];
+    if (!buckets.has(byte)) buckets.set(byte, []);
+    buckets.get(byte).push(entry);
+  }
+  for (const [byte, entries] of buckets) {
+    if (entries.length > 4 && depth < 19 && entries.every(([v]) => v.length > depth + 1)) {
+      buckets.set(byte, indexPatterns(entries, depth + 1));
+    }
+  }
+  return buckets;
+}
+
+// Wait for longer matches before masking a prefix. Never scan replacement bytes again.
+function filterBytes(buf, buckets, final) {
+  const pieces = [];
+  let start = 0, i = 0, replacements = 0;
+  scan: while (i < buf.length) {
+    let entries = buckets.get(buf[i]);
+    let depth = 1;
+    while (entries instanceof Map) {
+      if (i + depth === buf.length && !final) break scan;
+      entries = entries.get(buf[i + depth++]);
+    }
+    if (!entries) { i++; continue; }
+    let longest = 0, replacement;
+    for (const [pattern, target, minPrefix] of entries) {
+      const n = Math.min(pattern.length, buf.length - i);
+      if (n > depth && pattern[depth] !== buf[i + depth] && (!minPrefix || depth < minPrefix)) continue;
+      if (buf.compare(pattern, 0, n, i, i + n) === 0) {
+        if (n < pattern.length && !final) break scan;
+        if (n === pattern.length && n >= longest) {
+          longest = n;
+          replacement = target;
+          continue;
+        }
+      }
+      if (minPrefix && n >= minPrefix && buf.compare(pattern, 0, minPrefix, i, i + minPrefix) === 0) {
+        let length = minPrefix;
+        while (length < n && pattern[length] === buf[i + length]) length++;
+        if (length > longest) { longest = length; replacement = MASK; }
       }
     }
-    return out;
-  };
+    if (!longest) { i++; continue; }
+    pieces.push(buf.subarray(start, i), replacement);
+    replacements++;
+    i += longest;
+    start = i;
+  }
+  if (!final && i > start) {
+    let lead = i - 1;
+    while (lead > start && i - lead < 4 && (buf[lead] & 0xc0) === 0x80) lead--;
+    const byte = buf[lead];
+    const width = byte >= 0xf0 ? 4 : byte >= 0xe0 ? 3 : byte >= 0xc2 ? 2 : 1;
+    if (i - lead < width) i = lead;
+  }
+  const tail = buf.subarray(start, i);
+  const output = replacements ? Buffer.concat([...pieces, tail]) : buf.subarray(0, i);
+  return { output, held: buf.subarray(i), replacements };
+}
 
+function createProxyResponseScrubber(stored, byteLimit = Infinity) {
+  const buckets = compileStored(stored);
+  let buf = Buffer.alloc(0);
+  let received = 0;
   return new Transform({
     transform(chunk, enc, cb) {
       try {
         received += chunk.length;
         if (received > byteLimit) { cb(new Error('proxy_response_too_large')); return; }
-        if (maxLen === 0) { this.push(chunk); cb(); return; } // nothing to scrub: pure pipe
-        buf = buf.length ? Buffer.concat([buf, chunk]) : Buffer.from(chunk);
-
-        // emit boundary: hold only what a partial secret or a UTF-8 continuation byte needs, and re-check
-        // the new tail each time. buf stays bounded by one chunk plus one secret length, so no valve is
-        // needed; a valve that pushed the held tail is exactly how a split secret used to slip through.
-        let emitLen = buf.length;
-        for (;;) {
-          let moved = false;
-          const maxHold = Math.min(maxLen - 1, emitLen);
-          for (let k = maxHold; k > 0; k--) {
-            const tail = buf.subarray(emitLen - k, emitLen);
-            if (entries.some(([v]) => v.length > k && v.subarray(0, k).equals(tail))) {
-              emitLen -= k; moved = true; break;
-            }
-          }
-          if (emitLen > 0 && (buf[emitLen] & 0xC0) === 0x80) { emitLen--; moved = true; }
-          if (!moved || emitLen === 0) break;
-        }
-        if (emitLen > 0) {
-          this.push(scrubSlice(buf.subarray(0, emitLen)));
-          buf = buf.subarray(emitLen);
-        }
-        cb();
+        if (!buckets.size) { cb(null, chunk); return; }
+        const result = filterBytes(buf.length ? Buffer.concat([buf, chunk]) : chunk, buckets, false);
+        buf = Buffer.from(result.held);
+        cb(null, result.output);
       } catch (e) { cb(e); }
     },
     flush(cb) {
-      try {
-        if (buf.length) this.push(scrubSlice(buf));
-        cb();
-      } catch (e) { cb(e); }
+      try { cb(null, filterBytes(buf, buckets, true).output); }
+      catch (e) { cb(e); }
     },
   });
 }

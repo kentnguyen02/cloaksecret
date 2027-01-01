@@ -61,7 +61,8 @@ function createShieldCommands({
   function enqueueShieldCommand(cmd) {
     if (shieldState.shieldCommandQueue.length >= SHIELD_COMMAND_QUEUE_MAX) {
       logger.security('shield-command-queue-full', { dropped: shieldState.shieldCommandQueue[0]?.action || null });
-      shieldState.shieldCommandQueue.shift();
+      const dropped = shieldState.shieldCommandQueue.shift();
+      if (dropped.action === 'action-confirm') confirmation.answer(dropped.reqId, false, 'cancelled');
     }
     shieldState.shieldCommandQueue.push(cmd);
     persistShieldCommand();
@@ -121,39 +122,13 @@ function createShieldCommands({
   // dangerous page actions -> page requests -> Shield dialog -> human presses Enter ->
   // Shield acks with ITS token -> one-shot grant -> page retries. a page-token attacker
   // can request the confirm (every attempt is visible in the tray) but can never grant it.
-  const confirmation = { pendingConfirm: null, confirmGrant: null };
-
-  const CONFIRM_GRANT_MS = 60000;
-  // Audit fix 2026-11-20 (finding 18): a pending confirm EXPIRES, nothing used to check
-  // issuedAt, so a confirm requested and abandoned stayed answerable forever.
-  const CONFIRM_PENDING_MS = 10 * 60 * 1000;
-  function pendingConfirmAlive() {
-    if (!confirmation.pendingConfirm) return false;
-    if (Date.now() - confirmation.pendingConfirm.issuedAt > CONFIRM_PENDING_MS) { confirmation.pendingConfirm = null; return false; }
-    return true;
-  }
-  function stableConfirmParams(params) { return JSON.stringify(params || {}); }
-
-  function issueConfirm(kind, params, label) {
-    const reqId = crypto.randomBytes(8).toString('hex');
-    confirmation.pendingConfirm = { reqId, kind, params: params || {}, issuedAt: Date.now() };
-    issueShieldCommand('action-confirm', { label: label || kind, kind, reqId });
-    return reqId;
-  }
-
-  function confirmGrantValid(kind, params) {
-    if (!confirmation.confirmGrant || confirmation.confirmGrant.kind !== kind) return false;
-    if (Date.now() > confirmation.confirmGrant.expiresAt) { confirmation.confirmGrant = null; return false; }
-    // finding 4 (2026-11-20): the grant binds kind AND params; an approval cannot be replayed with different ones.
-    if (stableConfirmParams(params) !== stableConfirmParams(confirmation.confirmGrant.params)) return false;
-    return true;
-  }
-
-  function consumeConfirmGrant(kind, params) {
-    if (!confirmGrantValid(kind, params)) return false;
-    confirmation.confirmGrant = null;
-    return true;
-  }
+  const confirmation = require('./approvals').createApprovals(issueShieldCommand, reqId => {
+    const index = shieldState.shieldCommandQueue.findIndex(c => c.reqId === reqId);
+    if (index >= 0) {
+      shieldState.shieldCommandQueue.splice(index, 1);
+      persistShieldCommand();
+    }
+  });
 
   function shieldConnectedNow() { return Date.now() - shieldState.shieldSeenAt < SHIELD_STALE_MS; }
 
@@ -184,8 +159,8 @@ function createShieldCommands({
     }
   }
   return {
-    queueEncSeeds, pendingConfirmAlive, confirmation, confirmGrantValid, CONFIRM_GRANT_MS, shieldState,
-    persistShieldCommand, consumeConfirmGrant, issueConfirm, currentUpdate, lastKnownArmed,
+    queueEncSeeds, confirmation, shieldState,
+    persistShieldCommand, currentUpdate, lastKnownArmed,
     issueShieldCommand, shieldConnectedNow, updates, SHIELD_STALE_MS, persistArmState,
     enqueueShieldCommand, updateChannel, verifyUpdate,
   };

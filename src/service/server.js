@@ -370,7 +370,7 @@ async function startService(options = {}) {
   const {
     keyIdSecret, probeToken, reveal, dialogProofState, ATTESTATION_TTL_MS, attestations, mintRevealFor,
     pendingConfirms, CONFIRM_CARD_TTL_MS, confirmWaiters, revealModePath, revealTake, REVEAL_PASS_MAX,
-    consumeAttestation, consumeRevealGrant,
+    consumeAttestation, consumeRevealGrant, cancelReveal,
   } = createShieldGrants({
     dir, options, systemCardMode, logger,
   });
@@ -401,8 +401,8 @@ async function startService(options = {}) {
 
   const shieldStateDir = ownerContext.userDir || dir;
   const {
-    queueEncSeeds, pendingConfirmAlive, confirmation, confirmGrantValid, CONFIRM_GRANT_MS, shieldState,
-    persistShieldCommand, consumeConfirmGrant, issueConfirm, currentUpdate, lastKnownArmed,
+    queueEncSeeds, confirmation, shieldState,
+    persistShieldCommand, currentUpdate, lastKnownArmed,
     issueShieldCommand, shieldConnectedNow, updates, SHIELD_STALE_MS, persistArmState,
     enqueueShieldCommand, updateChannel, verifyUpdate,
   } = createShieldCommands({
@@ -519,6 +519,10 @@ async function startService(options = {}) {
     setLlmEnvGate(null);
   }
 
+  ctx.consumerLocks = require('../cloak-core/consumerLock').consumerLock(dir);
+  const consumerAccess = require('./shield/consumerLocks').createConsumerLocks({
+    ctx, confirmation, shieldConnectedNow, sendJson, broadcastScanChanged, cancelReveal,
+  });
   const { countLeaks, handleChat, isUnresolvedOnly, assertPublicDestination, resolveUpstreamBinding, handleProxy } = createProxyHandlers({
     options, demo, modelPort, modelBackendUrl, providerPort, ctx, identity, historyStore, logger,
     syncSecrets, secretsById, probeToken, registry, retiredDecoyValues, fireDecoyHit, recordForRawKey,
@@ -565,6 +569,7 @@ async function startService(options = {}) {
 
   const { brokerTicketValid, mintBrokerTicket } = createTransportTickets();
   const routes = [
+    consumerAccess.route,
     createConnectionsRestore({
       sendJson, connectionState, ctx, broadcastScanChanged, historyStore,
     }),
@@ -575,12 +580,13 @@ async function startService(options = {}) {
       fireDecoyHit, historyStore,
     }),
     createShieldReveal({
-      sendJson, reveal, shieldRunningNow, pendingConfirmAlive, confirmation, logger, confirmGrantValid,
-      confirmAckPeerVerdict, CONFIRM_GRANT_MS, historyStore, shieldState, persistShieldCommand,
+      consumerAccess,
+      sendJson, reveal, shieldRunningNow, confirmation, logger,
+      confirmAckPeerVerdict, historyStore,
       systemCardMode, settleKeySeekIdentity, strikeKeySeeker, peerIdentity, dialogProofState,
       ATTESTATION_TTL_MS, ackPeerVerdict, attestations, identity, mintRevealFor, ctx, pendingConfirms,
-      CONFIRM_CARD_TTL_MS, confirmWaiters, systemCardLauncher, brokerTicketValid, consumeConfirmGrant,
-      issueConfirm, revealModePath, callerKey, revealTake, REVEAL_PASS_MAX, registry, fireDecoyHit,
+      CONFIRM_CARD_TTL_MS, confirmWaiters, systemCardLauncher, brokerTicketValid,
+      revealModePath, callerKey, revealTake, REVEAL_PASS_MAX, registry, fireDecoyHit,
       consumeAttestation, consumeRevealGrant, noteKeySeek, syncSecrets, store, plantDecoys,
       retiredDecoyValues, redactor, secretsById,
     }),
@@ -652,6 +658,7 @@ async function startService(options = {}) {
       defaultRestartScheduler,
     }),
     createShieldRoutes({
+      confirmation,
       logger, sendJson, shieldState, shieldAlertQueue, lastKnownArmed, reveal, ctx, issueShieldCommand,
       shieldConnectedNow, currentUpdate, updates, SHIELD_STALE_MS, syncSecrets, registry, secretsById,
       clipboard, copied, sendScanEvent, persistShieldCommand, persistArmState, shieldRunningNow,
@@ -772,7 +779,7 @@ async function startService(options = {}) {
         pc.consumed = true;
         pendingConfirms.delete(secret);
         const bad = confirmWaiters.get(secret);
-        if (bad) { clearTimeout(bad.timer); confirmWaiters.delete(secret); bad.resolve(false); }
+        if (bad) { clearTimeout(bad.timer); confirmWaiters.delete(secret); bad.resolve('invalidated'); }
         logger.security('attest-credential-mismatch', { id: String(msg.credId || '').slice(0, 12) });
         return { ok: false, error: 'credential_mismatch' };
       }
@@ -782,11 +789,11 @@ async function startService(options = {}) {
       if (waiter) { clearTimeout(waiter.timer); confirmWaiters.delete(secret); }
       const granted = msg.granted === true;
       if (granted && !mintRevealFor(pc.credId, pc.grant)) {
-        if (waiter) waiter.resolve(false);
+        if (waiter) waiter.resolve('invalidated');
         return { ok: false, error: 'mint_failed' };
       }
       logger.security(granted ? 'system-card-approved' : 'system-card-denied', { id: pc.credId.slice(0, 12) });
-      if (waiter) waiter.resolve(granted);
+      if (waiter) waiter.resolve(!granted && msg.expired === true ? 'expired' : granted);
       return { ok: true, approved: granted };
     };
     // in-process handles for the in-repo tests; the real call still crosses the DACL pipe.
@@ -885,7 +892,8 @@ async function startService(options = {}) {
     if (attestLanePromise) await attestLanePromise.catch(() => {});
     if (ctx.pipeLane) ctx.pipeLane.close();
     if (ctx.attestLane) ctx.attestLane.close();
-    for (const w of confirmWaiters.values()) { clearTimeout(w.timer); w.resolve(false); }
+    confirmation.cancel(null);
+    for (const w of confirmWaiters.values()) { clearTimeout(w.timer); w.resolve('cancelled'); }
     confirmWaiters.clear();
     pendingConfirms.clear();
     server.closeAllConnections?.();

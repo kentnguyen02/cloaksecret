@@ -79,6 +79,10 @@ const createComposerVaultReveal = ({
       toast('Reveal failed — the CredLoop service is unreachable.', 'err');
       return null;
     }
+    if (res.status === 423) {
+      toast('In Vault, unlock the associated app beside its name, then try Reveal again.', 'warn');
+      return null;
+    }
     if (res.status === 403 && res.body?.error === 'reveal_requires_shield') {
       toast(`Reveal needs the CredLoop Shield running (tray-confirm mode). ${res.body.hint || ''}`.trim(), 'err');
       return null;
@@ -88,7 +92,7 @@ const createComposerVaultReveal = ({
     // Enter, once per session) is the human gate. The broker fetched the key from the
     // service over the secret pipe.
     if (res.status === 403 && res.body?.error === 'reveal_needs_broker') {
-      toast('Real keys are revealed by the CredLoop Shield broker — the tray will ask once (click Confirm)…', 'warn');
+      toast('Real keys are revealed by the CredLoop Shield broker — confirm this reveal on the security card…', 'warn');
       try {
         // The broker needs this page's handshake ticket (audit 2026-11-23). A stale ticket
         // (service restarted since the tab loaded) self-heals: one re-handshake, one retry,
@@ -97,7 +101,7 @@ const createComposerVaultReveal = ({
           method: 'POST',
           headers: ticket ? { 'x-cloak-broker-ticket': ticket } : {},
           body: JSON.stringify({ theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light' }),
-          signal: AbortSignal.timeout(60000),
+          signal: AbortSignal.timeout(100000),
         });
         let br = await askBroker(state.brokerTicket);
         let bb = await br.json().catch(() => ({}));
@@ -114,6 +118,9 @@ const createComposerVaultReveal = ({
           }
         }
         if (br.status === 200 && bb.value) return bb.value;
+        if (bb.error === 'confirm_busy') { toast('A reveal is already pending for this key.', 'warn'); return null; }
+        if (bb.error === 'confirm_expired') { toast('Confirmation expired. Nothing was revealed.', 'warn'); return null; }
+        if (bb.error === 'confirm_cancelled') { toast('Confirmation cancelled. Nothing was revealed.', 'warn'); return null; }
         if (br.status === 403 && bb.error === 'denied_at_tray') { toast('The reveal was denied at the tray — nothing was shown.', 'err'); return null; }
         if (bb.error === 'ticket_required' || bb.error === 'ticket_invalid') {
           toast('Your dashboard session was refreshed — click reveal once more and it self-heals.', 'warn');

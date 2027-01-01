@@ -21,7 +21,7 @@ async function modelCall(svc, reference) {
   return response.status;
 }
 
-async function setup(t, models = [], onDial = () => {}) {
+async function setup(t, models = [], onDial = () => {}, onLookup = () => {}) {
   const root = makeTempDir('cloak-binding-pilot-');
   const hermes = path.join(root, 'AppData', 'Local', 'hermes');
   const zcode = path.join(root, '.zcode', 'v2');
@@ -42,7 +42,7 @@ async function setup(t, models = [], onDial = () => {}) {
   }));
   const svc = await startTestService({
     appScanRoots: [root],
-    dnsLookup: async () => [{ address: '93.184.216.34', family: 4 }],
+    dnsLookup: async () => { onLookup(); return [{ address: '93.184.216.34', family: 4 }]; },
     upstreamDial: async input => {
       const status = await onDial(input);
       const payload = typeof status === 'object' && status ? status : input.method === 'POST'
@@ -590,3 +590,13 @@ test('import restores one JSON provider with shared proxy URL and Fix uses its s
     keyId: raw.keyId, targetId: raw.targetId });
   assert.equal((await key('zcode')).status, 'cloaked');
 });
+
+test('a consumer lock during destination lookup stops install before writing', async t => {
+  let service, lookups = 0;
+  const fixture = await setup(t, [], undefined, () => { if (++lookups === 2) service.ctx.consumerLocks.set('hermes', true); });
+  service = fixture.svc;
+  const result = await fixture.pick(['hermes']);
+  assert.equal(service.ctx.consumerLocks.has('hermes'), true);
+  assert.equal(result.results[0].error, 'consumer_locked');
+  assert.ok(read(fixture.env) === fixture.envText && read(fixture.yaml) === fixture.yamlText);
+});

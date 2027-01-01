@@ -693,3 +693,27 @@ test('proxy stream: an undeclared oversize stream is destroyed mid-flight (byte 
   assert.equal(upstream.hits.length, 1, 'the vendor was reached — the failure is response-side');
 });
 }
+
+{
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { startTestService, adminCreate, readProviderSpool } = require('../helpers/servers');
+const S = require('../fixtures/secrets');
+
+test('proxy egress masks a second credential while injecting only the intended key', async t => {
+  const svc = await startTestService();
+  t.after(() => svc.close());
+  const cred = await adminCreate(svc, S.SYNTH_OPENAI, { referenceTag: 'openai' });
+  const key = S.SYNTH_GITHUB;
+  await adminCreate(svc, key, { referenceTag: 'github' });
+  const b64 = s => Buffer.from(s).toString('base64');
+  const res = await fetch(svc.baseUrl + '/proxy/v1/chat/completions', {
+    method: 'POST', headers: { authorization: 'Bearer ' + cred.reference, 'content-type': 'application/json' },
+    body: JSON.stringify({ model: 'x', messages: [{ role: 'user', content: key.slice(0, 22) + ' ' + b64(b64(key)) }] }),
+  });
+  assert.equal(res.status, 200);
+  const hit = readProviderSpool(svc.dataDir).find(e => e.path === '/v1/chat/completions');
+  assert.equal(hit.authorization, 'Bearer ' + S.SYNTH_OPENAI);
+  assert.equal(JSON.parse(hit.body).messages[0].content, '[REDACTED] [REDACTED]');
+});
+}

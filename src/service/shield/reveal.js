@@ -9,12 +9,13 @@ const { pruneExpired } = require('../../cloak-core/expiring');
 const NEXT = require('../http/next');
 
 function createShieldReveal({
-  sendJson, reveal, shieldRunningNow, pendingConfirmAlive, confirmation, logger, confirmGrantValid,
-  confirmAckPeerVerdict, CONFIRM_GRANT_MS, historyStore, shieldState, persistShieldCommand,
+  consumerAccess,
+  sendJson, reveal, shieldRunningNow, confirmation, logger,
+  confirmAckPeerVerdict, historyStore,
   systemCardMode, settleKeySeekIdentity, strikeKeySeeker, peerIdentity, dialogProofState,
   ATTESTATION_TTL_MS, ackPeerVerdict, attestations, identity, mintRevealFor, ctx, pendingConfirms,
-  CONFIRM_CARD_TTL_MS, confirmWaiters, systemCardLauncher, brokerTicketValid, consumeConfirmGrant,
-  issueConfirm, revealModePath, callerKey, revealTake, REVEAL_PASS_MAX, registry, fireDecoyHit,
+  CONFIRM_CARD_TTL_MS, confirmWaiters, systemCardLauncher, brokerTicketValid,
+  revealModePath, callerKey, revealTake, REVEAL_PASS_MAX, registry, fireDecoyHit,
   consumeAttestation, consumeRevealGrant, noteKeySeek, syncSecrets, store, plantDecoys,
   retiredDecoyValues, redactor, secretsById,
 }) {
@@ -26,7 +27,7 @@ function createShieldReveal({
         mode: reveal.revealMode,
         sessionActive: reveal.revealSessionActive,
         shieldConnected: shieldRunningNow(),
-        pendingConfirm: !!(pendingConfirmAlive() && confirmation.pendingConfirm.kind === 'reveal-session'),
+        pendingConfirm: confirmation.state().pending?.kind === 'reveal-session',
       });
     }
     if (req.method === 'GET' && url.pathname === '/admin/confirm/state') {
@@ -34,10 +35,7 @@ function createShieldReveal({
         logger.security('confirm-state-denied', { scope });
         return sendJson(res, 403, { error: 'admin_only', hint: 'Confirm state is a dashboard view.' });
       }
-      return sendJson(res, 200, {
-        pending: pendingConfirmAlive() ? { kind: confirmation.pendingConfirm.kind, label: confirmation.pendingConfirm.label || null } : null,
-        grantKind: confirmation.confirmGrant && confirmGrantValid(confirmation.confirmGrant.kind, confirmation.confirmGrant.params) ? confirmation.confirmGrant.kind : null,
-      });
+      return sendJson(res, 200, confirmation.state());
     }
     if (req.method === 'POST' && url.pathname === '/admin/confirm/ack') {
       // SHIELD ONLY (P2 closed): the keyboard-verified tray dialog reports the human's answer.
@@ -61,10 +59,12 @@ function createShieldReveal({
       let payload;
       try { payload = JSON.parse(rb.buffer.toString('utf8')); } catch { return sendJson(res, 400, { error: 'invalid_json' }); }
       if (typeof payload?.granted !== 'boolean' || typeof payload?.reqId !== 'string') return sendJson(res, 400, { error: 'invalid_ack' });
-      if (pendingConfirmAlive() && confirmation.pendingConfirm.reqId === payload.reqId) {
-        const kind = confirmation.pendingConfirm.kind;
+      let kind;
+      try { kind = confirmation.answer(payload.reqId, payload.granted, payload.outcome, consumerAccess.unlock); }
+      catch { return sendJson(res, 503, { error: 'lock_save_failed' }); }
+      if (kind === 'consumer-unlock' && payload.granted) consumerAccess.broadcastScanChanged();
+      if (kind) {
         if (payload.granted) {
-          confirmation.confirmGrant = { kind, params: confirmation.pendingConfirm.params, expiresAt: Date.now() + CONFIRM_GRANT_MS };
           logger.security('confirm-granted', { kind });
           if (kind === 'reveal-session') {
             reveal.revealSessionActive = true;
@@ -73,9 +73,6 @@ function createShieldReveal({
         } else {
           logger.security('confirm-denied', { kind });
         }
-        confirmation.pendingConfirm = null;
-        const confirmIdx = shieldState.shieldCommandQueue.findIndex((c) => c.reqId === payload.reqId);
-        if (confirmIdx >= 0) { shieldState.shieldCommandQueue.splice(confirmIdx, 1); persistShieldCommand(); }
       }
       return sendJson(res, 200, { ok: true });
     }
@@ -94,6 +91,7 @@ function createShieldReveal({
       }
       const challenge = crypto.randomBytes(16).toString('hex');
       const asker = await peerIdentity(req, { fresh: true });
+      if (ctx.consumerLocks.blocks(registry.get(cp.credId))) return sendJson(res, 423, { error: 'consumer_locked' });
       dialogProofState.challenges.set(challenge, {
         credId: cp.credId, pid: asker && asker.pid ? asker.pid : null, expiresAt: Date.now() + ATTESTATION_TTL_MS,
       });
@@ -137,6 +135,7 @@ function createShieldReveal({
             hint: verdict.hint || 'Dialog approvals are reported by the CredLoop Shield process itself, not by a token holder.',
           });
         }
+        if (dialogProofState.challenges.get(dp.proof) !== ch) return sendJson(res, 403, { error: 'dialog_proof_invalid' });
         dialogProofState.challenges.delete(dp.proof);
         pruneExpired(dialogProofState.usedProofs, (at) => at);
         dialogProofState.usedProofs.set(dp.proof, Date.now() + ATTESTATION_TTL_MS);
@@ -202,6 +201,7 @@ function createShieldReveal({
           typeof sp?.grant !== 'string' || !/^[0-9a-f]{32}$/.test(sp.grant)) {
         return sendJson(res, 400, { error: 'invalid_confirm_request' });
       }
+      if (ctx.consumerLocks.blocks(registry.get(sp.credId))) return sendJson(res, 423, { error: 'consumer_locked' });
       for (const [key, pc] of pendingConfirms) {
         if (pc.credId === sp.credId && !pc.consumed && Date.now() <= pc.expiresAt) {
           return sendJson(res, 503, { error: 'confirm_busy' });
@@ -211,12 +211,12 @@ function createShieldReveal({
       const secret = crypto.randomBytes(16).toString('hex');
       const pending = { credId: sp.credId, secret, grant: sp.grant, expiresAt: Date.now() + CONFIRM_CARD_TTL_MS, consumed: false };
       pendingConfirms.set(secret, pending);
-      const approved = await new Promise((resolve) => {
+      const result = await new Promise((resolve) => {
         const timer = setTimeout(() => {
           confirmWaiters.delete(secret);
           pendingConfirms.delete(secret);
           logger.security('confirm-card-timeout', { id: sp.credId.slice(0, 12) });
-          resolve(false);
+          resolve('expired');
         }, CONFIRM_CARD_TTL_MS);
         timer.unref?.();
         confirmWaiters.set(secret, { resolve, timer });
@@ -232,10 +232,12 @@ function createShieldReveal({
           pending.consumed = true;
           pendingConfirms.delete(secret);
           const w = confirmWaiters.get(secret);
-          if (w) { clearTimeout(w.timer); confirmWaiters.delete(secret); w.resolve(false); }
+          if (w) { clearTimeout(w.timer); confirmWaiters.delete(secret); w.resolve('invalidated'); }
         });
       });
-      return sendJson(res, 200, { ok: true, approved });
+      const approved = result === true;
+      const outcome = approved ? 'approved' : result === false ? 'denied' : result;
+      return sendJson(res, 200, { ok: true, approved, outcome });
     }
     if (req.method === 'POST' && url.pathname === '/admin/broker/verify') {
       if (!req.viaPipe || scope !== 'shield') {
@@ -261,8 +263,8 @@ function createShieldReveal({
       try { payload = JSON.parse(rb.buffer.toString('utf8')); } catch { return sendJson(res, 400, { error: 'invalid_json' }); }
       const mode = payload?.mode;
       if (mode !== 'decoy' && mode !== 'tray') return sendJson(res, 400, { error: 'invalid_mode', hint: "mode must be 'decoy' or 'tray'" });
-      if (scope === 'page' && !consumeConfirmGrant('reveal-mode', { mode })) {
-        issueConfirm('reveal-mode', { mode }, `Allow switching reveal protection to ${mode}?`);
+      if (scope === 'page' && !confirmation.consume('reveal-mode', { mode })) {
+        confirmation.issue('reveal-mode', { mode }, `Allow switching reveal protection to ${mode}?`);
         return sendJson(res, 202, { status: 'pending', pending: true, detail: 'Confirm at the CredLoop Shield tray dialog (Enter = allow), then try again.' });
       }
       reveal.revealMode = mode;
@@ -285,7 +287,7 @@ function createShieldReveal({
       if (!shieldRunningNow()) {
         return sendJson(res, 409, { error: 'shield_not_running', hint: 'Tray-confirm reveal needs the CredLoop Shield running. Start the Shield, or switch the reveal protection to decoy mode in the CredLoop Shield tray menu (Reveal protection).' });
       }
-      if (!pendingConfirmAlive() || confirmation.pendingConfirm.kind !== 'reveal-session') issueConfirm('reveal-session', {}, 'Allow key reveals for this session?');
+      confirmation.issue('reveal-session', {}, 'Allow key reveals for this session?', scope);
       return sendJson(res, 200, { ok: true, pending: true });
     }
     const revealMatch = /^\/admin\/credentials\/(cred_[0-9a-f]{24})\/reveal$/.exec(url.pathname);
@@ -317,6 +319,7 @@ function createShieldReveal({
       let rec = null;
       try { rec = registry.get(id); } catch {  }
       if (rec && rec.decoy) fireDecoyHit('reveal', id);
+      if (ctx.consumerLocks.blocks(rec)) return sendJson(res, 423, { error: 'consumer_locked' });
       // protection core step 4: a real key
       // never crosses TCP to page/shield scopes. over the pipe it needs BOTH the client grant
       // AND the service-issued attestation for this id. fail closed: an unknown record gets
@@ -368,8 +371,8 @@ function createShieldReveal({
       let payload;
       try { payload = JSON.parse(rb.buffer.toString('utf8')); } catch { return sendJson(res, 400, { error: 'invalid_json' }); }
       const plantParams = { providers: payload?.providers ?? null, count: payload?.count ?? null };
-      if (scope !== 'admin' && !consumeConfirmGrant('decoys-plant', plantParams)) {
-        issueConfirm('decoys-plant', plantParams, 'Allow planting new decoy fake tokens?');
+      if (scope !== 'admin' && !confirmation.consume('decoys-plant', plantParams)) {
+        confirmation.issue('decoys-plant', plantParams, 'Allow planting new decoy fake tokens?');
         return sendJson(res, 202, { status: 'pending', pending: true, detail: 'Confirm at the CredLoop Shield tray dialog (Enter = allow), then try again.' });
       }
       const current = registry.list().filter((r) => r.decoy).length;
@@ -385,8 +388,8 @@ function createShieldReveal({
           logger.security('decoys-rotate-denied', { scope });
           return sendJson(res, 403, { error: 'admin_only', hint: 'Rotating decoys is an owner action — the CredLoop Shield tray menu (Reveal protection) or the admin link.' });
         }
-        if (!consumeConfirmGrant('decoys-rotate', {})) {
-          issueConfirm('decoys-rotate', {}, 'Allow rotating the decoy fake tokens?');
+        if (!confirmation.consume('decoys-rotate', {})) {
+          confirmation.issue('decoys-rotate', {}, 'Allow rotating the decoy fake tokens?');
           return sendJson(res, 202, { status: 'pending', pending: true, detail: 'Confirm at the CredLoop Shield tray dialog (Enter = allow), then try again.' });
         }
       }

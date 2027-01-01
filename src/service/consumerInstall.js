@@ -84,6 +84,7 @@ function createInstaller({ ctx, keyIdSecret, scan, computeRouting, cloakOneKey, 
       detail: 'Leave Model ID blank and choose the model in this app.' };
     if (desktopPackage) {
       const error = await ctx.checkDesktop(app, providerId);
+      if (ctx?.consumerLocks?.has(app.id)) return { status: 'skipped', error: 'consumer_locked' };
       if (error) return { status: 'skipped', error };
     }
     plan.action = 'install';
@@ -235,6 +236,10 @@ function createInstaller({ ctx, keyIdSecret, scan, computeRouting, cloakOneKey, 
     const inventory = scan(options.appIds);
     const changes = [], results = [];
     for (const id of new Set(options.appIds)) {
+      if (ctx?.consumerLocks?.has(id)) {
+        results.push({ app: id, status: 'skipped', error: 'consumer_locked' });
+        continue;
+      }
       const app = inventory.apps.find(a => a.id === id);
       try {
         const result = await installOne(app, options, changes);

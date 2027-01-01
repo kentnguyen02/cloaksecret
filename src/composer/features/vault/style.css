@@ -11,6 +11,17 @@
 #dash-table.show-usage .th-status { width: 23%; }
 #dash-table.show-usage .th-usage { width: 18%; text-align: right; }
 #dash-table .dash-app:has(.chev) { cursor: pointer; }
+#dash-table .consumer-lock {
+  display:grid; place-items:center; flex:none; width:28px; height:28px; padding:0;
+  background:transparent; border:0; box-shadow:none; color:inherit; opacity:0;
+}
+#dash-table .dash-app:hover .consumer-lock, #dash-table .dash-app:focus-within .consumer-lock,
+#dash-table .consumer-lock[aria-disabled="true"] { opacity:1; }
+#dash-table .consumer-lock[aria-pressed="true"] { opacity:1; color:var(--warn); }
+#dash-table .consumer-lock:is(:hover,:focus-visible) { background:color-mix(in srgb,currentColor 12%,transparent); }
+@media (hover:none), (pointer:coarse) {
+  #dash-table .consumer-lock { opacity:1; width:36px; height:36px; }
+}
 #dash-table .app-lbl .chev { margin-left: auto; flex: none; }
 #dash-table .status-cell { white-space: normal; overflow-wrap: anywhere; }
 #dash-table .has-issues { color: var(--warn); }
