@@ -31,21 +31,11 @@ We plan to publish a compatibility table for the tools Discover Apps recognizes 
 - Check which workflows CredLoop’s existing MCP tools already support before building a plugin.
 - Consider a marketplace listing only when the integration helps users complete a specific task inside their agent, such as checking a credential reference without leaving the conversation.
 
-## Optional Exa Search integration
+## Optional search and provider intelligence
 
-Search would be off by default and run only on request. Queries would exclude API keys, clipboard contents, private endpoints, configuration files, and raw logs. Core features would work without Exa.
+We plan to help users check endpoints and troubleshoot credential errors against official documentation. Users would review the source and confirm any destination change. Search would be opt-in, and core features would work without a search service.
 
-### Phase 1 · Planned
-
-- **Smart Endpoint Discovery**. When you add a provider, look up its API endpoint and authentication requirements in official documentation. Review the source and confirm the destination before CredLoop applies any change.
-- **Credential Troubleshooting**. If the first model call fails, find relevant provider guidance using a public provider name and a standard error code. For example, a 401 response could prompt a check of the authentication format before you replace a key.
-
-### Phase 2 · Under consideration
-
-- **Provider Discovery**. Find providers that support a particular API protocol and open their official setup guides.
-- **Model Discovery**. Compare available models, context limits, and pricing using each provider’s published documentation.
-- **Provider Intelligence**. Check release notes for API changes, model retirements, and migration deadlines that could affect a connection.
-- **Agent Compatibility**. Find an agent’s official configuration guide and check whether it supports a custom endpoint and the authentication method a provider requires.
+See the [ecosystem guide](ECOSYSTEM.md#optional-search-and-provider-intelligence) for both phases, the proposed search provider and privacy safeguards.
 
 ## Where help is needed
 
