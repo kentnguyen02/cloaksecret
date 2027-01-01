@@ -3,7 +3,7 @@
 const crypto = require('node:crypto');
 const net = require('node:net');
 const { inferAuthStyle, isPrivateAddress, upstreamUrlError } = require('../../cloak-core/policy');
-const { secretVariants } = require('../../cloak-core/variants');
+const { matchesStored } = require('../../cloak-core/variants');
 const { createCallerAttribution } = require('../callerAttribution');
 const { JSON_BODY_LIMIT } = require('../http/limits');
 const { readBody } = require('../requestBody');
@@ -20,7 +20,7 @@ function createProxyHandlers({
     syncSecrets();
     let n = 0;
     for (const v of secretsById.values()) {
-      if (text.includes(v) || secretVariants(v).some(x => text.includes(x))) n++;
+      if (matchesStored(text, v)) n++;
     }
     return n;
   }

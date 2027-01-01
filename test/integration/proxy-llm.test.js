@@ -739,3 +739,36 @@ test('llm pass: the dial deadline clears when headers arrive — the stream itse
   assert.ok(text.includes('"done":true'), 'the stream survived past the dial budget: no mid-stream kill');
 });
 }
+
+{
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { startTestService, adminCreate } = require('../helpers/servers');
+const { createFakeVendor } = require('../fixtures/fakeVendor');
+const { SYNTH_GITHUB: key } = require('../fixtures/secrets');
+
+test('egress gate and llm pass protect stored fragments and nested credentials', async t => {
+  const vendor = createFakeVendor({});
+  await new Promise(r => vendor.server.listen(0, '127.0.0.1', r));
+  t.after(() => new Promise(r => vendor.server.close(r)));
+  const svc = await startTestService({ upstreamOverrides: { openai: 'http://127.0.0.1:' + vendor.server.address().port } });
+  t.after(() => svc.close());
+  await adminCreate(svc, key, { referenceTag: 'github' });
+  const b64 = s => Buffer.from(s).toString('base64');
+  for (const text of [key.slice(0, 23), b64(b64(key))]) {
+    const post = (path, body, headers = {}) => fetch(svc.baseUrl + path, {
+      method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body),
+    });
+    const verify = await post('/admin/verify-outgoing', { text }, { authorization: 'Bearer ' + svc.adminToken });
+    assert.equal((await verify.json()).matchedCount, 1);
+    assert.equal((await post('/api/chat', { message: text })).status, 422);
+    const res = await post('/llm/openai/v1/chat/completions?note=' + encodeURIComponent(text),
+      { model: 'x', messages: [{ role: 'user', content: text }] });
+    assert.equal(res.status, 200);
+    const hit = vendor.hits.at(-1);
+    assert.equal(JSON.parse(hit.body).messages[0].content, '[REDACTED]');
+    assert.equal(new URL(hit.path, svc.baseUrl).searchParams.get('note'), '[REDACTED]');
+  }
+  assert.equal(vendor.hits.length, 2);
+});
+}

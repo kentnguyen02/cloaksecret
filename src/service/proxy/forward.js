@@ -280,7 +280,7 @@ function createForwarder({
         if (rec) queryStored.set(value, rec.reference);
       }
       try {
-        decision.target.search = scrubText(searchToScrub, { stored: queryStored, autocloak: 'off' }).text;
+        decision.target.search = scrubText(searchToScrub, { stored: queryStored, autocloak: 'off', egress: true, query: true }).text;
       } catch {
         // finding 7 fail-closed: a scrub error refuses the request, the raw query never rides upstream.
         logger.security('proxy-request-query-scrub-failed', { id: record.id.slice(0, 12) });
@@ -323,7 +323,7 @@ function createForwarder({
       if (!plain) {
         logger.event('proxy-request-body-undecoded', { encoding, bytes: body.length });
       } else {
-        const scrubbed = scrubText(plain.toString('utf8'), { stored: bodyStored, autocloak: 'off' });
+        const scrubbed = scrubText(plain.toString('utf8'), { stored: bodyStored, autocloak: 'off', egress: true });
         if (scrubbed.replacements > 0) {
           const recoded = encoding ? encodeRequestBody(Buffer.from(scrubbed.text, 'utf8'), encoding) : null;
           if (recoded) {

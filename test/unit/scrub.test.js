@@ -551,3 +551,67 @@ test('scrubber valve: a secret split across the 1 MB boundary is still scrubbed'
   assert.ok(out.includes(ref), 'the reference is emitted');
 });
 }
+
+{
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { scrubText, createProxyResponseScrubber } = require('../../src/cloak-core/scrubber');
+const { evaluateOutgoing } = require('../../src/cloak-core/sendGuard');
+const key = 'sk-proj-A9s4Bd2Lp7Xt3Nz5G1vCu6qR0f/+=';
+const b64 = s => Buffer.from(s).toString('base64');
+const stored = new Map([[key, 'REF']]);
+const guard = text => evaluateOutgoing({ text, storedSecrets: [{ value: key }], confirmedUnprotected: true });
+const clean = text => scrubText(text, { stored, autocloak: 'off', egress: true }).text;
+
+for (const [name, value] of Object.entries({
+  prefix: key.slice(0, 25), double: b64(b64(key)), percent: encodeURIComponent(b64(key)),
+  reverse: b64(encodeURIComponent(key)), escaped: encodeURIComponent(encodeURIComponent(key)),
+})) {
+  test('egress stored ' + name, async () => {
+    assert.equal(guard(value).action, 'block');
+    const input = '好:' + value + '! ' + key + '!';
+    const expected = '好:[REDACTED]! REF!';
+    assert.equal(clean(input), expected);
+    const stream = createProxyResponseScrubber(stored);
+    for (const byte of Buffer.from(input)) stream.write(Buffer.from([byte]));
+    stream.end();
+    const chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    assert.equal(Buffer.concat(chunks).toString(), expected);
+  });
+}
+
+test('egress preserves short, unrelated, sibling and clipboard values', () => {
+  const text = key.slice(0, 12) + ' ordinary text';
+  assert.equal(guard(text).action, 'allow');
+  assert.equal(clean(text), text);
+  assert.equal(scrubText(key.slice(0, 25), { stored, autocloak: 'off' }).text, key.slice(0, 25));
+  const sibling = key.slice(0, 25) + 'otherKey99';
+  assert.equal(scrubText(sibling, { stored: new Map([...stored, [sibling, 'OTHER']]), egress: true }).text, 'OTHER');
+});
+}
+
+{
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { scrubText, createProxyResponseScrubber } = require('../../src/cloak-core/scrubber');
+const { storedPrefix, egressForms } = require('../../src/cloak-core/variants');
+
+test('egress bounds and shared prefixes across chunks, with a partial match at EOF', async () => {
+  const base = 'sk-proj-A9s4Bd2Lp7Xt3Nz5G1vCu6qR0f';
+  const stored = new Map(Array.from({ length: 30 }, (_, i) => [base + i, 'R' + i]));
+  const input = base.slice(0, 19) + ' ' + base + '12 ' + base.slice(0, 20);
+  const expected = base.slice(0, 19) + ' R12 [REDACTED]';
+  assert.equal(scrubText(input, { stored, autocloak: 'off', egress: true }).text, expected);
+  const stream = createProxyResponseScrubber(stored);
+  for (const byte of Buffer.from(input)) stream.write(Buffer.from([byte]));
+  stream.end();
+  const chunks = [];
+  for await (const chunk of stream) chunks.push(chunk);
+  assert.equal(Buffer.concat(chunks).toString(), expected);
+  assert.equal(storedPrefix('sk-proj-' + 'a'.repeat(35)), '');
+  assert.deepEqual(egressForms('a'.repeat(513)), []);
+  stored.clear();
+  assert.equal(scrubText(input, { stored, autocloak: 'off', egress: true }).text, input);
+});
+}
