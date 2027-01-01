@@ -9,6 +9,7 @@ const { pruneExpired } = require('../../cloak-core/expiring');
 const NEXT = require('../http/next');
 
 function createShieldReveal({
+  consumerAccess,
   sendJson, reveal, shieldRunningNow, confirmation, logger,
   confirmAckPeerVerdict, historyStore,
   systemCardMode, settleKeySeekIdentity, strikeKeySeeker, peerIdentity, dialogProofState,
@@ -59,6 +60,9 @@ function createShieldReveal({
       try { payload = JSON.parse(rb.buffer.toString('utf8')); } catch { return sendJson(res, 400, { error: 'invalid_json' }); }
       if (typeof payload?.granted !== 'boolean' || typeof payload?.reqId !== 'string') return sendJson(res, 400, { error: 'invalid_ack' });
       const kind = confirmation.answer(payload.reqId, payload.granted, payload.outcome);
+      if (kind === 'consumer-unlock' && !consumerAccess.complete(payload.reqId, payload.granted)) {
+        return sendJson(res, 503, { error: 'lock_save_failed' });
+      }
       if (kind) {
         if (payload.granted) {
           logger.security('confirm-granted', { kind });
@@ -87,6 +91,7 @@ function createShieldReveal({
       }
       const challenge = crypto.randomBytes(16).toString('hex');
       const asker = await peerIdentity(req, { fresh: true });
+      if (ctx.consumerLocks.blocks(registry.get(cp.credId))) return sendJson(res, 423, { error: 'consumer_locked' });
       dialogProofState.challenges.set(challenge, {
         credId: cp.credId, pid: asker && asker.pid ? asker.pid : null, expiresAt: Date.now() + ATTESTATION_TTL_MS,
       });
@@ -130,6 +135,7 @@ function createShieldReveal({
             hint: verdict.hint || 'Dialog approvals are reported by the CredLoop Shield process itself, not by a token holder.',
           });
         }
+        if (dialogProofState.challenges.get(dp.proof) !== ch) return sendJson(res, 403, { error: 'dialog_proof_invalid' });
         dialogProofState.challenges.delete(dp.proof);
         pruneExpired(dialogProofState.usedProofs, (at) => at);
         dialogProofState.usedProofs.set(dp.proof, Date.now() + ATTESTATION_TTL_MS);
@@ -195,6 +201,7 @@ function createShieldReveal({
           typeof sp?.grant !== 'string' || !/^[0-9a-f]{32}$/.test(sp.grant)) {
         return sendJson(res, 400, { error: 'invalid_confirm_request' });
       }
+      if (ctx.consumerLocks.blocks(registry.get(sp.credId))) return sendJson(res, 423, { error: 'consumer_locked' });
       for (const [key, pc] of pendingConfirms) {
         if (pc.credId === sp.credId && !pc.consumed && Date.now() <= pc.expiresAt) {
           return sendJson(res, 503, { error: 'confirm_busy' });
@@ -312,6 +319,7 @@ function createShieldReveal({
       let rec = null;
       try { rec = registry.get(id); } catch {  }
       if (rec && rec.decoy) fireDecoyHit('reveal', id);
+      if (ctx.consumerLocks.blocks(rec)) return sendJson(res, 423, { error: 'consumer_locked' });
       // protection core step 4: a real key
       // never crosses TCP to page/shield scopes. over the pipe it needs BOTH the client grant
       // AND the service-issued attestation for this id. fail closed: an unknown record gets

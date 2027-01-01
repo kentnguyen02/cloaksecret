@@ -79,6 +79,10 @@ const createComposerVaultReveal = ({
       toast('Reveal failed — the CredLoop service is unreachable.', 'err');
       return null;
     }
+    if (res.status === 423) {
+      toast('Unlock the app using this key before revealing it.', 'warn');
+      return null;
+    }
     if (res.status === 403 && res.body?.error === 'reveal_requires_shield') {
       toast(`Reveal needs the CredLoop Shield running (tray-confirm mode). ${res.body.hint || ''}`.trim(), 'err');
       return null;

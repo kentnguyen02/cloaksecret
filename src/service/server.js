@@ -370,7 +370,7 @@ async function startService(options = {}) {
   const {
     keyIdSecret, probeToken, reveal, dialogProofState, ATTESTATION_TTL_MS, attestations, mintRevealFor,
     pendingConfirms, CONFIRM_CARD_TTL_MS, confirmWaiters, revealModePath, revealTake, REVEAL_PASS_MAX,
-    consumeAttestation, consumeRevealGrant,
+    consumeAttestation, consumeRevealGrant, cancelReveal,
   } = createShieldGrants({
     dir, options, systemCardMode, logger,
   });
@@ -519,6 +519,10 @@ async function startService(options = {}) {
     setLlmEnvGate(null);
   }
 
+  ctx.consumerLocks = require('../cloak-core/consumerLock').consumerLock(dir);
+  const consumerAccess = require('./shield/consumerLocks').createConsumerLocks({
+    ctx, confirmation, shieldConnectedNow, sendJson, broadcastScanChanged, cancelReveal,
+  });
   const { countLeaks, handleChat, isUnresolvedOnly, assertPublicDestination, resolveUpstreamBinding, handleProxy } = createProxyHandlers({
     options, demo, modelPort, modelBackendUrl, providerPort, ctx, identity, historyStore, logger,
     syncSecrets, secretsById, probeToken, registry, retiredDecoyValues, fireDecoyHit, recordForRawKey,
@@ -565,6 +569,7 @@ async function startService(options = {}) {
 
   const { brokerTicketValid, mintBrokerTicket } = createTransportTickets();
   const routes = [
+    consumerAccess.route,
     createConnectionsRestore({
       sendJson, connectionState, ctx, broadcastScanChanged, historyStore,
     }),
@@ -575,6 +580,7 @@ async function startService(options = {}) {
       fireDecoyHit, historyStore,
     }),
     createShieldReveal({
+      consumerAccess,
       sendJson, reveal, shieldRunningNow, confirmation, logger,
       confirmAckPeerVerdict, historyStore,
       systemCardMode, settleKeySeekIdentity, strikeKeySeeker, peerIdentity, dialogProofState,

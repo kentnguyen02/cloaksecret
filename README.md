@@ -7,8 +7,8 @@ Store your API keys once in an encrypted Vault on your PC. Give each supported A
 [Download](https://github.com/kentnguyen02/credloop/releases) · [Website](https://credloop.pages.dev/) · [Playground](#see-what-changes) · [Docs][reference]
 
 [![Windows tests](https://github.com/kentnguyen02/credloop/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/kentnguyen02/credloop/actions/workflows/test.yml)
-[![npm latest](https://badgen.net/npm/v/credloop/latest?label=npm%20latest&color=cb3837&v=0.2.40-beta.1)](https://www.npmjs.com/package/credloop?activeTab=versions)
-[![GitHub release](https://badgen.net/github/release/kentnguyen02/credloop/pre?label=release&color=2563eb&v=0.2.40-beta.1)](https://github.com/kentnguyen02/credloop/releases)
+[![npm latest](https://badgen.net/npm/v/credloop/latest?label=npm%20latest&color=cb3837&v=0.2.41-beta.1)](https://www.npmjs.com/package/credloop?activeTab=versions)
+[![GitHub release](https://badgen.net/github/release/kentnguyen02/credloop/pre?label=release&color=2563eb&v=0.2.41-beta.1)](https://github.com/kentnguyen02/credloop/releases)
 [![License GPL-3.0-only](https://badgen.net/badge/license/GPL-3.0-only/555)](https://github.com/kentnguyen02/credloop/blob/main/LICENSE)
 
 ![Playground simulation comparing an exposed key, a protected reference, a mismatched provider URL and the corrected pair](https://raw.githubusercontent.com/kentnguyen02/credloop/main/assets/credloop/playground.gif?preview=7a5bb2e48cf0)

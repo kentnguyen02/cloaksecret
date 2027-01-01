@@ -519,6 +519,62 @@ const createComposerVaultRows = ({
     }
   }
 
+  const changingLocks = new Set();
+  state.lockedApps = [];
+
+  function lockButton(app) {
+    const id = app.id;
+    const label = app.name || id;
+    if (state.scan?.lockedConsumers) state.lockedApps = state.scan.lockedConsumers;
+    const button = mkBtn('', 'consumer-lock', async event => {
+      event.stopPropagation();
+      if (changingLocks.has(id)) return;
+      changingLocks.add(id);
+      paint(button);
+      const action = state.lockedApps.includes(id) ? 'unlock' : 'lock';
+      try {
+        const path = '/admin/consumer-locks';
+        let result = await api(path + '/' + encodeURIComponent(id) + '/' + action, { method: 'POST', headers: authHeaders() });
+        if (result.status === 202) {
+          toast('Confirm in CredLoop Shield to unlock ' + label + '.', 'warn');
+          while (result.ok && result.body?.pending?.includes(id)) {
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            result = await api(path, { headers: authHeaders() });
+          }
+        }
+        if (!result.ok || !Array.isArray(result.body?.locked)) {
+          const error = result.body?.error;
+          toast(error === 'shield_not_connected' ? 'Start CredLoop Shield to unlock this app.'
+            : error === 'no_app_binding' ? 'No managed connection to lock for this app.'
+              : 'Could not confirm lock status. Rescan the Vault.', 'warn');
+          return;
+        }
+        const locked = result.body.locked.includes(id);
+        state.lockedApps = state.lockedApps.filter(other => other !== id);
+        if (locked) state.lockedApps.push(id);
+        if (state.scan) state.scan.lockedConsumers = state.lockedApps;
+        if (locked) resetInlineReveals();
+        toast(label + (locked ? ' is locked for new proxy calls. Direct keys are unaffected.' : ' is unlocked.'), locked ? 'warn' : 'ok');
+      } catch {
+        toast('Could not confirm lock status. Rescan the Vault.', 'warn');
+      } finally {
+        changingLocks.delete(id);
+        paint(document.querySelector('#dash-table tr[data-app="' + escSelector(id) + '"] .consumer-lock') || button);
+      }
+    });
+    function paint(el) {
+      const locked = state.lockedApps.includes(id);
+      const busy = changingLocks.has(id);
+      el.title = busy ? 'Waiting for confirmation' : (locked ? 'Unlock' : 'Lock') + ' CredLoop proxy access for ' + label;
+      el.setAttribute('aria-label', el.title);
+      el.setAttribute('aria-disabled', String(busy));
+      el.setAttribute('aria-pressed', String(locked));
+      el.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 ' + (locked ? '10 0v3' : '9 -3') + 'M12 15v2"/></svg>';
+    }
+    paint(button);
+    return button;
+  }
+
   function appRow(app) {
     const { keys } = acFacts(app);
     const real = keys.filter(isRealKey);
@@ -536,6 +592,7 @@ const createComposerVaultRows = ({
     name.className = 'app-name';
     name.textContent = app.name || app.id;
     lbl.append(ico, name);
+    if (real.some(k => k.bindingId) || (state.scan?.lockedConsumers || state.lockedApps)?.includes(app.id)) lbl.append(lockButton(app));
     tdApp.appendChild(lbl);
     tr.appendChild(tdApp);
     const tdKey = document.createElement('td');

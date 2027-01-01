@@ -43,7 +43,7 @@ function createForwarder({
     : 200;
   const mcpMemoMarkedAt = new Map();
 
-  async function handleProxyInner(req, res, url, trace, respond, startedAt) {
+  async function handleProxyInner(req, res, url, trace, respond, startedAt, attribution) {
     // WP3 (finding 1, owner B1 2026-12-07): any SDK carrier; a ref wins over a raw key.
     const authHeader = req.headers['authorization'] || '';
     const bearer = /^Bearer\s+(\S+)$/.exec(authHeader);
@@ -93,6 +93,9 @@ function createForwarder({
       }
     }
     // winner selection (owner B1 2026-12-07): 401 only when no carrier is valid.
+    const carriers = [];
+    const blocked = () => carriers.some(hit => ctx.consumerLocks.blocks(hit)) ||
+      (trace.caller.state === 'verified' && ctx.consumerLocks.has(trace.caller.appId));
     let record = null;
     let winner = null;
     let winnerIsRef = false;
@@ -110,6 +113,7 @@ function createForwarder({
           trace.bindingAppId = hit.bindings.find(b => b.id === hit.bindingId).appId;
           return respond(410, { error: 'binding_disconnected' });
         }
+        carriers.push(hit);
         if (record && record.id !== hit.id) {
           logger.security('proxy-ambiguous-reference', {});
           return respond(401, { error: 'ambiguous_reference' });
@@ -124,6 +128,7 @@ function createForwarder({
       for (const value of rawPool) {
         const hit = recordForRawKey(value);
         if (!hit) continue;
+        carriers.push(hit);
         if (record && record.id !== hit.id) {
           logger.security('proxy-ambiguous-reference', {});
           return respond(401, { error: 'ambiguous_reference' });
@@ -140,6 +145,11 @@ function createForwarder({
     trace.credentialId = record.id;
     if (!trace.probe && !res.destroyed) {
       trackPending(pendingByBinding, record.bindingId || record.id, res);
+    }
+    if (blocked()) {
+      trace.bindingId = record.bindingId;
+      trace.bindingAppId = record.bindings?.find(b => b.id === record.bindingId)?.appId;
+      return respond(423, { error: 'consumer_locked' });
     }
     let upstreamAbort;
     function abortInterrupted() {
@@ -360,6 +370,11 @@ function createForwarder({
 
     // spend cap + rate limit: per-reference policy (owner gap G3).
     const isProbe = timingSafeEqualStr(String(req.headers['x-cloak-probe'] || ''), probeToken);
+    // Last gate before spending quota and starting the dial. Existing streams finish.
+    if (ctx.consumerLocks.active()) {
+      await attribution;
+      if (blocked()) return respond(423, { error: 'consumer_locked' });
+    }
     const use = registry.checkAndRecordUse(record.id);
     if (!use.allowed) {
       logger.security('proxy-use-denied', { id: record.id.slice(0, 12), reason: use.reason, count: use.count });
