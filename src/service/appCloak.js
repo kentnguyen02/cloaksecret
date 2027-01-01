@@ -1052,6 +1052,7 @@ function createAppCloak({ ctx, historyStore, customProviders, resolveUpstreamBin
 
   function uncloakOneKey(args) {
     const { app, k, changes } = args;
+    if (ctx.consumerLocks?.has(app.id)) return { status: 'skipped', verified: false, error: 'consumer_locked' };
     if (k.serviceDuplicate) return { status: 'skipped', verified: false, error: 'service-read-only' };
     const rec = k.reference && registry.getByReference(k.reference);
     if (!matchesBinding(app, k, rec)) return { status: 'skipped', verified: false, error: 'binding-changed' };

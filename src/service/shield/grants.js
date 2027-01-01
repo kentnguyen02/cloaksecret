@@ -93,6 +93,25 @@ function createShieldGrants({
   const confirmWaiters = new Map();
   const CONFIRM_CARD_TTL_MS = 95000;
 
+  function cancelReveal(credId) {
+    attestations.delete(credId);
+    dialogProofState?.approvals.delete(credId);
+    for (const [key, item] of dialogProofState?.challenges || []) {
+      if (item.credId === credId) dialogProofState.challenges.delete(key);
+    }
+    for (const [key, grant] of revealGrants) if (grant.credId === credId) revealGrants.delete(key);
+    for (const [secret, card] of pendingConfirms) {
+      if (card.credId !== credId) continue;
+      pendingConfirms.delete(secret);
+      const waiter = confirmWaiters.get(secret);
+      if (waiter) {
+        clearTimeout(waiter.timer);
+        confirmWaiters.delete(secret);
+        waiter.resolve('cancelled');
+      }
+    }
+  }
+
   function mintRevealFor(credId, grant) {
     if (!/^cred_[0-9a-f]{24}$/.test(String(credId || '')) || !/^[0-9a-f]{32}$/.test(String(grant || ''))) return false;
     // a mint sweeps what already expired, so the maps stay bounded.
@@ -115,7 +134,7 @@ function createShieldGrants({
   return {
     keyIdSecret, probeToken, reveal, dialogProofState, ATTESTATION_TTL_MS, attestations, mintRevealFor,
     pendingConfirms, CONFIRM_CARD_TTL_MS, confirmWaiters, revealModePath, revealTake, REVEAL_PASS_MAX,
-    consumeAttestation, consumeRevealGrant,
+    consumeAttestation, consumeRevealGrant, cancelReveal,
   };
 }
 

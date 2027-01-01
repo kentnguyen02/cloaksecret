@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 const PENDING_MS = 10 * 60 * 1000;
 const GRANT_MS = 60000;
 
-// Scope comes from the service only. Current dashboard operations are global.
+// Scope comes from the service only. Unscoped operations use the global slot.
 function createApprovals(enqueue, remove) {
   const pending = new Map();
   const grants = new Map();
@@ -87,7 +87,12 @@ function createApprovals(enqueue, remove) {
     };
   }
 
-  return { issue, answer, consume, cancel, state, expire };
+  function isPending(scope, kind) {
+    expire();
+    return pending.get(scope)?.kind === kind;
+  }
+
+  return { issue, answer, consume, cancel, state, expire, isPending };
 }
 
 module.exports = { createApprovals };

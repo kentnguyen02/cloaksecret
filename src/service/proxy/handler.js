@@ -184,8 +184,9 @@ function createProxyHandlers({
     };
     res.once('finish', persist);
     res.once('close', persist);
+    let attribution;
     if (!probe) {
-      captureCaller(req.socket, getCallerApps()).then(caller => {
+      attribution = captureCaller(req.socket, getCallerApps()).then(caller => {
         trace.caller = caller;
         if (recordId) historyStore.append({ kind: 'caller-enrichment', event: { targetEventId: recordId, requestId: trace.requestId, caller } });
       }).catch(() => {});
@@ -198,7 +199,7 @@ function createProxyHandlers({
       return sendJson(res, status, obj);
     };
     try {
-      return await handleProxyInner(req, res, url, trace, respond, startedAt);
+      return await handleProxyInner(req, res, url, trace, respond, startedAt, attribution);
     } catch (e) {
       historyStore.append({ kind: 'internal-error', err: { where: 'handleProxy', message: String(e?.message || e).slice(0, 200) } });
       if (trace.status === null) trace.status = 500;

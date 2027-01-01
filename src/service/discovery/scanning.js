@@ -149,7 +149,7 @@ function createDiscoveryScanning({
       if (call.at) connectedBindings[key.bindingId] = call.at;
       if (call.firstCall) firstCalls[key.bindingId] = call.firstCall;
     }
-    return { ...scan, connectedBindings, firstCalls };
+    return { ...scan, connectedBindings, firstCalls, lockedConsumers: ctx.consumerLocks.list() };
   }
 
   function keyRows(scan) {
