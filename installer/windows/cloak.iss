@@ -8,6 +8,7 @@
 [Setup]
 AppId=Cloak.LocalDashboard
 AppName=CredLoop
+SetupIconFile={#Payload}\assets\cloak-shield.ico
 AppVersion={#Version}
 DefaultDirName={autopf}\Cloak
 DisableDirPage=yes
