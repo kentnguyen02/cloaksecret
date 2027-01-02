@@ -1,0 +1,73 @@
+name: CredLoop community
+on:
+  pull_request_target:
+    types: [opened]
+    branches: [main]
+  issues:
+    types: [opened, labeled, closed]
+  release:
+    types: [published]
+  # The default workflow token does not trigger release events.
+  workflow_run:
+    workflows: [Stage npm beta]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  welcome:
+    if: github.repository == 'kentnguyen02/credloop' && github.event_name == 'pull_request_target'
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: read
+    concurrency: welcome-${{ github.event.pull_request.number }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - run: node scripts/community.cjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  issue:
+    if: >-
+      github.repository == 'kentnguyen02/credloop' && github.event_name == 'issues' &&
+      (github.event.action == 'closed' || github.event.label.name == 'integration' ||
+       contains(github.event.issue.labels.*.name, 'integration'))
+    permissions:
+      contents: read
+      issues: write
+    concurrency: issue-community-${{ github.event.issue.number }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - run: node scripts/community.cjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  announce:
+    if: >-
+      github.repository == 'kentnguyen02/credloop' &&
+      (github.event_name == 'release' || github.event_name == 'workflow_run')
+    permissions:
+      contents: read
+      discussions: write
+    concurrency: announce-community
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - run: node scripts/community.cjs
+        env:
+          GH_TOKEN: ${{ github.token }}

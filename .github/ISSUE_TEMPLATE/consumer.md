@@ -1,5 +1,6 @@
 ---
 name: App support
+labels: integration
 about: Request support for an AI app
 ---
 
