@@ -100,9 +100,18 @@ function Assert-Deployment {
   }
 }
 
+function Repair-MissingMcpPair {
+  $dir = Split-Path -Parent $modeFile
+  foreach ($name in 'gates\mcp-token.json','mcp-token.json') {
+    if (Test-Path -LiteralPath (Join-Path $dir $name) -PathType Leaf) { return }
+  }
+  & (Join-Path $payload 'scripts\repair-shield-pairing.ps1') -McpOnly
+}
+
 function Update-Cloak {
   Assert-Owner
   Wait-Health $true
+  Repair-MissingMcpPair
   $restartShield = Test-ShieldRunning
   $entries = $deploymentFiles
   $rollback = Join-Path $runtime ('rollback-' + [guid]::NewGuid().ToString('N'))
@@ -216,6 +225,7 @@ function Install-Cloak {
   try {
     Register-Install
     Initialize-Isolation
+    Repair-MissingMcpPair
     Assert-Deployment
     Wait-Health $true
     Start-CloakShield

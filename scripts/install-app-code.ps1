@@ -197,8 +197,9 @@ Invoke-Native icacls @($deployStampPath, '/grant', '*S-1-5-32-545:R') "grant Use
 $updaterDir = Join-Path (Split-Path -Parent $AppDir) 'updater'
 $stagedSelf = Join-Path $updaterDir 'install-app-code.ps1'
 # The update runner and the path resolver it dot-sources (audit 2026-11-28 A2): staged beside
-# the payload so the elevated step executes locked files only. Same pin record, three hashes.
+# the payload so the elevated step executes locked files only. Same pin record, four hashes.
 $stagedRunner = Join-Path $updaterDir 'restart-shield.ps1'
+$stagedRepair = Join-Path $updaterDir 'repair-shield-pairing.ps1'
 $stagedPaths = Join-Path $updaterDir 'cloak-paths.ps1'
 $pinPath = Join-Path (Split-Path -Parent $AppDir) 'update-payload-pin.json'
 if ([string]::Equals($PSCommandPath, $stagedSelf, [System.StringComparison]::OrdinalIgnoreCase)) {
@@ -219,8 +220,11 @@ if ([string]::Equals($PSCommandPath, $stagedSelf, [System.StringComparison]::Ord
   Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'restart-shield.ps1') -Destination $stagedRunner -Force
   Remove-Item -LiteralPath $stagedPaths -Force -ErrorAction SilentlyContinue
   Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'cloak-paths.ps1') -Destination $stagedPaths -Force
+  if (Test-Path -LiteralPath $stagedRepair) { Remove-Item -LiteralPath $stagedRepair -Force -ErrorAction Stop }
+  Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'repair-shield-pairing.ps1') -Destination $stagedRepair -ErrorAction Stop
   Remove-Item -LiteralPath $pinPath -Force -ErrorAction SilentlyContinue
-  @{ payload = $stagedSelf; sha256 = (Get-FileHash -LiteralPath $stagedSelf -Algorithm SHA256).Hash
+  @{ repairSha256 = (Get-FileHash -LiteralPath $stagedRepair -Algorithm SHA256).Hash
+     payload = $stagedSelf; sha256 = (Get-FileHash -LiteralPath $stagedSelf -Algorithm SHA256).Hash
      runner = $stagedRunner; runnerSha256 = (Get-FileHash -LiteralPath $stagedRunner -Algorithm SHA256).Hash
      paths = $stagedPaths; pathsSha256 = (Get-FileHash -LiteralPath $stagedPaths -Algorithm SHA256).Hash
      recordedAt = (Get-Date).ToUniversalTime().ToString('o') } |

@@ -9,8 +9,8 @@ Free · Open source · Local-first · Windows beta
 [Download](https://github.com/kentnguyen02/credloop/releases) · [Try the Playground](https://credloop.pages.dev/#playground) · [Watch the demo](https://credloop.pages.dev/videos/introducing-credloop/) · [Documentation][reference]
 
 [![Windows tests](https://github.com/kentnguyen02/credloop/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/kentnguyen02/credloop/actions/workflows/test.yml)
-[![npm latest](https://badgen.net/npm/v/credloop/latest?label=npm%20latest&color=cb3837&v=0.2.43-beta.1)](https://www.npmjs.com/package/credloop?activeTab=versions)
-[![GitHub release](https://badgen.net/github/release/kentnguyen02/credloop/pre?label=release&color=2563eb&v=0.2.43-beta.1)](https://github.com/kentnguyen02/credloop/releases)
+[![npm latest](https://badgen.net/npm/v/credloop/latest?label=npm%20latest&color=cb3837&v=0.2.44-beta.1)](https://www.npmjs.com/package/credloop?activeTab=versions)
+[![GitHub release](https://badgen.net/github/release/kentnguyen02/credloop/pre?label=release&color=2563eb&v=0.2.44-beta.1)](https://github.com/kentnguyen02/credloop/releases)
 [![License GPL-3.0-only](https://badgen.net/badge/license/GPL-3.0-only/555)](https://github.com/kentnguyen02/credloop/blob/main/LICENSE)
 
 ![CredLoop dashboard in a clean demo profile, with key setup on the left and protection status on the right](https://raw.githubusercontent.com/kentnguyen02/credloop/main/assets/credloop/dashboard.png?preview=c80423aa0c86)

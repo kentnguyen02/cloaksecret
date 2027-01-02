@@ -4,6 +4,7 @@ $ast = [Management.Automation.Language.Parser]::ParseFile($source,[ref]$null,[re
 $fn = $ast.Find({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Update-Cloak'}, $true)
 . ([scriptblock]::Create($fn.Extent.Text))
 function Assert-Owner {}
+function Repair-MissingMcpPair { $state.checked = $true }
 function Assert-Deployment {}
 function Stop-CloakTasks { $state.running = $false }
 function Start-ScheduledTask { param($TaskName,$TaskPath) $state.running = $true }
@@ -35,6 +36,7 @@ if (`$fault -eq 'deploy') { throw 'deploy' }
 "@ | Set-Content "$payload\scripts\install-app-code.ps1"
   $failure = ''
   try { Update-Cloak } catch { $failure = $_.Exception.Message }
+  if (!$state.checked) { throw 'Update skipped MCP check' }
   $expected = if ($fault -in 'none','off') {'new'} else {'old'}
   if (($fault -in 'none','off' -and $failure) -or ($fault -notin 'none','off' -and $failure -ne $fault)) { throw "Unexpected failure $failure" }
   if (($expected -eq 'new' -and $state.shortcut -ne $payload) -or
@@ -57,7 +59,7 @@ function Start-CloakShield { if ($fault -eq 'shield') { throw 'shield' } }
 foreach ($fault in 'none','setup','health','shield') {
   $state = @{running=$false;registered=$false}
   $failure = ''
-  try { Install-Cloak } catch { $failure = $_.Exception.Message }
+  try { Install-Cloak; if (!$state.checked) { throw 'Install skipped MCP check' } } catch { $failure = $_.Exception.Message }
   if (($fault -eq 'none' -and $failure) -or ($fault -ne 'none' -and $failure -ne $fault)) { throw "Unexpected failure $failure" }
   if ($state.running -ne ($fault -eq 'none') -or $state.registered -ne $state.running) { throw "Partial setup after $fault" }
   if (($fault -eq 'none' -and $state.shortcut -ne $payload) -or
@@ -121,3 +123,34 @@ if ($state.shortcutMode) { throw 'Failed-install cleanup touched the shortcut' }
 Clear-Installation -RemoveRuntime
 if ($state.shortcutMode -ne '-RemoveShortcut') { throw 'Uninstall did not remove the shortcut' }
 Write-Output 'PASS uninstall shortcut cleanup'
+
+# Exercise the actual repair and DPAPI wrapping on synthetic data only.
+Add-Type -AssemblyName System.Security
+$repair = Join-Path $PSScriptRoot '..\..\scripts\repair-shield-pairing.ps1'
+$tree = [Management.Automation.Language.Parser]::ParseFile($repair,[ref]$null,[ref]$null)
+foreach ($name in 'Restore-McpPair','Write-NewPairFile') {
+  $body = $tree.Find({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name}, $true)
+  . ([scriptblock]::Create($body.Extent.Text))
+}
+$fixture = Join-Path ([IO.Path]::GetTempPath()) ('credloop-pair-' + [guid]::NewGuid())
+$fakeVault = Join-Path $fixture 'vault'
+$profileDir = Join-Path $fixture 'user'
+New-Item -ItemType Directory -Path "$fakeVault\gates","$profileDir\gates" | Out-Null
+$target = Join-Path $profileDir 'mcp-token.json'
+Set-Content "$fakeVault\mcp.token" ('a' * 64)
+foreach ($digit in 'a','b') {
+  if ($digit -eq 'b') { Set-Content "$fakeVault\gates\mcp.token" ('b' * 64) }
+  Restore-McpPair $fakeVault $profileDir
+  $pair = Get-Content -Raw $target | ConvertFrom-Json
+  $bytes = [Security.Cryptography.ProtectedData]::Unprotect([Convert]::FromBase64String($pair.payload),$null,'CurrentUser')
+  if ($pair.format -ne 'dpapi-v1' -or [Text.Encoding]::UTF8.GetString($bytes) -cne ($digit * 64)) { throw 'Wrong MCP pairing' }
+  Restore-McpPair $fakeVault $profileDir
+  if ((Get-Content -Raw $target | ConvertFrom-Json).payload -cne $pair.payload) { throw 'Existing pairing overwritten' }
+  Remove-Item -LiteralPath $target
+}
+Set-Content "$fakeVault\gates\mcp.token" 'invalid'
+try { Restore-McpPair $fakeVault $profileDir; throw 'Accepted invalid token' } catch { if ($_.Exception.Message -ne 'Invalid MCP pairing data.') { throw } }
+Set-Content "$profileDir\gates\mcp-token.json" 'existing'
+Restore-McpPair $fakeVault $profileDir
+if (Test-Path $target) { throw 'Unexpected duplicate pairing' }
+Write-Output 'PASS MCP repair, modern and legacy paths, DPAPI, invalid input and non-overwrite'

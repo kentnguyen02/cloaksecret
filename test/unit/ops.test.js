@@ -853,6 +853,32 @@ const os = require('node:os');
 const path = require('node:path');
 const { runDoctor } = require('../../src/service/doctor');
 
+test('doctor: optional MCP versus missing registered or previously paired MCP', async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'doctor-pair-'));
+  try {
+    const mode = { mode: 'isolated', serviceUrl: 'http://127.0.0.1:1' };
+    const save = () => fs.writeFileSync(path.join(home, 'mode.json'), JSON.stringify(mode));
+    save();
+    const status = async () => (await runDoctor({ dataDir: home, home, platform: 'win32',
+      env: {}, live: false, detectWsl: () => false, mcpExposure: [] })).checks.find(c => c.id === 'mcp-token').status;
+    assert.equal(await status(), 'info');
+    fs.writeFileSync(path.join(home, '.claude.json'), '{"mcpServers":{"cloak":{}}}');
+    assert.equal(await status(), 'fail');
+    fs.unlinkSync(path.join(home, '.claude.json'));
+    fs.mkdirSync(path.join(home, '.codex'));
+    const config = path.join(home, '.codex/config.toml');
+    fs.writeFileSync(config, '[mcp_servers.credloop]');
+    assert.equal(await status(), 'fail');
+    fs.writeFileSync(config, '# [mcp_servers.cloak]');
+    assert.equal(await status(), 'info');
+    mode.mcpPaired = true;
+    save();
+    assert.equal(await status(), 'fail');
+    fs.writeFileSync(path.join(home, 'mcp-token.json'), '{}');
+    assert.equal(await status(), 'ok');
+  } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});
+
 test('doctor: component tokens under gates/ are found, a healthy isolated install is not failed', async () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cloak-doctor-gates-'));
   try {

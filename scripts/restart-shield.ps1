@@ -456,6 +456,12 @@ try {
   if (-not `$pin -or `$pin.sha256 -ne `$stagedHash) {
     throw "REFUSED: staged payload hash mismatch at `$staged - the payload no longer matches its recorded hash, so it was not executed. Click CredLoop update again to re-stage it."
   }
+  `$repair = Join-Path (Split-Path -Parent `$staged) 'repair-shield-pairing.ps1'
+  if (!`$pin.repairSha256 -or !(Test-Path -LiteralPath `$repair -PathType Leaf) -or
+      (Get-FileHash -LiteralPath `$repair -Algorithm SHA256).Hash -ne `$pin.repairSha256) {
+    throw 'REFUSED: missing or mismatched MCP repair helper.'
+  }
+  & `$repair -McpOnly
   Save-PreviousBuild | Out-Null
   if (-not (Test-Path -LiteralPath `$appDirPath)) { throw 'No previous app to update. Install CredLoop first.' }
   "STEP install after `$(`$sw.Elapsed.TotalSeconds.ToString('0.0'))s `$(Get-Date -Format o)" | Add-Content -LiteralPath `$log
@@ -549,6 +555,8 @@ try {
   # (found by the owner on the first update, 2026-11-29). The elevated step now stages what is
   # missing from the repo ONCE, then runs the locked copy exactly as before.
   $bootstrap = @'
+# Windows PowerShell must load its own hashing module even when launched from pwsh.
+$env:PSModulePath = "$PSHOME\Modules"
 $ErrorActionPreference = 'Stop'
 $exitCodePath = '__EXITFILE__'
 $code = 1
@@ -569,7 +577,7 @@ try {
   $pin = Get-Content -Raw -LiteralPath $pinPath | ConvertFrom-Json
   $repoScripts = Join-Path $repo 'scripts'
   $same = $true
-  foreach ($name in @('restart-shield.ps1', 'install-app-code.ps1', 'cloak-paths.ps1')) {
+  foreach ($name in @('restart-shield.ps1', 'install-app-code.ps1', 'cloak-paths.ps1', 'repair-shield-pairing.ps1')) {
     $stagedFile = Join-Path $upd $name
     $repoFile = Join-Path $repoScripts $name
     if (-not (Test-Path -LiteralPath $stagedFile) -or -not (Test-Path -LiteralPath $repoFile)) {
@@ -581,16 +589,18 @@ try {
       break
     }
   }
-  if ($same -and $pin.runnerSha256 -and $pin.sha256) { $needStage = $false }
+  if ($same -and $pin.runnerSha256 -and $pin.sha256 -and $pin.repairSha256) { $needStage = $false }
 } catch { }
 if ($needStage) {
   New-Item -ItemType Directory -Force -Path $upd | Out-Null
-  foreach ($name in @('install-app-code.ps1', 'restart-shield.ps1', 'cloak-paths.ps1')) {
+  foreach ($name in @('install-app-code.ps1', 'restart-shield.ps1', 'cloak-paths.ps1', 'repair-shield-pairing.ps1')) {
     Copy-Item -LiteralPath (Join-Path $repo (Join-Path 'scripts' $name)) -Destination (Join-Path $upd $name) -Force
   }
   $payload = Join-Path $upd 'install-app-code.ps1'
   $pathsFile = Join-Path $upd 'cloak-paths.ps1'
-  @{ payload = $payload; sha256 = (Get-FileHash -LiteralPath $payload -Algorithm SHA256).Hash
+  $repairFile = Join-Path $upd 'repair-shield-pairing.ps1'
+  @{ repairSha256 = (Get-FileHash -LiteralPath $repairFile -Algorithm SHA256).Hash
+     payload = $payload; sha256 = (Get-FileHash -LiteralPath $payload -Algorithm SHA256).Hash
      runner = $runner; runnerSha256 = (Get-FileHash -LiteralPath $runner -Algorithm SHA256).Hash
      paths = $pathsFile; pathsSha256 = (Get-FileHash -LiteralPath $pathsFile -Algorithm SHA256).Hash
      recordedAt = (Get-Date).ToUniversalTime().ToString('o') } |

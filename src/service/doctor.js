@@ -148,6 +148,27 @@ function checkPort(port) {
 // API-key rows (the server process reads its env directly; a cloak reference would 401). The
 // doctor's mcp-keys check is their honest visibility surface: real plaintext exposure is named,
 // vault references inside MCP blocks are deliberate pointers and are not exposure.
+function hasMcpRegistration(home, appData) {
+  const files = [path.join(home, '.claude.json'), path.join(home, '.cursor', 'mcp.json'),
+    path.join(appData || path.join(home, 'AppData', 'Roaming'), 'Claude', 'claude_desktop_config.json'),
+    path.join(home, '.codex', 'config.toml')];
+  let unknown = false;
+  for (const file of files) {
+    try {
+      const stat = fs.lstatSync(file);
+      if (!stat.isFile() || stat.size > 8388608) { unknown = true; continue; }
+      const text = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+      if (file.endsWith('.toml')) {
+        if (/^\s*\[\s*mcp_servers\s*\.\s*["']?(?:cloak|credloop)["']?\s*[.\]]/m.test(text)) return true;
+      } else {
+        const servers = JSON.parse(text).mcpServers;
+        if (servers?.cloak || servers?.credloop) return true;
+      }
+    } catch (e) { if (e.code !== 'ENOENT') unknown = true; }
+  }
+  return unknown ? null : false;
+}
+
 function checkMcpKeys(opts = {}) {
   let exposure = opts.mcpExposure;
   if (!Array.isArray(exposure)) {
@@ -403,8 +424,17 @@ async function runDoctor(opts = {}) {
       checks.push(check('shield-token', shieldTok ? 'ok' : 'fail',
         `Shield component token (${shieldTok || 'gates/shield-token.json'})`));
       const mcpTok = tokenAt(['gates/mcp-token.json', 'mcp-token.json']);
-      checks.push(check('mcp-token', mcpTok ? 'ok' : 'fail',
-        `MCP component token (${mcpTok || 'gates/mcp-token.json'})`));
+      if (mcpTok) {
+        checks.push(check('mcp-token', 'ok', 'MCP component token (' + mcpTok + ')'));
+      } else {
+        const expected = marker.mcpPaired === true || hasMcpRegistration(opts.home || os.homedir(),
+          opts.home ? null : (opts.env || process.env).APPDATA);
+        checks.push(check('mcp-token', expected ? 'fail' : expected === null ? 'warn' : 'info',
+          expected ? 'MCP component token missing for configured pairing' :
+            expected === null ? 'MCP token missing, registration could not be verified' :
+              'Optional MCP token absent, no CredLoop registration detected in supported configs',
+          'If using MCP, run scripts/repair-shield-pairing.ps1 -McpOnly as the original Windows owner (administrator).'));
+      }
       checks.push(...checkMcpKeys(opts));
       checks.push(...checkSurfaceManifest(dataDir, opts.home || os.homedir(), platform, marker.vaultDir || null));
       checks.push(...checkWsl2(platform, opts.detectWsl));

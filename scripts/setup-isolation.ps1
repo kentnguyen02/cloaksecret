@@ -155,7 +155,7 @@ $wrappedM = [System.Security.Cryptography.ProtectedData]::Protect($toWrapM, $nul
 @{ format = 'dpapi-v1'; payload = [Convert]::ToBase64String($wrappedM) } |
   ConvertTo-Json | Set-Content -Path (Join-Path $userDir 'mcp-token.json') -NoNewline
 Remove-Item (Join-Path $userDir 'client-token.json') -Force -ErrorAction SilentlyContinue
-@{ mode = 'isolated'; serviceUrl = "http://127.0.0.1:$Port"; vaultDir = $vaultDir; isolatedAt = (Get-Date).ToString('o') } |
+@{ mode = 'isolated'; mcpPaired = $true; serviceUrl = "http://127.0.0.1:$Port"; vaultDir = $vaultDir; isolatedAt = (Get-Date).ToString('o') } |
   ConvertTo-Json | Set-Content -Path (Join-Path $userDir 'mode.json') -NoNewline
 # S3 (audit 2026-11-06): record the OWNER profile inside the SYSTEM-only vault dir. The
 # SYSTEM service cannot derive the interactive user itself; with this record the app scan
@@ -333,9 +333,9 @@ if ($migrationVerified) {
   if (Test-Path -LiteralPath $bak) { $bak += '.' + [guid]::NewGuid().ToString('N') }
   Rename-Item -LiteralPath $userDir -NewName (Split-Path -Leaf $bak)
   New-Item -ItemType Directory -Force -Path $userDir | Out-Null
-  Copy-Item (Join-Path $bak 'shield-token.json') $userDir -Force -ErrorAction SilentlyContinue
-  Copy-Item (Join-Path $bak 'mcp-token.json') $userDir -Force -ErrorAction SilentlyContinue
-  Copy-Item (Join-Path $bak 'mode.json') $userDir -Force -ErrorAction SilentlyContinue
+  Copy-Item (Join-Path $bak 'shield-token.json') $userDir -Force -ErrorAction Stop
+  Copy-Item (Join-Path $bak 'mcp-token.json') $userDir -Force -ErrorAction Stop
+  Copy-Item (Join-Path $bak 'mode.json') $userDir -Force -ErrorAction Stop
   # The windowless Shield launcher lives in the swept dir and the CloakShield task points
   # AT it - restore it or the Shield dies at the next logon (audit 2026-11-20).
   Copy-Item (Join-Path $bak 'shield-launch.vbs') $userDir -Force -ErrorAction SilentlyContinue

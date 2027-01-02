@@ -525,6 +525,35 @@ function generatedUpdateScript() {
   return res.stdout;
 }
 
+test('tray update verifies the staged MCP helper before replacing the app',
+  { skip: process.platform !== 'win32' && 'Windows-only' }, () => {
+    const inner = generatedUpdateScript();
+    const start = inner.indexOf('$repair = Join-Path');
+    const end = inner.indexOf('Save-PreviousBuild | Out-Null', start);
+    assert.ok(start >= 0 && end > start && end < inner.indexOf('& $staged -Repo'));
+    const harness = [
+      "$ErrorActionPreference = 'Stop'",
+      '$env:PSModulePath = "$PSHOME\\Modules"',
+      "$root = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())",
+      "New-Item -ItemType Directory -Path $root | Out-Null",
+      "$staged = Join-Path $root 'install-app-code.ps1'",
+      "$file = Join-Path $root 'repair-shield-pairing.ps1'",
+      "Set-Content $file 'param([switch]$McpOnly) if (!$McpOnly) { throw 1 }; $global:count++'",
+      "$pin = @{repairSha256=(Get-FileHash $file).Hash}",
+      "$global:count = 0",
+      "function Run-Repair {", inner.slice(start, end), "}",
+      "Run-Repair",
+      "Add-Content $file '# changed'",
+      "try { Run-Repair; exit 2 } catch { if ($_.Exception.Message -notmatch 'REFUSED') { throw } }",
+      "if ($global:count -ne 1) { exit 3 }",
+      "Remove-Item -LiteralPath $file",
+      "Remove-Item -LiteralPath $root",
+    ].join('\n');
+    const res = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand',
+      Buffer.from(harness, 'utf16le').toString('base64')], { encoding: 'utf8', windowsHide: true, timeout: 30000 });
+    assert.equal(res.status, 0, res.stderr || res.error);
+  });
+
 test('update log timestamps are evaluated by the elevated process, not by the parent',
   { skip: process.platform !== 'win32' && 'Windows-only' }, () => {
     const inner = generatedUpdateScript();
@@ -588,7 +617,7 @@ test('one shared app-copy implementation; no production diagnostic logger', () =
   // runner kept an old installer in place, so a changed installer never shipped
   // (the pill kept answering no-installer).
   const launcher = read('scripts/restart-shield.ps1');
-  assert.match(launcher, /foreach \(\$name in @\('restart-shield\.ps1', 'install-app-code\.ps1', 'cloak-paths\.ps1'\)\)/,
+  assert.match(launcher, /foreach \(\$name in @\('restart-shield\.ps1', 'install-app-code\.ps1', 'cloak-paths\.ps1', 'repair-shield-pairing\.ps1'\)\)/,
     'staging compares every staged script');
   assert.match(launcher, /Clone|\$same = \$false/, 'one mismatched hash forces a re-stage');
   assert.match(shared, /foreach \(\$name in @\('bin', 'src', 'scripts', 'test-doubles'\)\) \{/, 'every copied dir is hash-verified');
