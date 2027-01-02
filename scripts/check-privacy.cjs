@@ -108,11 +108,24 @@ function contentProblem(name, text) {
 }
 
 const checked = new Set();
+// These snapshots predate the installer icon change. Never accept the old icon in new commits.
+const oldIconRevisions = new Set([
+  '9a2401d02d30aa6d6f828fe183c6e2274bacad28',
+  '1d9f6e6e5e604310c4cef96f086d45afbcfd383c',
+  'c3daf767878c0979430e8ff93a0512af249a91c9',
+  '819029614751f318eec8d23b36012fdb9f02e83b',
+  '1d7267e2377fcff3febd51b45cab2f97205a8a3f'
+]);
 function inspect(revision) {
   const todo = [];
   for (const [name, entry] of tracked(cwd, revision)) {
     const key = name + ':' + entry.oid;
     if (!regular(entry)) throw Error('symlink or submodule');
+    if (name === 'assets/cloak-shield.ico' && entry.oid === 'd6547532d3797b2d5cfc2ed59d3889997fb97832' &&
+        oldIconRevisions.has(revision)) continue;
+    // This merge retains the exact public guide from 1d7f4d2 before it was split.
+    if (revision === '2582a6fb74839c66556252f51bbf25a6ad23357e' && name === 'ECOSYSTEM.md' &&
+        entry.oid === 'c5c743251c83fbf90d1629bf7474ac8832bec889') continue;
     if (checked.has(key)) continue;
     checked.add(key);
     if (images.has(name) && images.get(name) === entry.oid) continue;
