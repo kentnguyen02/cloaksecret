@@ -4,14 +4,18 @@
 
 Store your API keys once in an encrypted Vault on your PC. Give each supported AI agent a reference it can use instead of a copy of the key.
 
-[Download](https://github.com/kentnguyen02/credloop/releases) · [Website](https://credloop.pages.dev/) · [Playground](#see-what-changes) · [Docs][reference]
+[Download](https://github.com/kentnguyen02/credloop/releases) Â· [Website](https://credloop.pages.dev/) Â· [Try the Playground](https://credloop.pages.dev/#playground) Â· [Watch the 28s intro](https://credloop.pages.dev/#intro) Â· [Supported apps](#supported-apps-and-providers) Â· [Docs][reference]
 
 [![Windows tests](https://github.com/kentnguyen02/credloop/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/kentnguyen02/credloop/actions/workflows/test.yml)
 [![npm latest](https://badgen.net/npm/v/credloop/latest?label=npm%20latest&color=cb3837&v=0.2.42-beta.1)](https://www.npmjs.com/package/credloop?activeTab=versions)
 [![GitHub release](https://badgen.net/github/release/kentnguyen02/credloop/pre?label=release&color=2563eb&v=0.2.42-beta.1)](https://github.com/kentnguyen02/credloop/releases)
 [![License GPL-3.0-only](https://badgen.net/badge/license/GPL-3.0-only/555)](https://github.com/kentnguyen02/credloop/blob/main/LICENSE)
 
-![Playground simulation comparing an exposed key, a protected reference, a mismatched provider URL and the corrected pair](https://raw.githubusercontent.com/kentnguyen02/credloop/main/assets/credloop/playground.gif?preview=7a5bb2e48cf0)
+[![Playground simulation comparing an exposed key, a protected reference, a mismatched provider URL and the corrected pair](https://raw.githubusercontent.com/kentnguyen02/credloop/main/assets/credloop/playground.gif?preview=7a5bb2e48cf0)](https://credloop.pages.dev/#playground)
+
+Try it in your browser with sample data. No installation or real API key required.
+
+MCP listings · [![CredLoop MCP quality and maintenance on Glama](https://glama.ai/mcp/servers/kentnguyen02/credloop/badges/score.svg)](https://glama.ai/mcp/servers/kentnguyen02/credloop) [![M8ven Score](https://m8ven.ai/badge/mcp/kentnguyen02/credloop)](https://m8ven.ai/mcp/kentnguyen02/credloop?s=readme) · [MCPRush](#mcp-directory-listings)
 
 ## Why CredLoop?
 
@@ -33,7 +37,7 @@ You rotate one API key. Now which agents still have the old one? CredLoop lets y
 
 If you installed `cloaksecret` globally, stop the service and run `npm uninstall -g cloaksecret` before installing `credloop`. Both packages provide the `cloak` command. Keep your Vault and existing references.
 
-[npm package](https://www.npmjs.com/package/credloop) · [Windows releases](https://github.com/kentnguyen02/credloop/releases)
+[npm package](https://www.npmjs.com/package/credloop) Â· [Windows releases](https://github.com/kentnguyen02/credloop/releases)
 
 Use Windows 11 x64 with Node.js 22 or 24. To install the published beta, run these commands in PowerShell.
 
@@ -96,7 +100,7 @@ Use the pair generated for your app. Reload it, check that the original key is g
 [How to protect API keys from AI agents](https://credloop.pages.dev/guides/protect-api-keys-from-ai-agents/)
 
 <details>
-<summary>OctaBind · The eight steps in the API key lifecycle</summary>
+<summary>OctaBind Â· The eight steps in the API key lifecycle</summary>
 
 1. **Discover**. Find a key in a supported app or enter one in Cloak Keys.
 2. **Classify**. Check whether the value is a secret or an existing reference.
@@ -113,6 +117,16 @@ Use the provider dashboard to revoke a real API key.
 </details>
 
 ## Supported apps and providers
+
+Start with **Discover Apps**. The available actions depend on the credentials and configuration CredLoop finds on your machine.
+
+| App | What to expect |
+| --- | --- |
+| Hermes, OpenCode | CredLoop can update supported provider configurations. Check the selected provider before applying a change. |
+| Claude Code, Codex CLI | Look for a compatible API key configuration. Signing in with an account alone gives CredLoop no provider key to replace. |
+| Claude Desktop, Antigravity | Account only. CredLoop leaves the sign-in session alone. |
+
+[App catalog](src/cloak-core/agentCatalog.js) Â· [Before and after configuration](#see-what-changes)
 
 | Tool | Coverage |
 | --- | --- |
@@ -135,8 +149,8 @@ Read the [limitations](https://github.com/kentnguyen02/credloop/blob/main/REFERE
 
 [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.kentnguyen02%2Fcredloop/versions/latest)
 
-[![M8ven Score](https://m8ven.ai/badge/mcp/kentnguyen02/credloop)](https://m8ven.ai/mcp/kentnguyen02/credloop?s=readme)
-[![CredLoop MCP quality and maintenance on Glama](https://glama.ai/mcp/servers/kentnguyen02/credloop/badges/score.svg)](https://glama.ai/mcp/servers/kentnguyen02/credloop)
+### MCP directory listings
+
 [![CredLoop MCP server](https://mcprush.com/badge/credloop-mcp/card.svg)](https://mcprush.com/to/credloop-mcp?ref=badge)
 
 <details>
@@ -203,9 +217,11 @@ Separate jobs check privacy, architecture, syntax, CSS, documentation, dependenc
 
 </details>
 
-[Developer reference][reference] · [Contributing][contributing] · [Changelog][changelog] · [Roadmap][roadmap]
+[Developer reference][reference] Â· [Contributing][contributing] Â· [Changelog][changelog] Â· [Roadmap][roadmap]
 
 ## Support CredLoop
+
+If CredLoop saved you a few trips to your clipboard, a star would mean a lot.
 
 **Found a bug in the beta?** [Open an issue](https://github.com/kentnguyen02/credloop/issues) or [contact the maintainer][support]. Report vulnerabilities through [private security reporting][security].
 
