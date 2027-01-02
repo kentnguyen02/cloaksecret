@@ -11,6 +11,8 @@ Store your API keys once in an encrypted Vault on your PC. Give each supported A
 [![GitHub release](https://badgen.net/github/release/kentnguyen02/credloop/pre?label=release&color=2563eb&v=0.2.42-beta.1)](https://github.com/kentnguyen02/credloop/releases)
 [![License GPL-3.0-only](https://badgen.net/badge/license/GPL-3.0-only/555)](https://github.com/kentnguyen02/credloop/blob/main/LICENSE)
 
+## Try CredLoop
+
 [![Playground simulation comparing an exposed key, a protected reference, a mismatched provider URL and the corrected pair](https://raw.githubusercontent.com/kentnguyen02/credloop/main/assets/credloop/playground.gif?preview=7a5bb2e48cf0)](https://credloop.pages.dev/#playground)
 
 Try it in your browser with sample data. No installation or real API key required.
