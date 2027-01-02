@@ -37,20 +37,24 @@ With CredLoop, you can see which apps use that key and choose which connections 
 
 - **Discover Apps** finds supported configurations for you to review before making changes.
 - **Clipboard Shield** can replace recognized keys with references when you copy them on Windows.
-- **Vault** encrypts stored keys under your Windows account and shows which apps use them.
+- **Vault** encrypts keys on your PC and shows which apps use them.
 - **[Optional MCP server](#run-the-mcp-server)** lets agents check references and install connections you approve in the dashboard.
 
 ## Quick start
 
 Use Windows 11 x64 with Node.js 22 or 24. [Check app support](#supported-apps-and-providers) before you install.
 
-### 1. Install CredLoop
+Choose one installation method per Windows profile. If you already have a global installation, check the [upgrade instructions][support] first.
 
-Choose one method per Windows profile.
+### Windows installer
 
-**Windows installer** · Download `CredLoop-Setup-x64.exe` and its matching SHA-256 file from [Releases](https://github.com/kentnguyen02/credloop/releases). The installer is unsigned. Verify the checksum before running it. Setup requires Node.js x64 in Program Files.
+Download `CredLoop-Setup-x64.exe` and its matching SHA-256 file from [Releases](https://github.com/kentnguyen02/credloop/releases). The installer is unsigned. Verify the checksum before running it. Setup requires Node.js x64 in Program Files.
 
-**npm** · In PowerShell, check your Node.js version and install the beta.
+After installation, open **CredLoop** from the Start menu and skip to [Connect your first app](#connect-your-first-app).
+
+### Install the beta with npm
+
+In PowerShell, check your Node.js version and install the beta.
 
 ```powershell
 node --version
@@ -66,7 +70,7 @@ credloop setup
 
 If the service is not already running, start it with `credloop`. Open the [local dashboard](http://127.0.0.1:8787/).
 
-### 2. Connect your first app
+### Connect your first app
 
 1. Open **Discover Apps** and review the detected configurations. Choose one app to start.
 2. On **Cloak Keys**, enter the key and check the provider endpoint against your provider's documentation.
@@ -137,6 +141,8 @@ Use the provider dashboard to revoke a real API key.
 
 </details>
 
+<a name="security-model-in-one-paragraph"></a>
+
 ## Security and privacy
 
 - **On disk** · CredLoop encrypts keys with AES-256-GCM and protects the master key with Windows DPAPI.
@@ -205,6 +211,8 @@ Which AI tool did you try to connect? Tell us the app version and the step where
 - **New to the project?** Pick a [good first issue](https://github.com/kentnguyen02/credloop/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or improve a setup guide.
 - **Know an agent well?** [Share a synthetic configuration or add an integration][agent-guide].
 - **Interested in testing or accessibility?** See [where help is needed](https://github.com/kentnguyen02/credloop/blob/main/ROADMAP.md#where-help-is-needed) and the [contributing guide][contributing].
+
+<a name="development-setup"></a>
 
 <details>
 <summary>Development setup and test commands</summary>
