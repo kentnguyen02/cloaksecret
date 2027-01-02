@@ -121,6 +121,16 @@ const enforcedFiles = [...ENFORCED];
 
 const docs = enforcedFiles.map(textSpans).filter(Boolean);
 
+// Invalid UTF-8 decodes to U+FFFD. Double-encoded punctuation can still be valid UTF-8.
+const badEncoding = /\uFFFD|\u00C2[\u00A0-\u00BF]|\u00C3[\u0080-\u00BF]|\u00E2(?:\u0080|\u20AC)[^\s]|\u00EF\u00BB\u00BF/u;
+for (const d of docs) {
+  d.raw.forEach((line, i) => {
+    if (badEncoding.test(line)) {
+      fail(d.file, i + 1, 'UTF-8', 'encoding', 'check for invalid bytes or double-encoded text');
+    }
+  });
+}
+
 // ---- family: CLI subcommands (dispatch vs --help vs prose) -------------------------
 const binMain = read('bin/cloak.js');
 const dispatch = [...binMain.matchAll(/sub === '([a-z-]+)'/g)].map((m) => m[1]);
