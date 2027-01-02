@@ -1,47 +1,56 @@
 # CredLoop
 
-**Your API keys. Your machine. Your control.**
+**Your agents need API access. Do they need your keys?**
 
-Store your API keys once in an encrypted Vault on your PC. Give each supported AI agent a reference it can use instead of a copy of the key.
+CredLoop keeps API keys out of your agents' config files. It stores them in an encrypted vault on your PC and gives each supported app a reference and a local proxy URL. The proxy adds the key when it forwards a request to your provider.
 
-[Download](https://github.com/kentnguyen02/credloop/releases) · [Website](https://credloop.pages.dev/) · [Try the Playground](https://credloop.pages.dev/#playground) · [Watch the 28s intro](https://credloop.pages.dev/#intro) · [Supported apps](#supported-apps-and-providers) · [Docs][reference]
+Free · Open source · Local-first · Windows beta
+
+[Download](https://github.com/kentnguyen02/credloop/releases) · [Try the Playground](https://credloop.pages.dev/#playground) · [Watch the demo](https://credloop.pages.dev/videos/introducing-credloop/) · [Documentation][reference]
 
 [![Windows tests](https://github.com/kentnguyen02/credloop/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/kentnguyen02/credloop/actions/workflows/test.yml)
 [![npm latest](https://badgen.net/npm/v/credloop/latest?label=npm%20latest&color=cb3837&v=0.2.43-beta.1)](https://www.npmjs.com/package/credloop?activeTab=versions)
 [![GitHub release](https://badgen.net/github/release/kentnguyen02/credloop/pre?label=release&color=2563eb&v=0.2.43-beta.1)](https://github.com/kentnguyen02/credloop/releases)
 [![License GPL-3.0-only](https://badgen.net/badge/license/GPL-3.0-only/555)](https://github.com/kentnguyen02/credloop/blob/main/LICENSE)
 
-## Try CredLoop
-
-[![Playground simulation comparing an exposed key, a protected reference, a mismatched provider URL and the corrected pair](https://raw.githubusercontent.com/kentnguyen02/credloop/main/assets/credloop/playground.gif?preview=7a5bb2e48cf0)](https://credloop.pages.dev/#playground)
-
-Try it in your browser with sample data. No installation or real API key required.
-
-MCP listings · [![CredLoop MCP quality and maintenance on Glama](https://glama.ai/mcp/servers/kentnguyen02/credloop/badges/score.svg)](https://glama.ai/mcp/servers/kentnguyen02/credloop) [![M8ven Score](https://m8ven.ai/badge/mcp/kentnguyen02/credloop)](https://m8ven.ai/mcp/kentnguyen02/credloop?s=readme) · [MCPRush](#mcp-directory-listings)
+![CredLoop dashboard in a clean demo profile, with key setup on the left and protection status on the right](https://raw.githubusercontent.com/kentnguyen02/credloop/main/assets/credloop/dashboard.png?preview=c80423aa0c86)
 
 ## Why CredLoop?
 
-You rotate one API key. Now which agents still have the old one? CredLoop lets you review connected apps, replace the stored key and check that each app can still reach its provider.
+You rotated one API key shared by five agents. Which ones still have the old key?
+
+With CredLoop, you can see which apps use that key and choose which connections to update.
+
+| Task | Key copied into each app | With CredLoop |
+| --- | --- | --- |
+| Set up an app | Save the key in its config | Save a reference and proxy URL |
+| Rotate a key | Find and replace each copy | Update selected connections in the Vault |
+| Disconnect an app | Remove its copy | Disable its connection |
+
+## See it in action
+
+[Open the Playground](https://credloop.pages.dev/#playground) to see what changes in an app's config. It runs in your browser with sample data. You don't need to install anything or supply a key.
+
+[![Playground simulation comparing an exposed key, a protected reference, a mismatched provider URL and the corrected pair](https://raw.githubusercontent.com/kentnguyen02/credloop/main/assets/credloop/playground.gif?preview=7a5bb2e48cf0)](https://credloop.pages.dev/#playground)
 
 ## Features
 
-- **Clipboard Shield** can replace recognized keys when you copy them on Windows.
-- **Local Vault** stores the original keys under your Windows account.
-- **Multi-agent control** lets you connect several apps and disconnect one at a time.
-- **Discover Apps** finds supported configurations for you to review.
-- **[MCP server](#run-the-mcp-server)** lets agents check references and install connections you approve in the dashboard.
-
-![CredLoop dashboard in a clean demo profile, with key setup on the left and protection status on the right](https://raw.githubusercontent.com/kentnguyen02/credloop/main/assets/credloop/dashboard.png?preview=c80423aa0c86)
+- **Discover Apps** finds supported configurations for you to review before making changes.
+- **Clipboard Shield** can replace recognized keys with references when you copy them on Windows.
+- **Vault** encrypts stored keys under your Windows account and shows which apps use them.
+- **[Optional MCP server](#run-the-mcp-server)** lets agents check references and install connections you approve in the dashboard.
 
 ## Quick start
 
-### Install the beta with npm
+Use Windows 11 x64 with Node.js 22 or 24. [Check app support](#supported-apps-and-providers) before you install.
 
-If you installed `cloaksecret` globally, stop the service and run `npm uninstall -g cloaksecret` before installing `credloop`. Both packages provide the `cloak` command. Keep your Vault and existing references.
+### 1. Install CredLoop
 
-[npm package](https://www.npmjs.com/package/credloop) · [Windows releases](https://github.com/kentnguyen02/credloop/releases)
+Choose one method per Windows profile.
 
-Use Windows 11 x64 with Node.js 22 or 24. To install the published beta, run these commands in PowerShell.
+**Windows installer** · Download `CredLoop-Setup-x64.exe` and its matching SHA-256 file from [Releases](https://github.com/kentnguyen02/credloop/releases). The installer is unsigned. Verify the checksum before running it. Setup requires Node.js x64 in Program Files.
+
+**npm** · In PowerShell, check your Node.js version and install the beta.
 
 ```powershell
 node --version
@@ -49,20 +58,15 @@ npm install -g credloop@latest
 credloop --help
 ```
 
-**Windows installer:** Look for the unsigned `CredLoop-Setup-x64.exe` and its matching SHA-256 file in Windows releases. Setup requires Node.js x64 in Program Files.
-
-**Before setup:** `credloop setup` changes your user PATH, configures startup, and registers integrations for supported tools it finds.
-Use one installation method per Windows profile.
+Next, run setup. It updates your user PATH, configures startup and registers integrations for supported tools it finds.
 
 ```powershell
 credloop setup
-credloop
 ```
 
-Open the [local dashboard](http://127.0.0.1:8787/) while CredLoop is running.
-If the service is already running, open the dashboard instead of starting a second copy.
+If the service is not already running, start it with `credloop`. Open the [local dashboard](http://127.0.0.1:8787/).
 
-### Connect your first app
+### 2. Connect your first app
 
 1. Open **Discover Apps** and review the detected configurations. Choose one app to start.
 2. On **Cloak Keys**, enter the key and check the provider endpoint against your provider's documentation.
@@ -72,11 +76,23 @@ If the service is already running, open the dashboard instead of starting a seco
 
 If the connection fails, check the endpoint before using **Repair**. See [troubleshooting and removal][support].
 
+## Supported apps and providers
+
+Start with **Discover Apps**. The available actions depend on the credentials and configuration CredLoop finds on your machine.
+
+| App | What to expect |
+| --- | --- |
+| Hermes, OpenCode | CredLoop can update supported provider configurations. Check the selected provider before applying a change. |
+| Claude Code, Codex CLI | Look for a compatible API key configuration. Signing in with an account alone gives CredLoop no provider key to replace. |
+| Claude Desktop, Antigravity | Account only. CredLoop leaves the sign-in session alone. |
+
+[App catalog](src/cloak-core/agentCatalog.js) · [Before and after configuration](#see-what-changes)
+
+OpenAI, Anthropic and Google have built-in routes. Other providers need a compatible endpoint and a destination binding. CredLoop does not intercept third-party browser chats.
+
 ## How it works
 
-CredLoop replaces API keys in supported app configurations with references. A local proxy
-retrieves each key from an encrypted Vault on your PC and adds it to requests for the
-configured provider. Your agent can still use the reference without reading the key from that file.
+**Keep the reference and proxy URL together.** The app sends the reference to CredLoop on your PC. The proxy looks up the key in the Vault. Sending the reference directly to the provider will fail.
 
 ### See what changes
 
@@ -89,7 +105,10 @@ Open **Docs > Playground > Demo D: Compare app configurations**. This example us
 | `api_key` | `DEMO_KEY_ONLY` | `CREDLOOP-OPENAI_DEMO_1` |
 | `base_url` | `https://api.example.com/v1` | `http://127.0.0.1:8787/proxy/v1` |
 
-Use the pair generated for your app. Reload it, check that the original key is gone from its config, then send a test request. A working reference can still authorize requests through the local proxy.
+Use the pair generated for your app. After reloading, confirm the key is gone from that config file and send a test request.
+
+<details>
+<summary>Check for a mismatched reference and provider URL</summary>
 
 | State | What the app stores | Where it sends requests |
 | --- | --- | --- |
@@ -97,7 +116,7 @@ Use the pair generated for your app. Reload it, check that the original key is g
 | Protected | A `CREDLOOP-*` or legacy `CLOAK_REF_*` reference | Local CredLoop proxy |
 | Out of sync | A reference the provider cannot use | Provider URL |
 
-**Keep the reference and proxy URL together.** Changing just the key can leave the app unable to connect.
+</details>
 
 [How to protect API keys from AI agents](https://credloop.pages.dev/guides/protect-api-keys-from-ai-agents/)
 
@@ -118,42 +137,17 @@ Use the provider dashboard to revoke a real API key.
 
 </details>
 
-## Supported apps and providers
-
-Start with **Discover Apps**. The available actions depend on the credentials and configuration CredLoop finds on your machine.
-
-| App | What to expect |
-| --- | --- |
-| Hermes, OpenCode | CredLoop can update supported provider configurations. Check the selected provider before applying a change. |
-| Claude Code, Codex CLI | Look for a compatible API key configuration. Signing in with an account alone gives CredLoop no provider key to replace. |
-| Claude Desktop, Antigravity | Account only. CredLoop leaves the sign-in session alone. |
-
-[App catalog](src/cloak-core/agentCatalog.js) · [Before and after configuration](#see-what-changes)
-
-| Tool | Coverage |
-| --- | --- |
-| Connected Windows apps | **Discover Apps** shows which configurations CredLoop recognizes. Available actions vary by app. |
-| AI command-line tools | `credloop run -- gemini` launches an installed CLI with local routing. This requires the CLI to honor endpoint environment variables. |
-| Providers | OpenAI, Anthropic, and Google have built-in routes. Other providers need a compatible endpoint and a destination binding. |
-| Clipboard Shield | On Windows, the running Shield can replace recognized keys on copy. It cannot see keys typed by hand. |
-| Third-party browser chats | CredLoop does not intercept these sites. |
-
 ## Security and privacy
 
-CredLoop encrypts stored keys with AES-256-GCM and protects the master key with Windows DPAPI.
-The service handles plaintext in memory, and the provider receives the key. A local process can still use a working reference through the proxy.
-Treat references and recovery files as sensitive. CredLoop cannot protect a compromised PC or revoke a provider key.
+- **On disk** · CredLoop encrypts keys with AES-256-GCM and protects the master key with Windows DPAPI.
+- **In use** · The service handles plaintext in memory. The configured provider receives your key. A local process can still use a valid reference through the proxy.
+- **Limits** · Treat references and recovery files as sensitive. Shield must be running and cannot catch keys typed by hand. CredLoop cannot protect a compromised PC. Revoke exposed keys with your provider.
+
 Read the [limitations](https://github.com/kentnguyen02/credloop/blob/main/REFERENCE.md#known-limitations--open-items), [privacy policy][privacy], and [private reporting instructions][security].
 
-## Advanced configuration
+## Run the MCP server
 
-### Run the MCP server
-
-[MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.kentnguyen02%2Fcredloop/versions/latest)
-
-### MCP directory listings
-
-[![CredLoop MCP server](https://mcprush.com/badge/credloop-mcp/card.svg)](https://mcprush.com/to/credloop-mcp?ref=badge)
+Use this optional integration if you want an agent to check references or request a connection. Review installation requests in the CredLoop dashboard.
 
 <details>
 <summary>Configure an MCP client over stdio</summary>
@@ -175,7 +169,26 @@ Clients can initialize and list the five tools without a Vault token.
 
 </details>
 
-### Update or remove
+### MCP directory listings
+
+[MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.kentnguyen02%2Fcredloop/versions/latest)
+
+[![CredLoop MCP quality and maintenance on Glama](https://glama.ai/mcp/servers/kentnguyen02/credloop/badges/score.svg)](https://glama.ai/mcp/servers/kentnguyen02/credloop) [![M8ven Score](https://m8ven.ai/badge/mcp/kentnguyen02/credloop)](https://m8ven.ai/mcp/kentnguyen02/credloop?s=readme)
+
+[![CredLoop MCP server](https://mcprush.com/badge/credloop-mcp/card.svg)](https://mcprush.com/to/credloop-mcp?ref=badge)
+
+## Advanced configuration
+
+<details>
+<summary>Run a command-line agent through CredLoop</summary>
+
+`credloop run -- gemini` launches an installed Gemini CLI with local routing. The CLI must honor endpoint environment variables.
+
+</details>
+
+### Update or remove CredLoop
+
+For the **Windows installer**, follow the [Windows setup and removal instructions][support]. The commands below apply to **npm installs**.
 
 To update, finish active requests and stop the service. Run `npm install -g credloop@latest` again, restart CredLoop, and check the dashboard version.
 
@@ -219,7 +232,7 @@ Separate jobs check privacy, architecture, syntax, CSS, documentation, dependenc
 
 </details>
 
-[Developer reference][reference] · [Contributing][contributing] · [Changelog][changelog] · [Roadmap][roadmap]
+[Website](https://credloop.pages.dev/) · [Developer reference][reference] · [Contributing][contributing] · [Changelog][changelog] · [Roadmap][roadmap]
 
 ## Support CredLoop
 
@@ -231,7 +244,7 @@ Thanks to everyone who reports a confusing step, tests a new agent version, cont
 
 [![Usage survey](https://badgen.net/badge/Usage/Survey/0f766e)](https://github.com/kentnguyen02/credloop/discussions/6)
 
-## License and acknowledgements
+### License and credits
 
 Built by [Kent Nguyen (Nguyen Phuc Nguyen)](https://github.com/kentnguyen02). [AI assistance credits][credits]
 
