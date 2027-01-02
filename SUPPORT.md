@@ -6,6 +6,35 @@ Record your build, Windows version, app version and the action that failed.
 Check History and diagnostics locally. Share only a redacted error and synthetic example.
 Use [private reporting](SECURITY.md) for security issues.
 
+## A first request returns 401 or 429
+
+A 401 does not always mean the key is wrong, and a 429 rarely does. Check where the
+response came from and what the provider reports before rotating anything.
+
+- **Local invalid reference.** The proxy answers `401 invalid_reference` when a
+  `CREDLOOP-*` or `CLOAK_REF_*` reference is not in the vault, because it was never
+  cloaked or was deleted. A reference sent to the vendor's real URL also gets a 401,
+  because only the local proxy at `http://127.0.0.1:8787/proxy` understands it. Check
+  that Vault has the credential and the app's base URL points at the proxy. See
+  [provider destinations](REFERENCE.md#provider-destinations).
+- **Provider authentication failure.** Through the proxy, a provider 401 means the
+  stored key was rejected. Confirm in the provider console that the key is active,
+  belongs to the expected project and can call the requested model. OpenAI returns
+  `invalid_api_key`, Anthropic returns `authentication_error`, and Google can return
+  `API_KEY_INVALID` or a 403 for a disabled API. Rotate only after you confirm the key
+  is revoked or disabled.
+- **429 rate limit or quota.** A 429 can mean a short-term rate limit, an exhausted
+  quota or a billing limit. Read the response headers and the provider usage page
+  rather than replacing the key:
+  - OpenAI sends `x-ratelimit-*` headers and `retry-after`; see
+    [rate limits](https://platform.openai.com/docs/guides/rate-limits).
+  - Anthropic sends `anthropic-ratelimit-*` headers and `retry-after`; see
+    [rate limits](https://docs.anthropic.com/en/api/rate-limits).
+  - Google Gemini reports `RESOURCE_EXHAUSTED` for both rate and quota limits; see
+    [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits).
+
+  Wait for the window in `retry-after`, then check usage and billing before retrying.
+
 ## Before uninstalling
 
 1. Keep the matching CredLoop service available. Finish model requests. Open consumers
