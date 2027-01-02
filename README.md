@@ -4,7 +4,7 @@
 
 Store your API keys once in an encrypted Vault on your PC. Give each supported AI agent a reference it can use instead of a copy of the key.
 
-[Download](https://github.com/kentnguyen02/credloop/releases) Â· [Website](https://credloop.pages.dev/) Â· [Try the Playground](https://credloop.pages.dev/#playground) Â· [Watch the 28s intro](https://credloop.pages.dev/#intro) Â· [Supported apps](#supported-apps-and-providers) Â· [Docs][reference]
+[Download](https://github.com/kentnguyen02/credloop/releases) · [Website](https://credloop.pages.dev/) · [Try the Playground](https://credloop.pages.dev/#playground) · [Watch the 28s intro](https://credloop.pages.dev/#intro) · [Supported apps](#supported-apps-and-providers) · [Docs][reference]
 
 [![Windows tests](https://github.com/kentnguyen02/credloop/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/kentnguyen02/credloop/actions/workflows/test.yml)
 [![npm latest](https://badgen.net/npm/v/credloop/latest?label=npm%20latest&color=cb3837&v=0.2.42-beta.1)](https://www.npmjs.com/package/credloop?activeTab=versions)
@@ -39,7 +39,7 @@ You rotate one API key. Now which agents still have the old one? CredLoop lets y
 
 If you installed `cloaksecret` globally, stop the service and run `npm uninstall -g cloaksecret` before installing `credloop`. Both packages provide the `cloak` command. Keep your Vault and existing references.
 
-[npm package](https://www.npmjs.com/package/credloop) Â· [Windows releases](https://github.com/kentnguyen02/credloop/releases)
+[npm package](https://www.npmjs.com/package/credloop) · [Windows releases](https://github.com/kentnguyen02/credloop/releases)
 
 Use Windows 11 x64 with Node.js 22 or 24. To install the published beta, run these commands in PowerShell.
 
@@ -102,7 +102,7 @@ Use the pair generated for your app. Reload it, check that the original key is g
 [How to protect API keys from AI agents](https://credloop.pages.dev/guides/protect-api-keys-from-ai-agents/)
 
 <details>
-<summary>OctaBind Â· The eight steps in the API key lifecycle</summary>
+<summary>OctaBind · The eight steps in the API key lifecycle</summary>
 
 1. **Discover**. Find a key in a supported app or enter one in Cloak Keys.
 2. **Classify**. Check whether the value is a secret or an existing reference.
@@ -128,7 +128,7 @@ Start with **Discover Apps**. The available actions depend on the credentials an
 | Claude Code, Codex CLI | Look for a compatible API key configuration. Signing in with an account alone gives CredLoop no provider key to replace. |
 | Claude Desktop, Antigravity | Account only. CredLoop leaves the sign-in session alone. |
 
-[App catalog](src/cloak-core/agentCatalog.js) Â· [Before and after configuration](#see-what-changes)
+[App catalog](src/cloak-core/agentCatalog.js) · [Before and after configuration](#see-what-changes)
 
 | Tool | Coverage |
 | --- | --- |
@@ -219,7 +219,7 @@ Separate jobs check privacy, architecture, syntax, CSS, documentation, dependenc
 
 </details>
 
-[Developer reference][reference] Â· [Contributing][contributing] Â· [Changelog][changelog] Â· [Roadmap][roadmap]
+[Developer reference][reference] · [Contributing][contributing] · [Changelog][changelog] · [Roadmap][roadmap]
 
 ## Support CredLoop
 
